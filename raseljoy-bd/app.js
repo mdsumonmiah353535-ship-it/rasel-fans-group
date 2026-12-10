@@ -40,7 +40,7 @@ function groupTiles(){
 }
 async function openGroup(id){
   if(String(id)==="1"){
-    const cards=raselFans.map(m=>`<article class="fan-member"><img class="fan-photo" src="${clean(m.photo)}" alt="${clean(m.name)}" loading="lazy" onerror="this.src='icons/icon-192.png'"><div class="fan-info"><b>${clean(m.name)}</b><span>${clean(m.role)}</span><small>📍 ${clean(m.place)}</small><a class="tiktok-btn" href="${clean(m.tiktok)}" target="_blank" rel="noopener noreferrer"><span>♪</span> TikTok প্রোফাইল</a></div></article>`).join("");
+    const cards=raselFans.map(m=>`<article class="fan-member"><img class="fan-photo" src="${clean(m.photo)}" alt="${clean(m.name)}" loading="lazy" onerror="this.src='logo.jpg'"><div class="fan-info"><b>${clean(m.name)}</b><span>${clean(m.role)}</span><small>📍 ${clean(m.place)}</small><a class="tiktok-btn" href="${clean(m.tiktok)}" target="_blank" rel="noopener noreferrer"><span>♪</span> TikTok প্রোফাইল</a></div></article>`).join("");
     showPanel("Rasel Fan's Group",`<div class="fan-group-head"><img src="logo.svg" alt="Rasel Fan's Group"><div><h3>Rasel Fan's Group</h3><p>আমাদের পরিবারের সদস্যবৃন্দ</p><small>মোট সদস্য: ${raselFans.length} জন</small></div></div><div class="fan-members-grid">${cards}</div>`);
     return;
   }
