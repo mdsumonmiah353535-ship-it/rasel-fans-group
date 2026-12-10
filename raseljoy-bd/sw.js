@@ -1,6 +1,6 @@
-const CACHE_NAME = "raseljoy-bd-shell-v6";
+const CACHE_NAME = "raseljoy-bd-shell-v7";
 const APP_SHELL = [
-  "./", "./index.html", "./style.css", "./app.js", "./member-data.js",
+  "./", "./index.html", "./style.css", "./app.js", "./auth-fallback.js", "./member-data.js",
   "./logo.jpg", "./banner.jpg", "./group-logo.jpg", "./manifest.webmanifest", "./icons/app-icon.jpg", "./icons/app-icon.svg"
 ];
 self.addEventListener("install", event => {

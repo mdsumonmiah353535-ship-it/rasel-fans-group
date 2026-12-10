@@ -87,4 +87,5 @@
     if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker registration failed", err))); }
   </script>
   <script type="module" src="app.js"></script>
+  <script type="module" src="auth-fallback.js"></script>
 </body></html>
