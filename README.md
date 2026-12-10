@@ -1,2 +1,3 @@
-# rasel-fans-group
-Rasel Fan's Group – A modern community app for members with games, points, badges, leaderboard, member profiles and more.
+# Raseljoy BD — app source
+
+This repository contains the Raseljoy BD community web app. See `raseljoy-bd/README.md` for Firebase and deployment setup.
