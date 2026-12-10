@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0e0e12">
+  <meta name="description" content="Raseljoy BD community app">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>Raseljoy BD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="brand">
+        <img id="appLogo" src="logo.png" alt="Raseljoy BD logo" onerror="this.style.display='none'">
+        <div><div class="brand-title">♛ Raseljoy BD</div><div class="tagline">Together We Grow Stronger</div></div>
+        <button id="installAppBtn" class="install-btn" type="button" hidden>＋ ইনস্টল</button><button id="bellBtn" class="icon-btn" aria-label="Notifications">♢</button>
+      </div>
+    </header>
+    <section class="notice"><span class="megaphone">📢</span><div class="ticker"><span id="noticeText">Raseljoy BD কমিউনিটিতে স্বাগতম। সবাইকে আন্তরিক শুভেচ্ছা...</span></div><span class="live">চলমান</span></section>
+    <!-- Banner slider is intentionally placed immediately BELOW the running notice. -->
+    <section id="bannerArea" class="banner-area" aria-label="Banner slider">
+      <div id="bannerSlides" class="banner-slides">
+        <article class="banner-slide fallback-banner">
+          <div><small>WELCOME TO</small><h1>Raseljoy BD</h1><p>Dream Big • Support Each Other • Grow Together</p></div>
+          <div class="banner-mark">♛<br><b>Raseljoy<br>BD</b></div>
+        </article>
+      </div>
+      <div id="bannerDots" class="banner-dots"></div>
+    </section>
+    <section class="section-head"><span>👥</span><strong>Raseljoy all Group</strong><small>মোট: ৮টি গ্রুপ</small></section>
+    <section id="groupsGrid" class="groups-grid"></section>
+    <button id="giftersButton" class="gifters-button"><span class="people">♟♟♟</span><span><b>Raseljoy all Gifters</b><small>আমাদের সকল গিফটারদের তালিকা</small></span><span class="arrow">›</span></button>
+    <section class="community"><b>★ Our Community</b><span>Raseljoy BD Family ❤️</span></section>
+    <section id="contentPanel" class="content-panel hidden">
+      <div class="panel-head"><h2 id="panelTitle"></h2><button id="closePanel" class="small-btn">বন্ধ করুন ✕</button></div>
+      <div id="panelBody"></div>
+    </section>
+    <section id="authPanel" class="auth-panel">
+      <div id="authStatus">সদস্য হিসেবে প্রবেশ করতে Google দিয়ে লগইন করুন।</div>
+      <button id="loginBtn" class="gold-btn">Google দিয়ে লগইন</button>
+      <button id="logoutBtn" class="small-btn hidden">লগআউট</button>
+    </section>
+    <section id="adminPanel" class="admin-panel hidden">
+      <h2>Super Admin Control</h2>
+      <label>চলমান নোটিশ <input id="noticeInput" placeholder="নোটিশ লিখুন"></label>
+      <button id="saveNotice" class="gold-btn">নোটিশ সংরক্ষণ</button>
+      <hr>
+      <label>ব্যানারের ছবি URL <input id="bannerUrl" placeholder="https://..."></label>
+      <label>ব্যানারের শিরোনাম <input id="bannerTitle" placeholder="Raseljoy BD"></label>
+      <button id="addBanner" class="gold-btn">ব্যানার যোগ করুন</button>
+      <p class="hint">এই বিনামূল্যের সংস্করণে ছবি সরাসরি আপলোড নয়—ছবির HTTPS URL ব্যবহার করুন।</p>
+      <hr>
+      <h3>৮টি ফোল্ডারের অ্যাডমিন নিয়োগ</h3>
+      <p class="hint">যে সদস্যকে অ্যাডমিন করবেন, তাকে আগে এই অ্যাপে অন্তত একবার Google দিয়ে লগইন করতে হবে।</p>
+      <label>সদস্যের Gmail <input id="folderAdminEmail" type="email" placeholder="member@gmail.com"></label>
+      <label>কোন ফোল্ডারের অ্যাডমিন করবেন
+        <select id="folderAdminSelect">
+          <option value="1">গ্রুপ ফোল্ডার ১</option><option value="2">গ্রুপ ফোল্ডার ২</option>
+          <option value="3">গ্রুপ ফোল্ডার ৩</option><option value="4">গ্রুপ ফোল্ডার ৪</option>
+          <option value="5">গ্রুপ ফোল্ডার ৫</option><option value="6">গ্রুপ ফোল্ডার ৬</option>
+          <option value="7">গ্রুপ ফোল্ডার ৭</option><option value="8">গ্রুপ ফোল্ডার ৮</option>
+        </select>
+      </label>
+      <button id="assignFolderAdminBtn" class="gold-btn">ফোল্ডার অ্যাডমিন নিয়োগ করুন</button>
+      <h3>বর্তমান ফোল্ডার অ্যাডমিন</h3>
+      <div id="folderAdminList" class="admin-list">তালিকা লোড হচ্ছে...</div>
+      <hr>
+      <h3>গিফটার যোগ করুন</h3>
+      <label>নাম <input id="gifterName" placeholder="গিফটারের নাম"></label>
+      <label>ছবির URL <input id="gifterPhoto" placeholder="https://..."></label>
+      <label>TikTok URL <input id="gifterTikTok" placeholder="https://www.tiktok.com/@..."></label>
+      <button id="addGifter" class="gold-btn">গিফটার যোগ করুন</button>
+    </section>
+    <nav class="bottom-nav">
+      <button data-tab="home" class="active">⌂<small>Home</small></button>
+      <button data-tab="members">♟<small>Members</small></button>
+      <button data-tab="gallery">▧<small>Gallery</small></button>
+      <button data-tab="posts">▶<small>Posts</small></button>
+      <button data-tab="more">▦<small>More</small></button>
+    </nav>
+  </main>
+  <script>
+    if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker registration failed", err))); }
+  </script>
+  <script type="module" src="app.js"></script>
+</body></html>
