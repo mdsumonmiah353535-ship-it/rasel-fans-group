@@ -58,14 +58,29 @@ async function openGifters(){
   document.querySelectorAll("[data-del-gifter]").forEach(b=>b.onclick=async()=>{await deleteDoc(doc(db,"gifters",b.dataset.delGifter));openGifters()});
 }
 function subscribePublic(){
-  unsubscribers.push(onSnapshot(doc(db,"settings","home"),snap=>{const d=snap.data()||{};$("noticeText").textContent=d.notice||"Raseljoy BD কমিউনিটিতে স্বাগতম। সবাইকে আন্তরিক শুভেচ্ছা...";}));
+  unsubscribers.push(onSnapshot(doc(db,"settings","home"),snap=>{
+    const d=snap.data()||{};
+    $("noticeText").textContent=d.notice||"Raseljoy BD কমিউনিটিতে স্বাগতম। সবাইকে আন্তরিক শুভেচ্ছা...";
+  },error=>console.error("Notice load failed:",error)));
   unsubscribers.push(onSnapshot(query(collection(db,"banners"),orderBy("createdAt","desc")),snap=>{
-    const items=[];snap.forEach(d=>items.push(d.data()));const target=$("bannerSlides"),dots=$("bannerDots");
-    if(!items.length){target.innerHTML=`<article class="banner-slide fallback-banner"><div><small>WELCOME TO</small><h1>Raseljoy BD</h1><p>Dream Big • Support Each Other • Grow Together</p></div><div class="banner-mark">♛<br><b>Raseljoy<br>BD</b></div></article>`;dots.innerHTML="";return;}
-    target.innerHTML=items.map(b=>`<article class="banner-slide">${b.imageUrl?`<img src="${clean(b.imageUrl)}" alt="">`:""}<div class="banner-copy"><small>WELCOME TO</small><h1>${clean(b.title||"Raseljoy BD")}</h1><p>Dream Big • Support Each Other • Grow Together</p></div></article>`).join("");
+    const items=[];snap.forEach(d=>items.push({id:d.id,...d.data()}));
+    const target=$("bannerSlides"),dots=$("bannerDots");
+    if(!items.length){
+      target.innerHTML=`<article class="banner-slide fallback-banner"><div><small>WELCOME TO</small><h1>Raseljoy BD</h1><p>Dream Big • Support Each Other • Grow Together</p></div><div class="banner-mark">♛<br><b>Raseljoy<br>BD</b></div></article>`;
+      dots.innerHTML="";return;
+    }
+    target.innerHTML=items.map(b=>`<article class="banner-slide ${b.imageUrl?"has-banner":""}">${b.imageUrl?`<img src="${clean(b.imageUrl)}" alt="" onerror="this.remove();this.parentElement.classList.remove('has-banner')">`:""}<div class="banner-copy"><small>WELCOME TO</small><h1>${clean(b.title||"Raseljoy BD")}</h1><p>Dream Big • Support Each Other • Grow Together</p></div></article>`).join("");
     dots.innerHTML=items.map((_,i)=>`<i class="${i===0?"on":""}"></i>`).join("");
     let idx=0;if(window.bannerTimer)clearInterval(window.bannerTimer);
-    window.bannerTimer=setInterval(()=>{const slides=target.children;if(slides.length<2)return;idx=(idx+1)%slides.length;target.scrollTo({left:slides[idx].offsetLeft,behavior:"smooth"});dots.querySelectorAll("i").forEach((x,i)=>x.classList.toggle("on",i===idx));},4500);
+    window.bannerTimer=setInterval(()=>{
+      const slides=target.children;if(slides.length<2)return;
+      idx=(idx+1)%slides.length;target.scrollTo({left:slides[idx].offsetLeft,behavior:"smooth"});
+      dots.querySelectorAll("i").forEach((x,i)=>x.classList.toggle("on",i===idx));
+    },4500);
+  },error=>{
+    console.error("Banner load failed:",error);
+    $("bannerSlides").innerHTML='<article class="banner-slide fallback-banner"><div><small>WELCOME TO</small><h1>Raseljoy BD</h1><p>ব্যানার লোড করা যায়নি। Firestore Rules পরীক্ষা করুন।</p></div></article>';
+    $("bannerDots").innerHTML="";
   }));
 }
 async function renderFolderAdmins(){
@@ -101,7 +116,7 @@ $("logoutBtn").onclick=()=>signOut(auth);
 $("giftersButton").onclick=openGifters;
 $("closePanel").onclick=()=>$("contentPanel").classList.add("hidden");
 $("saveNotice").onclick=async()=>{if(!isSuper())return;await setDoc(doc(db,"settings","home"),{notice:$("noticeInput").value},{merge:true});alert("নোটিশ সংরক্ষণ হয়েছে।")};
-$("addBanner").onclick=async()=>{if(!isSuper())return;await addDoc(collection(db,"banners"),{imageUrl:$("bannerUrl").value,title:$("bannerTitle").value,createdAt:Date.now()});$("bannerUrl").value="";$("bannerTitle").value="";alert("ব্যানার যোগ হয়েছে।")};
+$("addBanner").onclick=async()=>{if(!isSuper())return;const imageUrl=$("bannerUrl").value.trim(),title=$("bannerTitle").value.trim();if(!/^https:\\/\\//i.test(imageUrl)){alert("ব্যানারের সরাসরি HTTPS ছবির লিংক দিন।");return;}try{await addDoc(collection(db,"banners"),{imageUrl,title,createdAt:Date.now()});$("bannerUrl").value="";$("bannerTitle").value="";alert("ব্যানার যোগ হয়েছে। হোমপেজে দেখানোর কথা; না এলে ছবির লিংকটি সরাসরি খোলে কি না পরীক্ষা করুন।");}catch(e){alert("ব্যানার যোগ করা যায়নি: "+e.message);}};
 $("addGifter").onclick=async()=>{if(!isSuper())return;await addDoc(collection(db,"gifters"),{name:$("gifterName").value,photoUrl:$("gifterPhoto").value,tiktokUrl:$("gifterTikTok").value,createdAt:Date.now()});$("gifterName").value=$("gifterPhoto").value=$("gifterTikTok").value="";alert("গিফটার যোগ হয়েছে।")};
 $("assignFolderAdminBtn").onclick=assignFolderAdmin;
 document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".bottom-nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");if(b.dataset.tab==="home")window.scrollTo({top:0,behavior:"smooth"});else showPanel(b.textContent.trim(),"এই অংশটি পরবর্তী ধাপে যুক্ত করা যাবে।")});
