@@ -14,12 +14,6 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
-    },
-    {
-      "src": "icons/app-icon.jpg",
-      "sizes": "320x320",
-      "type": "image/jpeg",
-      "purpose": "any"
     }
   ]
 }
