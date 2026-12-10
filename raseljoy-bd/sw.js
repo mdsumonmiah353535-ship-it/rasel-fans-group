@@ -1,4 +1,4 @@
-const CACHE_NAME = "raseljoy-bd-shell-v5";
+const CACHE_NAME = "raseljoy-bd-shell-v6";
 const APP_SHELL = [
   "./", "./index.html", "./style.css", "./app.js", "./member-data.js",
   "./logo.jpg", "./banner.jpg", "./group-logo.jpg", "./manifest.webmanifest", "./icons/app-icon.jpg", "./icons/app-icon.svg"
