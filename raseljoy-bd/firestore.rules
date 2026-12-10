@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn(){ return request.auth != null; }
+    function userPath(){ return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function hasUserDoc(){ return signedIn() && exists(userPath()); }
+    function userDoc(){ return get(userPath()); }
+    function isSuper(){ return hasUserDoc() && userDoc().data.role == 'superAdmin'; }
+    function isFolderAdmin(folder){
+      return isSuper() || (hasUserDoc() && userDoc().data.role == 'folderAdmin' && userDoc().data.folderId == folder);
+    }
+    function isApprovedSuperEmail(){
+      return signedIn() && request.auth.token.email in [
+        'abkrim343434@gmail.com',
+        'abkarim343434@gmail.com',
+        'mdsumonmiah353535@gmail.com'
+      ];
+    }
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isSuper());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && ((request.resource.data.role == 'member')
+          || (request.resource.data.role == 'superAdmin' && isApprovedSuperEmail()));
+      allow update: if isSuper() || (signedIn() && request.auth.uid == uid
+        && isApprovedSuperEmail()
+        && request.resource.data.role == 'superAdmin'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']));
+      allow delete: if isSuper();
+    }
+    match /settings/{id} { allow read: if true; allow write: if isSuper(); }
+    match /banners/{id} { allow read: if true; allow write: if isSuper(); }
+    match /gifters/{id} {
+      allow read: if true;
+      allow create, update, delete: if isSuper();
+    }
+    match /members/{id} {
+      allow read: if true;
+      allow create: if signedIn() && isFolderAdmin(request.resource.data.folderId);
+      allow update: if signedIn() && isFolderAdmin(resource.data.folderId)
+        && request.resource.data.folderId == resource.data.folderId;
+      allow delete: if signedIn() && isFolderAdmin(resource.data.folderId);
+    }
+  }
+}
