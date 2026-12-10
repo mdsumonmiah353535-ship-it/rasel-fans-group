@@ -19,3 +19,8 @@
 .tiktok-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:5px;padding:8px 6px;border-radius:9px;background:linear-gradient(100deg,#fe2c55,#171717 55%,#25f4ee);color:white!important;text-decoration:none;font-size:11px;font-weight:800;box-shadow:0 2px 8px #0008;}
 .tiktok-btn span{font-size:17px;font-weight:900;}
 @media(max-width:360px){.fan-members-grid{grid-template-columns:1fr}.fan-member{flex-direction:row;text-align:left;align-items:center}.fan-photo{width:82px;height:82px;flex:0 0 82px}.fan-info{align-items:flex-start}}
+
+/* Banner image visibility and readable overlay */
+.banner-slide.has-banner{position:relative;background:#09090c;}
+.banner-slide.has-banner img{z-index:0;filter:brightness(.58);}
+.banner-slide.has-banner .banner-copy{z-index:2;max-width:78%;}
