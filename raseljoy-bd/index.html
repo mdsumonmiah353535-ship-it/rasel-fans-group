@@ -5,7 +5,8 @@
   <meta name="theme-color" content="#0e0e12">
   <meta name="description" content="Raseljoy BD community app">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" href="icons/app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/app-icon.svg">
   <title>Raseljoy BD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,13 +16,12 @@
   <main class="app">
     <header class="top">
       <div class="brand">
-        <img id="appLogo" src="logo.png" alt="Raseljoy BD logo" onerror="this.style.display='none'">
+        <img id="appLogo" src="logo.svg" alt="Raseljoy BD logo">
         <div><div class="brand-title">♛ Raseljoy BD</div><div class="tagline">Together We Grow Stronger</div></div>
         <button id="installAppBtn" class="install-btn" type="button" hidden>＋ ইনস্টল</button><button id="bellBtn" class="icon-btn" aria-label="Notifications">♢</button>
       </div>
     </header>
     <section class="notice"><span class="megaphone">📢</span><div class="ticker"><span id="noticeText">Raseljoy BD কমিউনিটিতে স্বাগতম। সবাইকে আন্তরিক শুভেচ্ছা...</span></div><span class="live">চলমান</span></section>
-    <!-- Banner slider is intentionally placed immediately BELOW the running notice. -->
     <section id="bannerArea" class="banner-area" aria-label="Banner slider">
       <div id="bannerSlides" class="banner-slides">
         <article class="banner-slide fallback-banner">
