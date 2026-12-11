@@ -114,7 +114,7 @@ async function renderBannerManagement(){
   host.textContent="ব্যানার লোড হচ্ছে...";
   try{
     const snap=await getDocs(query(collection(db,"banners"),orderBy("createdAt","desc")));
-    // Remove only the mistakenly registered app-logo URL from the banners collection.
+    // Remove only the mistakenly registered app-logo URL from the banners collection. This leaves the app's logo.svg asset untouched.
     const targetLogoUrl="https://mdsumonmiah353535-ship-it.github.io/rasel-fans-group/logo.svg";
     const logoBannerDocs=snap.docs.filter(d=>{
       const b=d.data()||{},raw=b.imageUrl||b.image||b.url||b.bannerUrl||"";
