@@ -46,16 +46,21 @@ function addFolderEditor(){
  return '<h3>ফোল্ডারের নাম ও লোগো</h3><p class="hint">এখানে পরিবর্তন করলে ফোল্ডারের কার্ডে দেখাবে।</p>'+rows;
 }
 function openSettings(){
- let html='<div class="settings-grid"><h3>অ্যাপের পরিচিতি</h3><label>অ্যাপের নাম<input id="brandAppName" placeholder="Raseljoy BD"></label><label>অ্যাপের লোগোর HTTPS URL<input id="brandAppLogo" placeholder="https://..."></label><label>অথবা ফোনের গ্যালারি থেকে লোগো<input id="brandAppLogoFile" type="file" accept="image/*"></label><button id="saveBranding" class="gold-btn">অ্যাপের নাম ও লোগো সংরক্ষণ</button><h3>অ্যাপের রঙ</h3><label>থিম নির্বাচন<select id="appTheme"><option value="gold">Gold (বর্তমান)</option><option value="blue">Blue</option><option value="green">Green</option><option value="purple">Purple</option></select></label><button id="saveTheme" class="gold-btn">রঙ সংরক্ষণ</button>';
+ let html='<div class="settings-grid">';
+ if(role==="superAdmin")html+='<h3>অ্যাপের পরিচিতি</h3><label>অ্যাপের নাম<input id="brandAppName" placeholder="Raseljoy BD"></label><label>অ্যাপের লোগোর HTTPS URL<input id="brandAppLogo" placeholder="https://..."></label><label>অথবা ফোনের গ্যালারি থেকে লোগো<input id="brandAppLogoFile" type="file" accept="image/*"></label><button id="saveBranding" class="gold-btn">অ্যাপের নাম ও লোগো সংরক্ষণ</button>';
+ html+='<h3>অ্যাপের রঙ</h3><label>থিম নির্বাচন<select id="appTheme"><option value="gold">Gold (বর্তমান)</option><option value="blue">Blue</option><option value="green">Green</option><option value="purple">Purple</option></select></label><button id="saveTheme" class="gold-btn">রঙ সংরক্ষণ</button>';
  if(role==="superAdmin")html+=addFolderEditor();
  html+='<p class="hint">নিয়মাবলি: অন্যের অ্যাকাউন্ট ব্যবহার করবেন না, সম্মতি ছাড়া কারও ছবি/তথ্য প্রকাশ করবেন না, এবং ভুয়া তথ্য বা হয়রানিমূলক পোস্ট করবেন না।</p></div>';
  panel("অ্যাপ সেটিংস",html);
  $("appTheme").value=localStorage.getItem("raseljoy-theme")||"gold";
- $("brandAppName").value=document.querySelector(".brand-title")?.textContent?.replace(/^♛\s*/,"")||"Raseljoy BD";
- $("brandAppLogo").value=$("appLogo")?.src?.startsWith("http")?$("appLogo").src:"";
- $("saveBranding").onclick=async()=>{if(role!=="superAdmin")return;const name=$("brandAppName").value.trim();let logoUrl=$("brandAppLogo").value.trim();if(!name)return alert("অ্যাপের নাম লিখুন।");if(logoUrl&&!/^https:\/\//i.test(logoUrl))return alert("লোগোর HTTPS লিংক দিন।");try{const file=$("brandAppLogoFile").files[0];if(file)logoUrl=await uploadAsset(file,"app-logo");await setDoc(doc(db,"settings","branding"),{appName:name,logoUrl,updatedAt:Date.now()},{merge:true});await audit("অ্যাপের নাম/লোগো পরিবর্তন",name);alert("অ্যাপের পরিচিতি সংরক্ষণ হয়েছে।");}catch(e){alert("সংরক্ষণ করা যায়নি: "+e.message);}};
+ if(role==="superAdmin"){
+  $("brandAppName").value=document.querySelector(".brand-title")?.textContent?.replace(/^♛\s*/,"")||"Raseljoy BD";
+  $("brandAppLogo").value=$("appLogo")?.src?.startsWith("http")?$("appLogo").src:"";
+  $("saveBranding").onclick=async()=>{if(role!=="superAdmin")return;const name=$("brandAppName").value.trim();let logoUrl=$("brandAppLogo").value.trim();if(!name)return alert("অ্যাপের নাম লিখুন।");if(logoUrl&&!/^https:\/\//i.test(logoUrl))return alert("লোগোর HTTPS লিংক দিন।");try{const file=$("brandAppLogoFile").files[0];if(file)logoUrl=await uploadAsset(file,"app-logo");await setDoc(doc(db,"settings","branding"),{appName:name,logoUrl,updatedAt:Date.now()},{merge:true});await audit("অ্যাপের নাম/লোগো পরিবর্তন",name);alert("অ্যাপের পরিচিতি সংরক্ষণ হয়েছে।");}catch(e){alert("সংরক্ষণ করা যায়নি: "+e.message);}};
+ }
  $("saveTheme").onclick=()=>{const t=$("appTheme").value;document.documentElement.dataset.theme=t;localStorage.setItem("raseljoy-theme",t);alert("রঙ সংরক্ষণ হয়েছে।");};
  document.querySelectorAll("[data-save-folder]").forEach(b=>b.onclick=async()=>{const id=b.dataset.saveFolder;try{let logoUrl=$("folderLogo"+id).value.trim();const file=$("folderLogoFile"+id).files[0];if(file)logoUrl=await uploadAsset(file,"folder-"+id);if(logoUrl&&!/^https:\/\//i.test(logoUrl))throw new Error("লোগোর HTTPS লিংক দিন।");await setDoc(doc(db,"folders",id),{name:$("folderName"+id).value.trim(),logoUrl,updatedAt:Date.now()},{merge:true});folderMeta[id]={...(folderMeta[id]||{}),name:$("folderName"+id).value.trim(),logoUrl};await audit("ফোল্ডারের নাম/লোগো পরিবর্তন",folderMeta[id].name,id);await loadFolders();
+loadBranding();
 loadBranding();alert("ফোল্ডার সংরক্ষণ হয়েছে।");}catch(e){alert("সংরক্ষণ করা যায়নি: "+e.message);}});
 }
 async function openEmergency(){
