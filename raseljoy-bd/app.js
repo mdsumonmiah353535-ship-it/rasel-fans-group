@@ -42,35 +42,48 @@ function showPanel(title,html){$("panelTitle").textContent=title;$("panelBody").
 function isSuper(){return currentRole==="superAdmin"}
 async function auditAction(action,target="",folderId="",details={}){if(!currentUser)return;try{await addDoc(collection(db,"adminAudit"),{actorUid:currentUser.uid,actorEmail:currentUser.email||"",actorName:currentUser.displayName||"",actorRole:currentRole,action,target:String(target),folderId:String(folderId||""),details,createdAt:Date.now()});}catch(e){console.error("Admin audit log failed:",e);throw new Error("কাজটি হয়েছে, কিন্তু অডিট রেকর্ড সংরক্ষণ হয়নি: "+e.message);}}
 async function renderAuditLog(){if(!isSuper())return;try{const snap=await getDocs(query(collection(db,"adminAudit"),orderBy("createdAt","desc")));const rows=[];snap.forEach(d=>rows.push(d.data()));showPanel("অ্যাডমিন কাজের হিসাব",rows.slice(0,100).map(x=>`<article class="member-card" style="display:block"><b>${clean(x.action||"কাজ")}</b><p>${clean(x.actorName||x.actorEmail)} (${clean(x.actorRole)})</p><small>${clean(x.target)} ${x.folderId?"• ফোল্ডার "+clean(x.folderId):""}<br>${new Date(x.createdAt||0).toLocaleString("bn-BD")}</small></article>`).join("")||"এখনো কোনো অ্যাডমিন কাজের রেকর্ড নেই।");}catch(e){showPanel("অ্যাডমিন কাজের হিসাব","রেকর্ড দেখা যায়নি: "+clean(e.message));}}
-function isFolderAdmin(id){return isSuper()||(currentRole==="folderAdmin" && window.myFolderId===id)}
+function isFolderAdmin(id){return isSuper()||(currentRole==="folderAdmin" && String(window.myFolderId)===String(id))}
 function groupTiles(){
   const labels=["Rasel Fan's Group","গ্রুপ ফোল্ডার ২","গ্রুপ ফোল্ডার ৩","গ্রুপ ফোল্ডার ৪","গ্রুপ ফোল্ডার ৫","গ্রুপ ফোল্ডার ৬","গ্রুপ ফোল্ডার ৭","গ্রুপ ফোল্ডার ৮"];
   $("groupsGrid").innerHTML=labels.map((label,i)=>`<button class="group-card ${i===0?"featured-group":""}" data-group="${i+1}">${i===0?'<img class="group-logo" src="group-logo.jpg" alt="Rasel Fan’s Group logo">':'<span class="folder">📁</span>'}<small>${clean(label)}</small></button>`).join("");
   document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>openGroup(b.dataset.group));
 }
 async function openGroup(id){
-  if(String(id)==="1"){
-    const cards=raselFans.map(m=>`<article class="fan-member"><img class="fan-photo" src="${clean(m.photo)}" alt="${clean(m.name)}" loading="lazy" onerror="this.src='logo.jpg'"><div class="fan-info"><b>${clean(m.name)}</b><span>${clean(m.role)}</span><small>📍 ${clean(m.place)}</small><a class="tiktok-btn" href="${clean(m.tiktok)}" target="_blank" rel="noopener noreferrer"><span>♪</span> TikTok প্রোফাইল</a></div></article>`).join("");
-    showPanel("Rasel Fan's Group",`<div class="fan-group-head"><img src="group-logo.jpg" alt="Rasel Fan's Group"><div><h3>Rasel Fan's Group</h3><p>আমাদের পরিবারের সদস্যবৃন্দ</p><small>মোট সদস্য: ${raselFans.length} জন</small></div></div><div class="fan-members-grid">${cards}</div>`);
-    return;
-  }
   const folderSnap=await getDoc(doc(db,"folders",String(id)));
   const folder=folderSnap.exists()?folderSnap.data():{};
-  const folderName=folder.name||("গ্রুপ ফোল্ডার "+id);
-  const rows=[]; const s=await getDocs(collection(db,"members"));
-  s.forEach(d=>{const x=d.data();if(String(x.folderId)===String(id))rows.push({id:d.id,...x})});
-  const cards=rows.map(m=>`<article class="fan-member"><img class="fan-photo" src="${clean(m.photoUrl||"logo.jpg")}" alt="${clean(m.name||"সদস্য")}" loading="lazy" onerror="this.src='logo.jpg'"><div class="fan-info"><b>${clean(m.name||"সদস্য")}</b><small>${clean(m.email||"")}</small></div>${isFolderAdmin(id)?`<button class="small-btn" data-edit-member="${m.id}" data-name="${clean(m.name||"")}" data-photo="${clean(m.photoUrl||"")}" data-email="${clean(m.email||"")}">সম্পাদনা</button><button class="small-btn" data-del-member="${m.id}">মুছুন</button>`:""}</article>`).join("");
-  const head=`<div class="fan-group-head">${folder.logoUrl?`<img src="${clean(folder.logoUrl)}" alt="${clean(folderName)} logo">`:'<div class="folder-head-placeholder">♛</div>'}<div><h3>${clean(folderName)}</h3><p>আমাদের পরিবারের সদস্যবৃন্দ</p><small>মোট সদস্য: ${rows.length} জন</small></div></div>`;
-  showPanel(folderName,head+`<div class="fan-members-grid">${cards||"<p>এখনো কোনো সদস্য যোগ করা হয়নি।</p>"}</div>`);
-  if(isFolderAdmin(id)) $("panelBody").insertAdjacentHTML("beforeend",`<hr><h3>সদস্য যোগ করুন</h3><input id="mName" placeholder="নাম"><input id="mPhoto" placeholder="ছবির HTTPS URL"><input id="mEmail" placeholder="ইমেইল (ঐচ্ছিক)"><button id="saveMember" class="gold-btn">সদস্য যোগ</button>`);
-  $("saveMember")?.addEventListener("click",async()=>{await addDoc(collection(db,"members"),{folderId:String(id),name:$("mName").value,photoUrl:$("mPhoto").value,email:$("mEmail").value,createdAt:Date.now()});await auditAction("সদস্য যোগ",$("mName").value,id);openGroup(id)});
+  const folderName=folder.name||(String(id)==="1"?"Rasel Fan's Group":"গ্রুপ ফোল্ডার "+id);
+  const allMembers=await getDocs(collection(db,"members"));
+  const rows=[];allMembers.forEach(d=>{const x=d.data();if(String(x.folderId)===String(id))rows.push({id:d.id,...x});});
+  const linkFor=value=>/^https:\/\/(www\.)?tiktok\.com\//i.test(String(value||""))?String(value):"";
+  const memberCard=m=>{
+    const photo=m.photoUrl||m.photo||"logo.jpg",name=m.name||"সদস্য",role=m.role||m.designation||m.email||"গ্রুপ সদস্য",tiktok=linkFor(m.tiktok||m.tiktokUrl);
+    return '<article class="fan-member"><img class="fan-photo" src="'+clean(photo)+'" alt="'+clean(name)+'" loading="lazy" onerror="this.src=\'logo.jpg\'"><div class="fan-info"><b>'+clean(name)+'</b><span>'+clean(role)+'</span>'+(tiktok?'<a class="tiktok-btn" href="'+clean(tiktok)+'" target="_blank" rel="noopener noreferrer">♪ TikTok প্রোফাইল</a>':'<small>TikTok লিংক দেওয়া হয়নি</small>')+'</div>'+(isFolderAdmin(id)?'<button class="small-btn" data-edit-member="'+clean(m.id||"")+'" data-name="'+clean(name)+'" data-role="'+clean(m.role||m.designation||"")+'" data-tiktok="'+clean(m.tiktok||m.tiktokUrl||"")+'" data-photo="'+clean(m.photoUrl||m.photo||"")+'">সম্পাদনা</button><button class="small-btn" data-del-member="'+clean(m.id||"")+'">মুছুন</button>':'')+'</article>';
+  };
+  let cards="";
+  if(String(id)==="1"){
+    cards=raselFans.map(m=>memberCard({name:m.name,role:m.role,photoUrl:m.photo,tiktok:m.tiktok})).join("")+rows.map(memberCard).join("");
+  }else{cards=rows.map(memberCard).join("");}
+  const count=(String(id)==="1"?raselFans.length:0)+rows.length;
+  const head='<div class="fan-group-head">'+(folder.logoUrl?'<img src="'+clean(folder.logoUrl)+'" alt="'+clean(folderName)+' logo">':'<div class="folder-head-placeholder">♛</div>')+'<div><h3>'+clean(folderName)+'</h3><p>আমাদের পরিবারের সদস্যবৃন্দ</p><small>মোট সদস্য: '+count+' জন</small></div></div>';
+  showPanel(folderName,head+'<div class="fan-members-grid">'+(cards||'<p>এখনো কোনো সদস্য যোগ করা হয়নি।</p>')+'</div>');
+  if(isFolderAdmin(id)){
+    $("panelBody").insertAdjacentHTML("beforeend",'<hr><h3>সদস্য যোগ করুন</h3><label>নাম<input id="mName" placeholder="সদস্যের নাম"></label><label>পদবী<input id="mRole" placeholder="যেমন: গ্রুপ সদস্য"></label><label>TikTok লিংক<input id="mTikTok" type="url" placeholder="https://www.tiktok.com/@username"></label><label>ছবির HTTPS লিংক (ঐচ্ছিক)<input id="mPhoto" type="url" placeholder="https://..."></label><button id="saveMember" class="gold-btn">সদস্য যোগ করুন</button>');
+    $("saveMember").addEventListener("click",async()=>{
+      const name=$("mName").value.trim(),role=$("mRole").value.trim(),tiktok=$("mTikTok").value.trim(),photoUrl=$("mPhoto").value.trim(),button=$("saveMember");
+      if(!name||!role)return alert("নাম ও পদবী লিখুন।");
+      if(tiktok&&!/^https:\/\/(www\.)?tiktok\.com\//i.test(tiktok))return alert("সঠিক TikTok HTTPS লিংক দিন।");
+      if(photoUrl&&!/^https:\/\//i.test(photoUrl))return alert("ছবির HTTPS লিংক দিন।");
+      button.disabled=true;try{await addDoc(collection(db,"members"),{folderId:String(id),name,role,tiktok,photoUrl,createdAt:Date.now()});await auditAction("সদস্য যোগ",name,id);await openGroup(id);}catch(e){alert("সদস্য যোগ করা যায়নি: "+e.message);button.disabled=false;}
+    });
+  }
   document.querySelectorAll("[data-edit-member]").forEach(b=>b.onclick=async()=>{
-    const name=prompt("সদস্যের নাম লিখুন:",b.dataset.name||"");if(name===null)return;if(!name.trim())return alert("নাম খালি রাখা যাবে না।");
-    const photoUrl=prompt("ছবির HTTPS লিংক লিখুন:",b.dataset.photo||"");if(photoUrl===null)return;if(photoUrl.trim()&&!/^https:\/\//i.test(photoUrl.trim()))return alert("ছবির HTTPS লিংক দিন।");
-    const email=prompt("ইমেইল লিখুন (না থাকলে ফাঁকা রাখুন):",b.dataset.email||"");if(email===null)return;
-    try{await updateDoc(doc(db,"members",b.dataset.editMember),{name:name.trim(),photoUrl:photoUrl.trim(),email:email.trim()});await auditAction("সদস্যের তথ্য সম্পাদনা",name.trim(),id);openGroup(id);}catch(e){alert("সদস্যের তথ্য পরিবর্তন করা যায়নি: "+e.message);}
+    const name=prompt("সদস্যের নাম লিখুন:",b.dataset.name||"");if(name===null)return;if(!name.trim())return alert("নাম খালি রাখা যাবে না。");
+    const role=prompt("সদস্যের পদবী লিখুন:",b.dataset.role||"");if(role===null)return;if(!role.trim())return alert("পদবী খালি রাখা যাবে না。");
+    const tiktok=prompt("TikTok HTTPS লিংক লিখুন:",b.dataset.tiktok||"");if(tiktok===null)return;if(tiktok.trim()&&!/^https:\/\/(www\.)?tiktok\.com\//i.test(tiktok.trim()))return alert("সঠিক TikTok HTTPS লিংক দিন।");
+    const photoUrl=prompt("ছবির HTTPS লিংক (না থাকলে ফাঁকা রাখুন):",b.dataset.photo||"");if(photoUrl===null)return;if(photoUrl.trim()&&!/^https:\/\//i.test(photoUrl.trim()))return alert("ছবির HTTPS লিংক দিন।");
+    try{await updateDoc(doc(db,"members",b.dataset.editMember),{name:name.trim(),role:role.trim(),tiktok:tiktok.trim(),photoUrl:photoUrl.trim()});await auditAction("সদস্যের তথ্য সম্পাদনা",name.trim(),id);await openGroup(id);}catch(e){alert("সদস্যের তথ্য পরিবর্তন করা যায়নি: "+e.message);}
   });
-  document.querySelectorAll("[data-del-member]").forEach(b=>b.onclick=async()=>{if(!confirm("এই সদস্যকে ফোল্ডার থেকে মুছবেন?"))return;try{await deleteDoc(doc(db,"members",b.dataset.delMember));await auditAction("সদস্য মুছে ফেলা",b.dataset.delMember,id);openGroup(id);}catch(e){alert("সদস্য মুছতে পারেননি: "+e.message);}});
+  document.querySelectorAll("[data-del-member]").forEach(b=>b.onclick=async()=>{if(!confirm("এই সদস্যকে ফোল্ডার থেকে মুছবেন?"))return;try{await deleteDoc(doc(db,"members",b.dataset.delMember));await auditAction("সদস্য মুছে ফেলা",b.dataset.delMember,id);await openGroup(id);}catch(e){alert("সদস্য মুছতে পারেননি: "+e.message);}});
 }
 async function openGifters(){
   const s=await getDocs(collection(db,"gifters"));let html="";
