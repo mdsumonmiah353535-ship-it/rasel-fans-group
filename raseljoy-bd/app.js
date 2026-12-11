@@ -83,8 +83,9 @@ function subscribePublic(){
     const d=snap.data()||{};
     $("noticeText").textContent=d.notice||"Raseljoy BD কমিউনিটিতে স্বাগতম। সবাইকে আন্তরিক শুভেচ্ছা...";
   },error=>console.error("Notice load failed:",error)));
-  unsubscribers.push(onSnapshot(query(collection(db,"banners"),orderBy("createdAt","desc")),snap=>{
+  unsubscribers.push(onSnapshot(collection(db,"banners"),snap=>{
     const items=[];snap.forEach(d=>items.push({id:d.id,...d.data()}));
+    items.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
     const target=$("bannerSlides"),dots=$("bannerDots");
     if(window.bannerTimer){clearInterval(window.bannerTimer);window.bannerTimer=null;}
     target.replaceChildren();dots.replaceChildren();
@@ -94,11 +95,12 @@ function subscribePublic(){
       target.append(slide);return;
     }
     items.forEach((b,i)=>{
-      const slide=document.createElement("article");slide.className="banner-slide"+(b.imageUrl?" has-banner":"");
-      if(b.imageUrl){
+      const imageUrl=b.imageUrl||b.image||b.url||b.bannerUrl||"";
+      const slide=document.createElement("article");slide.className="banner-slide"+(imageUrl?" has-banner":"");
+      if(imageUrl){
         const img=document.createElement("img");img.alt="Raseljoy BD banner";img.loading=i===0?"eager":"lazy";img.decoding="async";
         img.onerror=()=>{img.remove();slide.classList.remove("has-banner");const warning=document.createElement("small");warning.textContent="এই ব্যানারের ছবিটি লোড করা যায়নি।";warning.style.cssText="position:absolute;bottom:8px;left:12px;color:#fff;z-index:3";slide.append(warning);};
-        img.src=b.imageUrl;slide.append(img);
+        img.src=imageUrl;slide.append(img);
       }
       const copy=document.createElement("div");copy.className="banner-copy";
       const small=document.createElement("small");small.textContent="WELCOME TO";
