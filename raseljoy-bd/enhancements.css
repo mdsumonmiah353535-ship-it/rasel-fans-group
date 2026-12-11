@@ -7,3 +7,13 @@
 .fan-group-head img{flex:0 0 88px;}
 
 .feedback-card{margin:14px 0;padding:15px;border:1px solid #b88b22;border-radius:16px;background:linear-gradient(145deg,#211a0c,#14141a);text-align:center}.feedback-card h3{margin:0 0 8px;color:#f5cf43}.feedback-card p{margin:0 0 13px;font-size:13px;line-height:1.6;color:#eee}.feedback-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.feedback-actions a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:9px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:700}.feedback-whatsapp{background:#168b50;color:#fff}.feedback-tiktok{background:#24242d;color:#fff;border:1px solid #d4af37}@media(max-width:360px){.feedback-actions{grid-template-columns:1fr}}
+
+.quick-tools{flex-wrap:wrap}.quick-tools button{min-width:30%}
+.ai-intro{line-height:1.6}.ai-setup-notice{padding:11px;margin:10px 0;border:1px solid #b88b22;border-radius:10px;background:#201a0d;color:#f5d45d;font-size:13px;line-height:1.5}
+.ai-chat-messages{display:flex;flex-direction:column;gap:9px;max-height:48vh;overflow:auto;padding:8px 2px;margin:10px 0}
+.ai-message{max-width:90%;padding:11px 13px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:14px}
+.ai-user{align-self:flex-end;background:#6c5318;color:#fff;border-bottom-right-radius:4px}
+.ai-bot{align-self:flex-start;background:#202027;border:1px solid #514329;color:#f4f0e5;border-bottom-left-radius:4px}
+.ai-chat-form{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.ai-chat-form textarea{width:100%;min-width:0;resize:vertical;padding:11px;border:1px solid #8d702b;border-radius:11px;background:#101014;color:#fff;font:inherit}
+.ai-chat-form button{min-height:44px}

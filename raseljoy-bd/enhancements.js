@@ -92,6 +92,41 @@ onAuthStateChanged(auth,async u=>{
 });
 $("openAppSettings")?.addEventListener("click",openSettings);
 $("openEmergency")?.addEventListener("click",openEmergency);
+
+/* AI helper: API URL is added after the owner's free Cloudflare Worker is deployed. */
+const AI_API_URL = "";
+let aiConversation = [];
+function openAiAssistant(){
+ panel("🤖 Raseljoy AI সহকারী",'<p class="ai-intro">আপনার প্রশ্ন বাংলায় লিখুন। আমি সহজ ভাষায় ধাপে ধাপে সাহায্য করার চেষ্টা করব।</p><div id="aiSetupNotice" class="ai-setup-notice">AI সার্ভার এখনো সংযুক্ত করা হয়নি। নিরাপদ সার্ভার ঠিকানা যুক্ত হলে এখানেই প্রশ্নের উত্তর পাওয়া যাবে।</div><div id="aiChatMessages" class="ai-chat-messages" aria-live="polite"></div><form id="aiChatForm" class="ai-chat-form"><textarea id="aiChatInput" rows="2" maxlength="2000" placeholder="আপনার প্রশ্ন লিখুন..." aria-label="আপনার প্রশ্ন"></textarea><button id="aiSendButton" class="gold-btn" type="submit">পাঠান ➤</button></form><p class="hint">ব্যক্তিগত তথ্য, পাসওয়ার্ড, OTP বা ব্যাংকের গোপন তথ্য লিখবেন না। AI ভুলও করতে পারে—গুরুত্বপূর্ণ বিষয়ে যাচাই করুন।</p>');
+ const messages=$("aiChatMessages"),form=$("aiChatForm"),input=$("aiChatInput"),send=$("aiSendButton"),notice=$("aiSetupNotice");
+ if(AI_API_URL)notice.classList.add("hidden");
+ const render=()=>{
+   messages.innerHTML="";
+   aiConversation.forEach(m=>{
+     const bubble=document.createElement("div");bubble.className="ai-message "+(m.role==="user"?"ai-user":"ai-bot");bubble.textContent=m.content;messages.appendChild(bubble);
+   });
+   messages.scrollTop=messages.scrollHeight;
+ };
+ render();
+ form.onsubmit=async event=>{
+   event.preventDefault();
+   const question=input.value.trim();if(!question||send.disabled)return;
+   if(!AI_API_URL){notice.textContent="AI সার্ভার যুক্ত করার কাজ বাকি আছে। Cloudflare Worker চালু করে তার ঠিকানা অ্যাপে বসাতে হবে।";return;}
+   aiConversation.push({role:"user",content:question});render();input.value="";send.disabled=true;send.textContent="উত্তর আসছে…";
+   const pending=document.createElement("div");pending.className="ai-message ai-bot";pending.textContent="উত্তর তৈরি হচ্ছে…";messages.appendChild(pending);messages.scrollTop=messages.scrollHeight;
+   try{
+     const response=await fetch(AI_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:aiConversation.slice(-10)})});
+     const data=await response.json().catch(()=>({}));
+     if(!response.ok)throw new Error(data.error||"এই মুহূর্তে উত্তর পাওয়া যায়নি।");
+     const answer=String(data.answer||"").trim();if(!answer)throw new Error("AI থেকে খালি উত্তর এসেছে।");
+     aiConversation.push({role:"assistant",content:answer});aiConversation=aiConversation.slice(-10);render();
+   }catch(error){
+     pending.textContent="দুঃখিত, উত্তর পাওয়া যায়নি: "+error.message;
+   }finally{send.disabled=false;send.textContent="পাঠান ➤";input.focus();}
+ };
+}
+$("openAiAssistant")?.addEventListener("click",openAiAssistant);
+
 document.documentElement.dataset.theme=localStorage.getItem("raseljoy-theme")||"gold";
 loadFolders();
 loadBranding();
