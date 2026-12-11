@@ -60,8 +60,7 @@ function openSettings(){
  }
  $("saveTheme").onclick=()=>{const t=$("appTheme").value;document.documentElement.dataset.theme=t;localStorage.setItem("raseljoy-theme",t);alert("রঙ সংরক্ষণ হয়েছে।");};
  document.querySelectorAll("[data-save-folder]").forEach(b=>b.onclick=async()=>{const id=b.dataset.saveFolder;try{let logoUrl=$("folderLogo"+id).value.trim();const file=$("folderLogoFile"+id).files[0];if(file)logoUrl=await uploadAsset(file,"folder-"+id);if(logoUrl&&!/^https:\/\//i.test(logoUrl))throw new Error("লোগোর HTTPS লিংক দিন।");await setDoc(doc(db,"folders",id),{name:$("folderName"+id).value.trim(),logoUrl,updatedAt:Date.now()},{merge:true});folderMeta[id]={...(folderMeta[id]||{}),name:$("folderName"+id).value.trim(),logoUrl};await audit("ফোল্ডারের নাম/লোগো পরিবর্তন",folderMeta[id].name,id);await loadFolders();
-loadBranding();
-loadBranding();alert("ফোল্ডার সংরক্ষণ হয়েছে।");}catch(e){alert("সংরক্ষণ করা যায়নি: "+e.message);}});
+alert("ফোল্ডার সংরক্ষণ হয়েছে।");}catch(e){alert("সংরক্ষণ করা যায়নি: "+e.message);}});
 }
 async function openEmergency(){
  panel("সব দেশের জরুরি সেবা",'<p>দেশ নির্বাচন করলে জরুরি নম্বর দেখানোর চেষ্টা করা হবে। জরুরি পরিস্থিতিতে নম্বরটি স্থানীয় সরকারি উৎস থেকে যাচাই করুন।</p><label>দেশ খুঁজুন <input id="emCountrySearch" placeholder="দেশের নাম লিখুন"></label><select id="emCountry" style="width:100%;padding:10px;margin-top:8px"><option>দেশের তালিকা লোড হচ্ছে…</option></select><div id="emResult" class="emergency-result">দেশ নির্বাচন করুন।</div><p class="hint">এই তালিকা ইন্টারনেট-ভিত্তিক তৃতীয় পক্ষের ডেটা ব্যবহার করে; সব দেশে একই ধরনের নম্বর বা সেবা নাও থাকতে পারে।</p>');
