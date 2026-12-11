@@ -1,0 +1,30 @@
+name: Deploy Raseljoy BD separate Firebase Hosting
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy-hosting:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+      - name: Validate app files
+        run: |
+          node --input-type=module --check < raseljoy-bd/app.js
+          node --input-type=module --check < raseljoy-bd/enhancements.js
+          node --input-type=module --check < raseljoy-bd/member-data.js
+          node --check raseljoy-bd/sw.js
+          node -e "JSON.parse(require('fs').readFileSync('raseljoy-bd/manifest.webmanifest','utf8'))"
+          test -s raseljoy-bd/index.html
+          test -s raseljoy-bd/logo.svg
+      - name: Deploy only Firebase Hosting
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          test -n "$FIREBASE_TOKEN" || (echo "Missing repository secret FIREBASE_TOKEN"; exit 1)
+          firebase deploy --only hosting --project raseljoy-bd-47180 --token "$FIREBASE_TOKEN" --non-interactive
