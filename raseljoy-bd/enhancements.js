@@ -31,7 +31,17 @@ async function uploadAsset(file,kind){
 }
 async function audit(action,target="",folder=""){if(!user||!["superAdmin","folderAdmin"].includes(role))return;await addDoc(collection(db,"adminAudit"),{actorUid:user.uid,actorEmail:user.email||"",actorName:user.displayName||"",actorRole:role,action,target:String(target),folderId:String(folder||""),details:{source:"settings"},createdAt:Date.now()});}
 function applyFolderMeta(){
-  document.querySelectorAll("[data-group]").forEach(btn=>{const id=btn.dataset.group,m=folderMeta[id];if(!m)return;const small=btn.querySelector("small");if(small)small.textContent=m.name||small.textContent;let img=btn.querySelector("img.group-logo");if(m.logoUrl){if(!img){img=document.createElement("img");img.className="group-logo";btn.prepend(img);}img.src=m.logoUrl;img.alt=(m.name||"Group")+" logo";}});
+  document.querySelectorAll("[data-group]").forEach(btn=>{
+    const id=btn.dataset.group,m=folderMeta[id];if(!m)return;
+    const small=btn.querySelector("small");if(small&&m.name)small.textContent=m.name;
+    let img=btn.querySelector("img.group-logo");
+    if(m.logoUrl){
+      if(!img){img=document.createElement("img");img.className="group-logo";btn.prepend(img);}
+      img.src=m.logoUrl;img.alt=(m.name||"Group")+" logo";
+      btn.querySelector(".folder")?.remove();
+      btn.classList.add("featured-group","branded-folder");
+    }else if(img&&id!=="1"){img.remove();}
+  });
 }
 function loadFolders(){
   if(folderListener)folderListener();
