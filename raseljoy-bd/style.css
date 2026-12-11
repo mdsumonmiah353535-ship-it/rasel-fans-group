@@ -22,5 +22,5 @@
 
 /* Banner image visibility and readable overlay */
 .banner-slide.has-banner{position:relative;background:#09090c;}
-.banner-slide.has-banner img{z-index:0;filter:brightness(1) contrast(1.08) saturate(1.12);opacity:1;}
+.banner-slide.has-banner img{z-index:0;filter:brightness(1.38) contrast(1.08) saturate(1.16);opacity:1;}
 .banner-slide.has-banner .banner-copy{z-index:2;max-width:78%;}
