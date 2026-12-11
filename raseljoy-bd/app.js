@@ -54,9 +54,14 @@ async function openGroup(id){
     showPanel("Rasel Fan's Group",`<div class="fan-group-head"><img src="group-logo.jpg" alt="Rasel Fan's Group"><div><h3>Rasel Fan's Group</h3><p>আমাদের পরিবারের সদস্যবৃন্দ</p><small>মোট সদস্য: ${raselFans.length} জন</small></div></div><div class="fan-members-grid">${cards}</div>`);
     return;
   }
+  const folderSnap=await getDoc(doc(db,"folders",String(id)));
+  const folder=folderSnap.exists()?folderSnap.data():{};
+  const folderName=folder.name||("গ্রুপ ফোল্ডার "+id);
   const rows=[]; const s=await getDocs(collection(db,"members"));
   s.forEach(d=>{const x=d.data();if(String(x.folderId)===String(id))rows.push({id:d.id,...x})});
-  showPanel(`গ্রুপ ফোল্ডার ${id}`,rows.length?rows.map(m=>`<div class="member-card"><img src="${clean(m.photoUrl||"")}" onerror="this.style.display='none'"><div><b>${clean(m.name||"সদস্য")}</b><br><small>${clean(m.email||"")}</small></div>${isFolderAdmin(id)?`<button class="small-btn" data-edit-member="${m.id}" data-name="${clean(m.name||"")}" data-photo="${clean(m.photoUrl||"")}" data-email="${clean(m.email||"")}">সম্পাদনা</button><button class="small-btn" data-del-member="${m.id}">মুছুন</button>`:""}</div>`).join(""):"এখনো কোনো সদস্য যোগ করা হয়নি।");
+  const cards=rows.map(m=>`<article class="fan-member"><img class="fan-photo" src="${clean(m.photoUrl||"logo.jpg")}" alt="${clean(m.name||"সদস্য")}" loading="lazy" onerror="this.src='logo.jpg'"><div class="fan-info"><b>${clean(m.name||"সদস্য")}</b><small>${clean(m.email||"")}</small></div>${isFolderAdmin(id)?`<button class="small-btn" data-edit-member="${m.id}" data-name="${clean(m.name||"")}" data-photo="${clean(m.photoUrl||"")}" data-email="${clean(m.email||"")}">সম্পাদনা</button><button class="small-btn" data-del-member="${m.id}">মুছুন</button>`:""}</article>`).join("");
+  const head=`<div class="fan-group-head">${folder.logoUrl?`<img src="${clean(folder.logoUrl)}" alt="${clean(folderName)} logo">`:'<div class="folder-head-placeholder">♛</div>'}<div><h3>${clean(folderName)}</h3><p>আমাদের পরিবারের সদস্যবৃন্দ</p><small>মোট সদস্য: ${rows.length} জন</small></div></div>`;
+  showPanel(folderName,head+`<div class="fan-members-grid">${cards||"<p>এখনো কোনো সদস্য যোগ করা হয়নি।</p>"}</div>`);
   if(isFolderAdmin(id)) $("panelBody").insertAdjacentHTML("beforeend",`<hr><h3>সদস্য যোগ করুন</h3><input id="mName" placeholder="নাম"><input id="mPhoto" placeholder="ছবির HTTPS URL"><input id="mEmail" placeholder="ইমেইল (ঐচ্ছিক)"><button id="saveMember" class="gold-btn">সদস্য যোগ</button>`);
   $("saveMember")?.addEventListener("click",async()=>{await addDoc(collection(db,"members"),{folderId:String(id),name:$("mName").value,photoUrl:$("mPhoto").value,email:$("mEmail").value,createdAt:Date.now()});await auditAction("সদস্য যোগ",$("mName").value,id);openGroup(id)});
   document.querySelectorAll("[data-edit-member]").forEach(b=>b.onclick=async()=>{
