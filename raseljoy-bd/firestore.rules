@@ -29,6 +29,17 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']));
       allow delete: if isSuper();
     }
+    match /adminAudit/{entryId} {
+      allow read: if isSuper();
+      allow create: if signedIn()
+        && hasUserDoc()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorRole == userDoc().data.role
+        && (userDoc().data.role == 'superAdmin'
+          || (userDoc().data.role == 'folderAdmin'
+            && request.resource.data.folderId == userDoc().data.folderId));
+      allow update, delete: if false;
+    }
     match /folders/{id} { allow read: if true; allow create, update, delete: if isSuper(); }
     match /settings/{id} { allow read: if true; allow write: if isSuper(); }
     match /banners/{id} { allow read: if true; allow write: if isSuper(); }
