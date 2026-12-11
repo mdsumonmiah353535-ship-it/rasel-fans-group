@@ -1,4 +1,12 @@
 {
+  "hosting": {
+    "public": "raseljoy-bd",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  },
   "firestore": {
     "rules": "raseljoy-bd/firestore.rules"
   },
