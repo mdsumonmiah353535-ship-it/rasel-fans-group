@@ -103,14 +103,21 @@ async function renderFolderManagement(){
     });
   }catch(e){host.textContent="ফোল্ডার তালিকা লোড হয়নি: "+e.message;}
 }
+function isAppLogoBanner(b){
+  const raw=b.imageUrl||b.image||b.url||b.bannerUrl||"";
+  if(!raw)return false;
+  try{return new URL(raw,location.href).pathname.toLowerCase().endsWith("/logo.svg");}
+  catch(e){return raw.split("?")[0].toLowerCase().endsWith("logo.svg");}
+}
 async function renderBannerManagement(){
   const host=$("bannerAdminList");if(!host||!isSuper())return;
   host.textContent="ব্যানার লোড হচ্ছে...";
   try{
     const snap=await getDocs(query(collection(db,"banners"),orderBy("createdAt","desc")));
-    if(snap.empty){host.textContent="এখনো কোনো ব্যানার যোগ করা হয়নি।";return;}
+    const visibleDocs=snap.docs.filter(d=>!isAppLogoBanner(d.data()||{}));
+    if(!visibleDocs.length){host.textContent="এখনো কোনো ব্যানার যোগ করা হয়নি।";return;}
     host.innerHTML="";
-    snap.forEach(d=>{
+    visibleDocs.forEach(d=>{
       const b=d.data()||{},item=document.createElement("div"),img=document.createElement("img"),info=document.createElement("div"),del=document.createElement("button");
       item.className="member-card";img.src=b.imageUrl||b.image||b.url||b.bannerUrl||"";img.alt=b.title||"ব্যানার";img.style.cssText="width:76px;height:48px;object-fit:cover;border-radius:8px";
       info.style.flex="1";info.innerHTML=`<b>${clean(b.title||"ব্যানার")}</b><br><small>${new Date(b.createdAt||0).toLocaleString("bn-BD")}</small>`;
@@ -172,7 +179,7 @@ function subscribePublic(){
     $("noticeText").textContent=d.notice||"Raseljoy BD কমিউনিটিতে স্বাগতম। সবাইকে আন্তরিক শুভেচ্ছা...";
   },error=>console.error("Notice load failed:",error)));
   unsubscribers.push(onSnapshot(collection(db,"banners"),snap=>{
-    const items=[];snap.forEach(d=>items.push({id:d.id,...d.data()}));
+    const items=[];snap.forEach(d=>{const item={id:d.id,...d.data()};if(!isAppLogoBanner(item))items.push(item);});
     items.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
     const target=$("bannerSlides"),dots=$("bannerDots");
     if(window.bannerTimer){clearInterval(window.bannerTimer);window.bannerTimer=null;}
