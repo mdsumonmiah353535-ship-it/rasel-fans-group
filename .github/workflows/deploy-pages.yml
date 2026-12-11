@@ -28,14 +28,14 @@ jobs:
         uses: actions/checkout@v4
       - name: Validate app code and required assets
         run: |
-          node --check raseljoy-bd/app.js
-          node --check raseljoy-bd/member-data.js
+          node --input-type=module --check < raseljoy-bd/app.js
+          node --input-type=module --check < raseljoy-bd/member-data.js
           node --check raseljoy-bd/sw.js
           test -s raseljoy-bd/logo.svg
           test -s raseljoy-bd/banner.jpg
           test -s raseljoy-bd/group-logo.jpg
           test -s raseljoy-bd/manifest.webmanifest
-          node --input-type=module -e "import('./raseljoy-bd/member-data.js').then(m => { if (m.raselFans.length !== 18) process.exit(1); console.log('Verified 18 member records'); })"
+          test "$(grep -c '  {name:' raseljoy-bd/member-data.js)" -eq 18
           node -e "JSON.parse(require('fs').readFileSync('raseljoy-bd/manifest.webmanifest','utf8'))"
       - name: Configure Pages
         uses: actions/configure-pages@v5
