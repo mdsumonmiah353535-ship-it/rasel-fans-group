@@ -1,0 +1,38 @@
+name: Raseljoy BD validation
+on:
+  pull_request:
+    paths:
+      - "raseljoy-bd/**"
+      - ".github/workflows/raseljoy-check.yml"
+  push:
+    branches: [raseljoy-bd-upgrade]
+    paths:
+      - "raseljoy-bd/**"
+      - ".github/workflows/raseljoy-check.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --input-type=module --check < raseljoy-bd/app.js
+          node --input-type=module --check < raseljoy-bd/enhancements.js
+          node --input-type=module --check < raseljoy-bd/member-data.js
+          node --check raseljoy-bd/sw.js
+      - name: Validate configuration and app assets
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('raseljoy-bd/manifest.webmanifest','utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('firebase.json','utf8'))"
+          test -s raseljoy-bd/index.html
+          test -s raseljoy-bd/style.css
+          test -s raseljoy-bd/firestore.rules
+          test -s raseljoy-bd/storage.rules
+          test -s raseljoy-bd/firebase-config.js
+          grep -q 'match /adminAudit/' raseljoy-bd/firestore.rules
+          grep -q 'allow update, delete: if false' raseljoy-bd/firestore.rules
