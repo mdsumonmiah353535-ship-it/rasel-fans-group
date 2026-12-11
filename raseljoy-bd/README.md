@@ -1,33 +1,26 @@
-# Raseljoy BD — Firebase + Netlify starter
+# Raseljoy BD — community app
 
-## Included
-- Running notice ticker, followed immediately by the banner slider.
-- Eight group folders and a separate Raseljoy all Gifters section.
-- Google sign-in and Firestore-based roles.
-- Super-admin controls for notice, banner URL and gifters.
-- Folder admins can manage members in their own folder.
-- No Firebase Storage, Cloud Functions, Supabase, or paid services.
+## Included and checked in this release
+- Branded home page with the supplied portrait app logo, welcome banner and Rasel Fan's Group folder logo.
+- Eight group folders; folder 1 is **Rasel Fan's Group**.
+- The original 18 preloaded member profiles in `member-data.js`, including their supplied roles, locations, photos and TikTok links.
+- Google sign-in using Firebase Authentication redirect flow (no password field).
+- Super-admin controls for the running notice, banner image URL, gifters and folder-admin assignments.
+- Public member directory, a basic posts feed and a basic gallery that use Firestore.
+- PWA manifest and service worker for browser installation / home-screen use.
 
-## Setup
-1. Create a Firebase project on the free Spark plan.
-2. Enable **Authentication → Sign-in method → Google**.
-3. Create a Firestore database.
-4. Open `firebase-config.js` and replace all placeholder values with your Firebase Web App config.
-5. In Firestore Rules, paste `firestore.rules` and publish.
-6. The three approved Gmail accounts (`abkrim343434@gmail.com`, `abkarim343434@gmail.com`, `mdsumonmiah353535@gmail.com`) receive the `superAdmin` role when each account first signs in.
-7. A super admin can assign a folder admin from the in-app control panel after the member has signed in once.
-8. Upload the contents of this folder to Netlify or deploy the repository.
+## Firebase setup that must be completed in the Firebase Console
+1. Enable Authentication → Sign-in method → Google.
+2. Add the GitHub Pages domain to Authentication → Settings → Authorized domains.
+3. Create Firestore Database.
+4. Publish the contents of `firestore.rules` in Firestore → Rules. GitHub Pages does not publish Firestore Rules automatically.
+5. Check that the three super-admin email addresses in `app.js` and `firestore.rules` are the intended accounts before using the admin panel.
 
-## Image handling
-This free version uses HTTPS image URLs. It does not upload files to Firebase Storage.
+## Image and content limitations
+- The banner admin field accepts a direct HTTPS image URL; it does not upload a file to Firebase Storage.
+- Gallery entries use direct HTTPS image URLs.
+- Posts currently support text and a like counter. Real-time chat, push notifications, AI, and the planned games/points/leaderboard are not implemented in this release.
+- The first folder's 18 member profiles are static records; folders 2–8 use Firestore records added by their folder admins.
 
-## Important
-- Never share private Firebase credentials. The web config is public by design; Firestore Rules enforce access.
-- The banner appears directly under the running notice.
-- Gallery, Posts, Search, and AI sections are not implemented in this package yet.
-
-## Rasel Fan's Group
-- Folder 1 is named **Rasel Fan's Group** and uses `logo.png`.
-- It contains 18 preloaded member profiles with profile-photo URLs, names, roles, and locations.
-- Each profile has a TikTok profile button. WhatsApp links are not displayed.
-- Member data is stored in `member-data.js`.
+## Install
+Open the site in Chrome → ⋮ → Install app (or Add to Home screen). This is a Progressive Web App, not a Play Store APK.
