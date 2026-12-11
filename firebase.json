@@ -5,7 +5,8 @@
       "firebase.json",
       "**/.*",
       "**/node_modules/**"
-    ]
+    ],
+    "site": "raseljoy-bd-apk"
   },
   "firestore": {
     "rules": "raseljoy-bd/firestore.rules"
