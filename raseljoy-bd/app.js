@@ -114,7 +114,18 @@ async function renderBannerManagement(){
   host.textContent="ব্যানার লোড হচ্ছে...";
   try{
     const snap=await getDocs(query(collection(db,"banners"),orderBy("createdAt","desc")));
-    const visibleDocs=snap.docs.filter(d=>!isAppLogoBanner(d.data()||{}));
+    // Remove only the mistakenly registered app-logo URL from the banners collection.
+    const targetLogoUrl="https://mdsumonmiah353535-ship-it.github.io/rasel-fans-group/logo.svg";
+    const logoBannerDocs=snap.docs.filter(d=>{
+      const b=d.data()||{},raw=b.imageUrl||b.image||b.url||b.bannerUrl||"";
+      try{return new URL(raw,location.href).href.split("?")[0]===targetLogoUrl;}
+      catch(e){return String(raw).split("?")[0]===targetLogoUrl;}
+    });
+    for(const d of logoBannerDocs){
+      await deleteDoc(doc(db,"banners",d.id));
+      await auditAction("ভুল logo.svg ব্যানার রেকর্ড মুছে ফেলা",d.id);
+    }
+    const visibleDocs=snap.docs.filter(d=>!logoBannerDocs.some(x=>x.id===d.id));
     if(!visibleDocs.length){host.textContent="এখনো কোনো ব্যানার যোগ করা হয়নি।";return;}
     host.innerHTML="";
     visibleDocs.forEach(d=>{
