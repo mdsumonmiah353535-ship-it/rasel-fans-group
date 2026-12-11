@@ -109,23 +109,26 @@ function isAppLogoBanner(b){
   try{return new URL(raw,location.href).pathname.toLowerCase().endsWith("/logo.svg");}
   catch(e){return raw.split("?")[0].toLowerCase().endsWith("logo.svg");}
 }
+function isRequestedRemovalBanner(b){
+  const raw=b.imageUrl||b.image||b.url||b.bannerUrl||"";
+  if(!raw)return false;
+  try{
+    const u=new URL(raw,location.href);
+    return u.hostname.toLowerCase()==="i.postimg.cc" && u.pathname==="/cHPCkZHT/1796990558213.jpg";
+  }catch(e){return String(raw).split("?")[0]==="https://i.postimg.cc/cHPCkZHT/1796990558213.jpg";}
+}
 async function renderBannerManagement(){
   const host=$("bannerAdminList");if(!host||!isSuper())return;
   host.textContent="ব্যানার লোড হচ্ছে...";
   try{
     const snap=await getDocs(query(collection(db,"banners"),orderBy("createdAt","desc")));
-    // Remove only the mistakenly registered app-logo URL from the banners collection. This leaves the app's logo.svg asset untouched.
-    const targetLogoUrl="https://mdsumonmiah353535-ship-it.github.io/rasel-fans-group/logo.svg";
-    const logoBannerDocs=snap.docs.filter(d=>{
-      const b=d.data()||{},raw=b.imageUrl||b.image||b.url||b.bannerUrl||"";
-      try{return new URL(raw,location.href).href.split("?")[0]===targetLogoUrl;}
-      catch(e){return String(raw).split("?")[0]===targetLogoUrl;}
-    });
-    for(const d of logoBannerDocs){
+    // Remove only the two specifically identified mistaken banner records; keep app logo assets and all other banners untouched.
+    const unwantedDocs=snap.docs.filter(d=>{const b=d.data()||{};return isAppLogoBanner(b)||isRequestedRemovalBanner(b);});
+    for(const d of unwantedDocs){
       await deleteDoc(doc(db,"banners",d.id));
-      await auditAction("ভুল logo.svg ব্যানার রেকর্ড মুছে ফেলা",d.id);
+      await auditAction("নির্দিষ্ট ভুল ব্যানার রেকর্ড মুছে ফেলা",d.id);
     }
-    const visibleDocs=snap.docs.filter(d=>!logoBannerDocs.some(x=>x.id===d.id));
+    const visibleDocs=snap.docs.filter(d=>!unwantedDocs.some(x=>x.id===d.id));
     if(!visibleDocs.length){host.textContent="এখনো কোনো ব্যানার যোগ করা হয়নি।";return;}
     host.innerHTML="";
     visibleDocs.forEach(d=>{
@@ -190,7 +193,7 @@ function subscribePublic(){
     $("noticeText").textContent=d.notice||"Raseljoy BD কমিউনিটিতে স্বাগতম। সবাইকে আন্তরিক শুভেচ্ছা...";
   },error=>console.error("Notice load failed:",error)));
   unsubscribers.push(onSnapshot(collection(db,"banners"),snap=>{
-    const items=[];snap.forEach(d=>{const item={id:d.id,...d.data()};if(!isAppLogoBanner(item))items.push(item);});
+    const items=[];snap.forEach(d=>{const item={id:d.id,...d.data()};if(!isAppLogoBanner(item)&&!isRequestedRemovalBanner(item))items.push(item);});
     items.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
     const target=$("bannerSlides"),dots=$("bannerDots");
     if(window.bannerTimer){clearInterval(window.bannerTimer);window.bannerTimer=null;}
