@@ -49,13 +49,13 @@ async function groupTiles(){
   try{
     const snap=await getDocs(collection(db,"folders"));
     const saved=new Map();snap.forEach(d=>saved.set(d.id,d.data()||{}));
-    defaults.forEach((name,i)=>{const id=String(i+1),data=saved.get(id)||{};if(!data.deleted&&(isSuper()||!data.hidden))folders.push({id,name:data.name||name,featured:i===0});});
-    snap.forEach(d=>{if(!/^([1-8])$/.test(d.id)&&d.data()?.custom&&!d.data()?.deleted&&(isSuper()||!d.data()?.hidden))folders.push({id:d.id,name:d.data().name||"নতুন ফোল্ডার",featured:false});});
+    defaults.forEach((name,i)=>{const id=String(i+1),data=saved.get(id)||{};if(!data.deleted&&(isSuper()||!data.hidden))folders.push({id,name:data.name||name,logoUrl:data.logoUrl||data.logo||data.imageUrl||"",featured:i===0});});
+    snap.forEach(d=>{const data=d.data()||{};if(!/^([1-8])$/.test(d.id)&&data.custom&&!data.deleted&&(isSuper()||!data.hidden))folders.push({id:d.id,name:data.name||"নতুন ফোল্ডার",logoUrl:data.logoUrl||data.logo||data.imageUrl||"",featured:false});});
   }catch(e){
     console.error("Folder list load failed:",e);
     folders=defaults.map((name,i)=>({id:String(i+1),name,featured:i===0}));
   }
-  $("groupsGrid").innerHTML=folders.map(f=>`<button class="group-card ${f.featured?"featured-group":""}" data-group="${clean(f.id)}">${f.featured?'<img class="group-logo" src="group-logo.jpg" alt="Rasel Fan’s Group logo">':'<span class="folder">📁</span>'}<small>${clean(f.name)}</small></button>`).join("");
+  $("groupsGrid").innerHTML=folders.map(f=>{const logo=f.logoUrl?'<img class="group-logo" src="'+clean(f.logoUrl)+'" alt="'+clean(f.name)+' logo" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement("span"),{className:"folder",textContent:"📁"}))">':f.featured?'<img class="group-logo" src="group-logo.jpg" alt="Rasel Fan’s Group logo" onerror="this.replaceWith(Object.assign(document.createElement("span"),{className:"folder",textContent:"📁"}))">':'<span class="folder">📁</span>';return '<button class="group-card '+(f.featured?"featured-group":"")+'" data-group="'+clean(f.id)+'">'+logo+'<small>'+clean(f.name)+'</small></button>';}).join("");
   document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>openGroup(b.dataset.group));
   const select=$("folderAdminSelect");
   if(select){const prior=select.value;select.innerHTML=folders.map(f=>`<option value="${clean(f.id)}">${clean(f.name)}</option>`).join("");if(folders.some(f=>f.id===prior))select.value=prior;}
