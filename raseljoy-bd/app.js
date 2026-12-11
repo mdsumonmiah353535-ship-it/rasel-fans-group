@@ -85,11 +85,8 @@ function subscribePublic(){
   },error=>console.error("Notice load failed:",error)));
   unsubscribers.push(onSnapshot(query(collection(db,"banners"),orderBy("createdAt","desc")),snap=>{
     const items=[];snap.forEach(d=>items.push({id:d.id,...d.data()}));
-    const requestedBannerUrl="https://i.postimg.cc/QCMxPzDB/IMG-20261210-WA0050(1).jpg";
-    if(!items.some(item=>item.imageUrl===requestedBannerUrl)){
-      items.unshift({id:"requested-banner",imageUrl:requestedBannerUrl,title:"Raseljoy BD",createdAt:0});
-    }
     const target=$("bannerSlides"),dots=$("bannerDots");
+    if(window.bannerTimer){clearInterval(window.bannerTimer);window.bannerTimer=null;}
     target.replaceChildren();dots.replaceChildren();
     if(!items.length){
       const slide=document.createElement("article");slide.className="banner-slide fallback-banner";
@@ -101,7 +98,6 @@ function subscribePublic(){
       if(b.imageUrl){
         const img=document.createElement("img");img.alt="Raseljoy BD banner";img.loading=i===0?"eager":"lazy";img.decoding="async";
         img.onerror=()=>{img.remove();slide.classList.remove("has-banner");const warning=document.createElement("small");warning.textContent="এই ব্যানারের ছবিটি লোড করা যায়নি।";warning.style.cssText="position:absolute;bottom:8px;left:12px;color:#fff;z-index:3";slide.append(warning);};
-        img.onload=()=>{slide.classList.add("has-banner");};
         img.src=b.imageUrl;slide.append(img);
       }
       const copy=document.createElement("div");copy.className="banner-copy";
@@ -112,15 +108,23 @@ function subscribePublic(){
       const dot=document.createElement("i");if(i===0)dot.className="on";dots.append(dot);
     });
     target.scrollLeft=0;
-    let idx=0;if(window.bannerTimer)clearInterval(window.bannerTimer);
-    window.bannerTimer=setInterval(()=>{
-      const slides=target.children;if(slides.length<2)return;
-      idx=(idx+1)%slides.length;target.scrollTo({left:slides[idx].offsetLeft,behavior:"smooth"});
-      dots.querySelectorAll("i").forEach((x,i)=>x.classList.toggle("on",i===idx));
-    },4500);
-
+    const updateActiveDot=()=>{
+      const width=target.clientWidth||1;
+      const idx=Math.max(0,Math.min(items.length-1,Math.round(target.scrollLeft/width)));
+      dots.querySelectorAll("i").forEach((dot,i)=>dot.classList.toggle("on",i===idx));
+    };
+    target.onscroll=updateActiveDot;
+    if(items.length>1){
+      window.bannerTimer=setInterval(()=>{
+        const width=target.clientWidth||1;
+        const current=Math.round(target.scrollLeft/width);
+        const next=(current+1)%items.length;
+        target.scrollTo({left:next*width,behavior:"smooth"});
+      },1000);
+    }
   },error=>{
     console.error("Banner load failed:",error);
+    if(window.bannerTimer){clearInterval(window.bannerTimer);window.bannerTimer=null;}
     $("bannerSlides").innerHTML='<article class="banner-slide fallback-banner"><div><small>WELCOME TO</small><h1>Raseljoy BD</h1><p>ব্যানার লোড করা যায়নি। Firestore Rules পরীক্ষা করুন।</p></div></article>';
     $("bannerDots").innerHTML="";
   }));
