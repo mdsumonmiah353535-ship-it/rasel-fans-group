@@ -84,3 +84,4 @@ $("openAppSettings")?.addEventListener("click",openSettings);
 $("openEmergency")?.addEventListener("click",openEmergency);
 document.documentElement.dataset.theme=localStorage.getItem("raseljoy-theme")||"gold";
 loadFolders();
+loadBranding();
