@@ -3,6 +3,7 @@
   "name": "Raseljoy BD",
   "short_name": "Raseljoy BD",
   "description": "Raseljoy BD community app",
+  "lang": "bn",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
