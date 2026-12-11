@@ -91,7 +91,6 @@ function subscribePublic(){
     target.replaceChildren();dots.replaceChildren();
     if(!items.length){
       const slide=document.createElement("article");slide.className="banner-slide fallback-banner";
-      slide.innerHTML='<div><small>WELCOME TO</small><h1>Raseljoy BD</h1><p>Dream Big • Support Each Other • Grow Together</p></div><div class="banner-mark">♛<br><b>Raseljoy<br>BD</b></div>';
       target.append(slide);return;
     }
     items.forEach((b,i)=>{
@@ -119,12 +118,12 @@ function subscribePublic(){
         const current=Math.round(target.scrollLeft/width);
         const next=(current+1)%items.length;
         target.scrollTo({left:next*width,behavior:"smooth"});
-      },1000);
+      },6000);
     }
   },error=>{
     console.error("Banner load failed:",error);
     if(window.bannerTimer){clearInterval(window.bannerTimer);window.bannerTimer=null;}
-    $("bannerSlides").innerHTML='<article class="banner-slide fallback-banner"><div><small>WELCOME TO</small><h1>Raseljoy BD</h1><p>ব্যানার লোড করা যায়নি। Firestore Rules পরীক্ষা করুন।</p></div></article>';
+    $("bannerSlides").innerHTML='<article class="banner-slide fallback-banner"></article>';
     $("bannerDots").innerHTML="";
   }));
 }
