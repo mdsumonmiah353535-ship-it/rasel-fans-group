@@ -5,3 +5,5 @@
 .group-card.branded-folder .group-logo{width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #f4cf4c;box-shadow:0 0 12px #d9a51e;}
 .folder-head-placeholder{width:88px;height:88px;flex:0 0 88px;display:grid;place-items:center;border-radius:50%;border:3px solid #eac13e;color:#f6d34f;font-size:40px;background:linear-gradient(145deg,#31220b,#17171d);}
 .fan-group-head img{flex:0 0 88px;}
+
+.feedback-card{margin:14px 0;padding:15px;border:1px solid #b88b22;border-radius:16px;background:linear-gradient(145deg,#211a0c,#14141a);text-align:center}.feedback-card h3{margin:0 0 8px;color:#f5cf43}.feedback-card p{margin:0 0 13px;font-size:13px;line-height:1.6;color:#eee}.feedback-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.feedback-actions a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:9px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:700}.feedback-whatsapp{background:#168b50;color:#fff}.feedback-tiktok{background:#24242d;color:#fff;border:1px solid #d4af37}@media(max-width:360px){.feedback-actions{grid-template-columns:1fr}}
