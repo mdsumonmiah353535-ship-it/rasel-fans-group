@@ -1,17 +1,34 @@
 import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, onSnapshot, addDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const app=getApp(),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app);
+const app=getApp(),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
 let user=null,role="member",folderId=null,folderMeta={},folderListener=null,brandingListener=null;
 const safe=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const superEmails=["abkrim343434@gmail.com","abkarim343434@gmail.com","mdsumonmiah353535@gmail.com"];
 function panel(title,html){$("panelTitle").textContent=title;$("panelBody").innerHTML=html;$("contentPanel").classList.remove("hidden");$("contentPanel").scrollIntoView({behavior:"smooth",block:"start"});}
 function roleLabel(){return role==="superAdmin"?"Super Admin":role==="folderAdmin"?"Folder Admin":"Member";}
-async function uploadAsset(file,kind){if(!file)return "";if(!file.type.startsWith("image/")||file.size>5*1024*1024)throw new Error("৫ MB-এর কম ছবির ফাইল নির্বাচন করুন।");const path="banners/"+kind+"-"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const target=ref(storage,path);await uploadBytes(target,file,{contentType:file.type});return await getDownloadURL(target);}
+async function uploadAsset(file,kind){
+ if(!file)return "";
+ if(!file.type.startsWith("image/")||file.size>10*1024*1024)throw new Error("১০ MB-এর কম ছবির ফাইল নির্বাচন করুন।");
+ const bitmap=await createImageBitmap(file);
+ let width=bitmap.width,height=bitmap.height;
+ const maxSide=1600;
+ if(Math.max(width,height)>maxSide){const scale=maxSide/Math.max(width,height);width=Math.round(width*scale);height=Math.round(height*scale);}
+ const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+ for(let attempt=0;attempt<7;attempt++){
+   canvas.width=width;canvas.height=height;ctx.clearRect(0,0,width,height);ctx.drawImage(bitmap,0,0,width,height);
+   for(let quality=0.82;quality>=0.48;quality-=0.08){
+     const dataUrl=canvas.toDataURL("image/webp",quality);
+     if(dataUrl.length<=700000){bitmap.close();return dataUrl;}
+   }
+   width=Math.max(320,Math.round(width*0.82));height=Math.max(320,Math.round(height*0.82));
+ }
+ bitmap.close();
+ throw new Error("ছবিটি Firestore-এর বিনামূল্যের সীমার মধ্যে ছোট করা যায়নি। আরও ছোট ছবি নির্বাচন করুন।");
+}
 async function audit(action,target="",folder=""){if(!user||!["superAdmin","folderAdmin"].includes(role))return;await addDoc(collection(db,"adminAudit"),{actorUid:user.uid,actorEmail:user.email||"",actorName:user.displayName||"",actorRole:role,action,target:String(target),folderId:String(folder||""),details:{source:"settings"},createdAt:Date.now()});}
 function applyFolderMeta(){
   document.querySelectorAll("[data-group]").forEach(btn=>{const id=btn.dataset.group,m=folderMeta[id];if(!m)return;const small=btn.querySelector("small");if(small)small.textContent=m.name||small.textContent;let img=btn.querySelector("img.group-logo");if(m.logoUrl){if(!img){img=document.createElement("img");img.className="group-logo";btn.prepend(img);}img.src=m.logoUrl;img.alt=(m.name||"Group")+" logo";}});
@@ -57,7 +74,7 @@ onAuthStateChanged(auth,async u=>{
  user=u;role="member";folderId=null;
  if(u){try{const snap=await getDoc(doc(db,"users",u.uid));const data=snap.data()||{};role=data.role||"member";folderId=data.folderId||null;if(superEmails.includes((u.email||"").toLowerCase()))role="superAdmin";}catch(e){console.warn(e);}}
  const strip=$("roleStrip");if(strip)strip.textContent=u?"লগইন: "+(u.displayName||u.email||"সদস্য")+"  •  পরিচয়: "+roleLabel():"আপনি লগইন করেননি • পরিচয়: Guest";
- if(role==="superAdmin"&&$("adminPanel")){$("adminPanel").insertAdjacentHTML("beforeend",'<hr><h3>ব্যানার ছবি সরাসরি আপলোড</h3><input id="bannerFileUpload" type="file" accept="image/*"><button id="uploadBannerFile" class="gold-btn">গ্যালারি থেকে ব্যানার আপলোড</button><p class="hint">ছবি Firebase Storage-এ আপলোড হবে; Storage Rules প্রকাশিত না থাকলে আপলোড কাজ করবে না।</p>');$("uploadBannerFile").onclick=async()=>{const f=$("bannerFileUpload").files[0];if(!f)return alert("আগে একটি ছবি নির্বাচন করুন।");if(!f.type.startsWith("image/")||f.size>5*1024*1024)return alert("৫ MB-এর কম ছবি নির্বাচন করুন।");try{const path="banners/"+Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9._-]/g,"_");const task=ref(storage,path);await uploadBytes(task,f,{contentType:f.type});const imageUrl=await getDownloadURL(task);const {addDoc,collection}=await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");await addDoc(collection(db,"banners"),{imageUrl,title:"Raseljoy BD",createdAt:Date.now()});await audit("ব্যানার গ্যালারি থেকে আপলোড","Raseljoy BD");alert("ব্যানার আপলোড হয়েছে।");}catch(e){alert("আপলোড হয়নি: "+e.message);}};}
+ if(role==="superAdmin"&&$("adminPanel")){$("adminPanel").insertAdjacentHTML("beforeend",'<hr><h3>ব্যানার ছবি সরাসরি আপলোড</h3><input id="bannerFileUpload" type="file" accept="image/*"><button id="uploadBannerFile" class="gold-btn">গ্যালারি থেকে ব্যানার আপলোড</button><p class="hint">ছবি ছোট করে Firestore-এ রাখা হবে; Firebase Storage বা পেইড Upgrade লাগবে না। ১০ MB-এর কম মূল ছবি দিন।</p>');$("uploadBannerFile").onclick=async()=>{const f=$("bannerFileUpload").files[0];if(!f)return alert("আগে একটি ছবি নির্বাচন করুন।");const button=$("uploadBannerFile");button.disabled=true;button.textContent="ছবি প্রস্তুত হচ্ছে...";try{const imageUrl=await uploadAsset(f,"banner");await addDoc(collection(db,"banners"),{imageUrl,title:"Raseljoy BD",createdAt:Date.now()});await audit("ব্যানার গ্যালারি থেকে আপলোড","Raseljoy BD");$("bannerFileUpload").value="";alert("ব্যানার যোগ হয়েছে। সব সদস্যের হোমপেজে দেখা যাবে।");}catch(e){alert("আপলোড হয়নি: "+e.message);}finally{button.disabled=false;button.textContent="গ্যালারি থেকে ব্যানার আপলোড";}};}
 });
 $("openAppSettings")?.addEventListener("click",openSettings);
 $("openEmergency")?.addEventListener("click",openEmergency);
