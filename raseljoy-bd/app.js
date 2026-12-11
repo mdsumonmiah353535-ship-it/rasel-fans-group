@@ -55,7 +55,7 @@ async function groupTiles(){
     console.error("Folder list load failed:",e);
     folders=defaults.map((name,i)=>({id:String(i+1),name,featured:i===0}));
   }
-  $("groupsGrid").innerHTML=folders.map(f=>{const logo=f.logoUrl?'<img class="group-logo" src="'+clean(f.logoUrl)+'" alt="'+clean(f.name)+' logo" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement("span"),{className:"folder",textContent:"📁"}))">':f.featured?'<img class="group-logo" src="group-logo.jpg" alt="Rasel Fan’s Group logo" onerror="this.replaceWith(Object.assign(document.createElement("span"),{className:"folder",textContent:"📁"}))">':'<span class="folder">📁</span>';return '<button class="group-card '+(f.featured?"featured-group":"")+'" data-group="'+clean(f.id)+'">'+logo+'<small>'+clean(f.name)+'</small></button>';}).join("");
+  $("groupsGrid").innerHTML=folders.map(f=>{const logo=f.logoUrl?'<img class="group-logo" src="'+clean(f.logoUrl)+'" alt="'+clean(f.name)+' logo" loading="lazy" onerror="this.src=\'icons/app-icon.svg\'">':f.featured?'<img class="group-logo" src="group-logo.jpg" alt="Rasel Fan’s Group logo" onerror="this.src=\'icons/app-icon.svg\'">':'<span class="folder">📁</span>';return '<button class="group-card '+(f.featured?"featured-group":"")+'" data-group="'+clean(f.id)+'">'+logo+'<small>'+clean(f.name)+'</small></button>';}).join("");
   document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>openGroup(b.dataset.group));
   const select=$("folderAdminSelect");
   if(select){const prior=select.value;select.innerHTML=folders.map(f=>`<option value="${clean(f.id)}">${clean(f.name)}</option>`).join("");if(folders.some(f=>f.id===prior))select.value=prior;}
