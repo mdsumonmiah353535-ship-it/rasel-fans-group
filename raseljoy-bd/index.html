@@ -6,7 +6,7 @@
   <meta name="application-name" content="Raseljoy BD">
   <meta name="apple-mobile-web-app-title" content="Raseljoy BD">
   <meta name="description" content="Raseljoy BD community app">
-  <link rel="manifest" href="manifest.webmanifest?v=30">
+  <link rel="manifest" href="manifest.webmanifest?v=31">
   <link rel="icon" href="icons/app-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="logo.svg">
   <title>Raseljoy BD</title>
@@ -55,7 +55,14 @@
       <label>ফোনের গ্যালারি থেকে ব্যানার ছবি <input id="bannerFile" type="file" accept="image/*"></label>
       <label>ব্যানারের শিরোনাম <input id="bannerTitle" placeholder="Raseljoy BD"></label>
       <button id="addBanner" class="gold-btn">ব্যানার আপলোড করুন</button>
-      <p class="hint">শুধু Super Admin আপলোড করতে পারবেন। ছবি স্বয়ংক্রিয়ভাবে ছোট করে সংরক্ষণ হবে (সর্বোচ্চ প্রায় ৬৫০ KB)।</p>
+      <p class="hint">শুধু Super Admin ব্যানার আপলোড ও ডিলিট করতে পারবেন।</p>
+      <h3>আপলোড করা ব্যানার ম্যানেজ করুন</h3><div id="bannerAdminList" class="admin-list">ব্যানার লোড হচ্ছে...</div>
+      <hr>
+      <h3>সদস্য ফোল্ডার যোগ ও ডিলিট</h3>
+      <label>নতুন ফোল্ডারের নাম <input id="newFolderName" placeholder="যেমন: নতুন গ্রুপ ফোল্ডার"></label>
+      <button id="addFolderBtn" class="gold-btn" type="button">নতুন ফোল্ডার যোগ করুন</button>
+      <p class="hint">সদস্য বা ফোল্ডার অ্যাডমিন থাকা ফোল্ডার ডিলিট করা যাবে না। আগে সদস্যদের তথ্য নিরাপদে অন্য ফোল্ডারে সরান। মূল Rasel Fan's Group ফোল্ডার সুরক্ষিত থাকবে।</p>
+      <div id="folderManagementList" class="admin-list">ফোল্ডার লোড হচ্ছে...</div>
       <hr>
       <h3>৮টি ফোল্ডারের অ্যাডমিন নিয়োগ</h3>
       <p class="hint">যে সদস্যকে অ্যাডমিন করবেন, তাকে আগে এই অ্যাপে অন্তত একবার Google দিয়ে লগইন করতে হবে।</p>
