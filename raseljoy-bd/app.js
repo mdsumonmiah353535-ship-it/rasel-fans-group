@@ -49,8 +49,8 @@ async function groupTiles(){
   try{
     const snap=await getDocs(collection(db,"folders"));
     const saved=new Map();snap.forEach(d=>saved.set(d.id,d.data()||{}));
-    defaults.forEach((name,i)=>{const id=String(i+1),data=saved.get(id)||{};if(!data.deleted)folders.push({id,name:data.name||name,featured:i===0});});
-    snap.forEach(d=>{if(!/^([1-8])$/.test(d.id)&&d.data()?.custom&&!d.data()?.deleted)folders.push({id:d.id,name:d.data().name||"নতুন ফোল্ডার",featured:false});});
+    defaults.forEach((name,i)=>{const id=String(i+1),data=saved.get(id)||{};if(!data.deleted&&(isSuper()||!data.hidden))folders.push({id,name:data.name||name,featured:i===0});});
+    snap.forEach(d=>{if(!/^([1-8])$/.test(d.id)&&d.data()?.custom&&!d.data()?.deleted&&(isSuper()||!d.data()?.hidden))folders.push({id:d.id,name:d.data().name||"নতুন ফোল্ডার",featured:false});});
   }catch(e){
     console.error("Folder list load failed:",e);
     folders=defaults.map((name,i)=>({id:String(i+1),name,featured:i===0}));
@@ -77,7 +77,8 @@ async function renderFolderManagement(){
     host.innerHTML=folders.map(f=>{
       const count=memberCounts.get(f.id)||0,admins=adminCounts.get(f.id)||0;
       const canDelete=f.id!=="1"&&!f.deleted&&count===0&&admins===0;
-      return `<div class="member-card"><div style="flex:1"><b>${clean(f.name)}</b><br><small>সদস্য: ${count} • ফোল্ডার অ্যাডমিন: ${admins} • ID: ${clean(f.id)}</small></div>${f.deleted?`<button class="small-btn" data-restore-folder="${clean(f.id)}">আবার চালু</button>`:canDelete?`<button class="small-btn" data-delete-folder="${clean(f.id)}" data-custom-folder="${f.custom?"yes":"no"}">ফোল্ডার ডিলিট</button>`:`<small>${f.id==="1"?"মূল ফোল্ডার সুরক্ষিত":"সদস্য/অ্যাডমিন থাকায় ডিলিট বন্ধ"}</small>`}</div>`;
+      const visibilityButton=!f.deleted?(f.hidden?`<button class="small-btn" data-unhide-folder="${clean(f.id)}">Unhide — সবাই দেখবে</button>`:`<button class="small-btn" data-hide-folder="${clean(f.id)}">Hide — শুধু Super Admin</button>`):"";
+      return `<div class="member-card"><div style="flex:1"><b>${clean(f.name)}</b><br><small>সদস্য: ${count} • ফোল্ডার অ্যাডমিন: ${admins} • ID: ${clean(f.id)} • ${f.deleted?"মুছে রাখা":f.hidden?"লুকানো":"সবার জন্য দৃশ্যমান"}</small></div>${visibilityButton}${f.deleted?`<button class="small-btn" data-restore-folder="${clean(f.id)}">আবার চালু</button>`:canDelete?`<button class="small-btn" data-delete-folder="${clean(f.id)}" data-custom-folder="${f.custom?"yes":"no"}">ফোল্ডার ডিলিট</button>`:`<small>${f.id==="1"?"মূল ফোল্ডার সুরক্ষিত":"সদস্য/অ্যাডমিন থাকায় ডিলিট বন্ধ"}</small>`}</div>`;
     }).join("")||"কোনো ফোল্ডার নেই।";
     host.querySelectorAll("[data-delete-folder]").forEach(btn=>btn.onclick=async()=>{
       const id=btn.dataset.deleteFolder;
@@ -87,6 +88,15 @@ async function renderFolderManagement(){
         else await setDoc(doc(db,"folders",id),{deleted:true,updatedAt:Date.now()},{merge:true});
         await auditAction("সদস্য ফোল্ডার মুছে ফেলা",id,id);await groupTiles();await renderFolderManagement();alert("ফোল্ডার মুছে ফেলা হয়েছে। সদস্যদের কোনো তথ্য মুছা হয়নি।");
       }catch(e){alert("ফোল্ডার মুছতে পারেননি: "+e.message);}
+    });
+    host.querySelectorAll("[data-hide-folder],[data-unhide-folder]").forEach(btn=>btn.onclick=async()=>{
+      if(!isSuper())return;
+      const id=btn.dataset.hideFolder||btn.dataset.unhideFolder,hidden=!!btn.dataset.hideFolder;
+      const label=hidden?"লুকাবেন":"সবার জন্য দেখাবেন";
+      if(!confirm("এই ফোল্ডারটি "+label+"? সদস্য ও ফোল্ডারের তথ্য অক্ষত থাকবে।"))return;
+      btn.disabled=true;
+      try{await setDoc(doc(db,"folders",id),{hidden,updatedAt:Date.now()},{merge:true});await auditAction(hidden?"সদস্য ফোল্ডার Hide":"সদস্য ফোল্ডার Unhide",id,id);await groupTiles();await renderFolderManagement();}
+      catch(e){alert("ফোল্ডারের দৃশ্যমানতা পরিবর্তন হয়নি: "+e.message);btn.disabled=false;}
     });
     host.querySelectorAll("[data-restore-folder]").forEach(btn=>btn.onclick=async()=>{
       try{await setDoc(doc(db,"folders",btn.dataset.restoreFolder),{deleted:false,updatedAt:Date.now()},{merge:true});await auditAction("সদস্য ফোল্ডার পুনরায় চালু",btn.dataset.restoreFolder,btn.dataset.restoreFolder);await groupTiles();await renderFolderManagement();}catch(e){alert("ফোল্ডার চালু করা যায়নি: "+e.message);}
@@ -115,6 +125,7 @@ async function renderBannerManagement(){
 async function openGroup(id){
   const folderSnap=await getDoc(doc(db,"folders",String(id)));
   const folder=folderSnap.exists()?folderSnap.data():{};
+  if(folder.hidden&&!isSuper()){alert("এই ফোল্ডারটি বর্তমানে শুধু Super Admin দেখতে পারবেন।");return;}
   const folderName=folder.name||(String(id)==="1"?"Rasel Fan's Group":"গ্রুপ ফোল্ডার "+id);
   const allMembers=await getDocs(collection(db,"members"));
   const rows=[];allMembers.forEach(d=>{const x=d.data();if(String(x.folderId)===String(id))rows.push({id:d.id,...x});});
@@ -318,7 +329,7 @@ $("closePanel").onclick=()=>$("contentPanel").classList.add("hidden");
 $("saveNotice").onclick=async()=>{if(!isSuper())return;await setDoc(doc(db,"settings","home"),{notice:$("noticeInput").value},{merge:true});await auditAction("নোটিশ পরিবর্তন","হোম নোটিশ","",{notice:$("noticeInput").value});alert("নোটিশ সংরক্ষণ হয়েছে।")};
 $("addBanner").onclick=async()=>{if(!isSuper())return;const file=$("bannerFile").files?.[0],title=$("bannerTitle").value.trim(),btn=$("addBanner");if(!file)return alert("ফোনের গ্যালারি থেকে ব্যানার ছবি নির্বাচন করুন।");btn.disabled=true;btn.textContent="আপলোড হচ্ছে...";try{const imageUrl=await compressImageForFirestore(file);await addDoc(collection(db,"banners"),{imageUrl,title,createdAt:Date.now(),uid:currentUser.uid});await auditAction("ব্যানার আপলোড",title);$("bannerFile").value="";$("bannerTitle").value="";await renderBannerManagement();alert("ব্যানার আপলোড হয়েছে।");}catch(e){alert("ব্যানার আপলোড হয়নি: "+e.message);}finally{btn.disabled=false;btn.textContent="ব্যানার আপলোড করুন";}};
 $("addGifter").onclick=async()=>{if(!isSuper())return;await addDoc(collection(db,"gifters"),{name:$("gifterName").value,photoUrl:$("gifterPhoto").value,tiktokUrl:$("gifterTikTok").value,createdAt:Date.now()});await auditAction("গিফটার যোগ",$("gifterName").value);$("gifterName").value=$("gifterPhoto").value=$("gifterTikTok").value="";alert("গিফটার যোগ হয়েছে।")};
-$("addFolderBtn").onclick=async()=>{if(!isSuper())return;const name=$("newFolderName").value.trim(),btn=$("addFolderBtn");if(!name)return alert("ফোল্ডারের নাম লিখুন।");btn.disabled=true;try{const ref=await addDoc(collection(db,"folders"),{name,custom:true,deleted:false,createdAt:Date.now(),createdBy:currentUser.uid});await auditAction("নতুন সদস্য ফোল্ডার যোগ",name,ref.id);$("newFolderName").value="";await groupTiles();await renderFolderManagement();alert("নতুন সদস্য ফোল্ডার যোগ হয়েছে।");}catch(e){alert("ফোল্ডার যোগ করা যায়নি: "+e.message);}finally{btn.disabled=false;}};
+$("addFolderBtn").onclick=async()=>{if(!isSuper())return;const name=$("newFolderName").value.trim(),btn=$("addFolderBtn");if(!name)return alert("ফোল্ডারের নাম লিখুন।");btn.disabled=true;try{const ref=await addDoc(collection(db,"folders"),{name,custom:true,deleted:false,hidden:false,createdAt:Date.now(),createdBy:currentUser.uid});await auditAction("নতুন সদস্য ফোল্ডার যোগ",name,ref.id);$("newFolderName").value="";await groupTiles();await renderFolderManagement();alert("নতুন সদস্য ফোল্ডার যোগ হয়েছে।");}catch(e){alert("ফোল্ডার যোগ করা যায়নি: "+e.message);}finally{btn.disabled=false;}};
 $("assignFolderAdminBtn").onclick=assignFolderAdmin;
 document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".bottom-nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");const tab=b.dataset.tab;if(tab==="home"){ $("contentPanel").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});}else if(tab==="members")openMembers();else if(tab==="gallery")openGallery();else if(tab==="posts")openPosts();else if(tab==="more")openMore();});
 $("bellBtn").onclick=()=>showPanel("নোটিশ",clean($("noticeText").textContent));
@@ -332,6 +343,6 @@ onAuthStateChanged(auth,async user=>{
       else if(SUPER_ADMIN_EMAILS.includes(email)&&snap.data().role!=="superAdmin"){await updateDoc(ref,{role:"superAdmin"});}
       const fresh=await getDoc(ref),data=fresh.data()||{};currentRole=data.role||"member";window.myFolderId=data.folderId||null;
     }
-    adminVisibility();if(isSuper())renderFolderAdmins();
+    adminVisibility();await groupTiles();if(isSuper())renderFolderAdmins();
   }catch(error){console.error("Account setup failed:",error);adminVisibility();$("authStatus").textContent="লগইন হয়েছে, কিন্তু সদস্যের তথ্য লোড হয়নি। Firebase Rules ও সংযোগ পরীক্ষা করুন।";}
 });
