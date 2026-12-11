@@ -17,8 +17,8 @@
 5. Check that the three super-admin email addresses in `app.js` and `firestore.rules` are the intended accounts before using the admin panel.
 
 ## Image and content limitations
-- The banner admin field accepts a direct HTTPS image URL; it does not upload a file to Firebase Storage.
-- Gallery entries use direct HTTPS image URLs.
+- Super Admin can select banner, app-logo and folder-logo images from the phone gallery. Images are resized/compressed in the browser and saved as small data URLs in Firestore, avoiding Firebase Storage billing. Each compressed image is limited to about 700 KB; this uses Firestore storage and read quotas, so it is intended for occasional small images, not large photo libraries.
+- Gallery entries currently use direct HTTPS image URLs.
 - Posts currently support text and a like counter. Real-time chat, push notifications, AI, and the planned games/points/leaderboard are not implemented in this release.
 - The first folder's 18 member profiles are static records; folders 2–8 use Firestore records added by their folder admins.
 
