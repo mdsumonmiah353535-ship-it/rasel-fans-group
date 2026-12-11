@@ -43,10 +43,74 @@ function isSuper(){return currentRole==="superAdmin"}
 async function auditAction(action,target="",folderId="",details={}){if(!currentUser)return;try{await addDoc(collection(db,"adminAudit"),{actorUid:currentUser.uid,actorEmail:currentUser.email||"",actorName:currentUser.displayName||"",actorRole:currentRole,action,target:String(target),folderId:String(folderId||""),details,createdAt:Date.now()});}catch(e){console.error("Admin audit log failed:",e);throw new Error("কাজটি হয়েছে, কিন্তু অডিট রেকর্ড সংরক্ষণ হয়নি: "+e.message);}}
 async function renderAuditLog(){if(!isSuper())return;try{const snap=await getDocs(query(collection(db,"adminAudit"),orderBy("createdAt","desc")));const rows=[];snap.forEach(d=>rows.push(d.data()));showPanel("অ্যাডমিন কাজের হিসাব",rows.slice(0,100).map(x=>`<article class="member-card" style="display:block"><b>${clean(x.action||"কাজ")}</b><p>${clean(x.actorName||x.actorEmail)} (${clean(x.actorRole)})</p><small>${clean(x.target)} ${x.folderId?"• ফোল্ডার "+clean(x.folderId):""}<br>${new Date(x.createdAt||0).toLocaleString("bn-BD")}</small></article>`).join("")||"এখনো কোনো অ্যাডমিন কাজের রেকর্ড নেই।");}catch(e){showPanel("অ্যাডমিন কাজের হিসাব","রেকর্ড দেখা যায়নি: "+clean(e.message));}}
 function isFolderAdmin(id){return isSuper()||(currentRole==="folderAdmin" && String(window.myFolderId)===String(id))}
-function groupTiles(){
-  const labels=["Rasel Fan's Group","গ্রুপ ফোল্ডার ২","গ্রুপ ফোল্ডার ৩","গ্রুপ ফোল্ডার ৪","গ্রুপ ফোল্ডার ৫","গ্রুপ ফোল্ডার ৬","গ্রুপ ফোল্ডার ৭","গ্রুপ ফোল্ডার ৮"];
-  $("groupsGrid").innerHTML=labels.map((label,i)=>`<button class="group-card ${i===0?"featured-group":""}" data-group="${i+1}">${i===0?'<img class="group-logo" src="group-logo.jpg" alt="Rasel Fan’s Group logo">':'<span class="folder">📁</span>'}<small>${clean(label)}</small></button>`).join("");
+async function groupTiles(){
+  const defaults=["Rasel Fan's Group","গ্রুপ ফোল্ডার ২","গ্রুপ ফোল্ডার ৩","গ্রুপ ফোল্ডার ৪","গ্রুপ ফোল্ডার ৫","গ্রুপ ফোল্ডার ৬","গ্রুপ ফোল্ডার ৭","গ্রুপ ফোল্ডার ৮"];
+  let folders=[];
+  try{
+    const snap=await getDocs(collection(db,"folders"));
+    const saved=new Map();snap.forEach(d=>saved.set(d.id,d.data()||{}));
+    defaults.forEach((name,i)=>{const id=String(i+1),data=saved.get(id)||{};if(!data.deleted)folders.push({id,name:data.name||name,featured:i===0});});
+    snap.forEach(d=>{if(!/^([1-8])$/.test(d.id)&&d.data()?.custom&&!d.data()?.deleted)folders.push({id:d.id,name:d.data().name||"নতুন ফোল্ডার",featured:false});});
+  }catch(e){
+    console.error("Folder list load failed:",e);
+    folders=defaults.map((name,i)=>({id:String(i+1),name,featured:i===0}));
+  }
+  $("groupsGrid").innerHTML=folders.map(f=>`<button class="group-card ${f.featured?"featured-group":""}" data-group="${clean(f.id)}">${f.featured?'<img class="group-logo" src="group-logo.jpg" alt="Rasel Fan’s Group logo">':'<span class="folder">📁</span>'}<small>${clean(f.name)}</small></button>`).join("");
   document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>openGroup(b.dataset.group));
+  const select=$("folderAdminSelect");
+  if(select){const prior=select.value;select.innerHTML=folders.map(f=>`<option value="${clean(f.id)}">${clean(f.name)}</option>`).join("");if(folders.some(f=>f.id===prior))select.value=prior;}
+}
+async function renderFolderManagement(){
+  const host=$("folderManagementList");if(!host||!isSuper())return;
+  host.textContent="ফোল্ডার লোড হচ্ছে...";
+  try{
+    const [folderSnap,memberSnap,adminSnap]=await Promise.all([
+      getDocs(collection(db,"folders")),getDocs(collection(db,"members")),getDocs(query(collection(db,"users"),where("role","==","folderAdmin")))
+    ]);
+    const saved=new Map();folderSnap.forEach(d=>saved.set(d.id,{id:d.id,...d.data()}));
+    const defaults=["Rasel Fan's Group","গ্রুপ ফোল্ডার ২","গ্রুপ ফোল্ডার ৩","গ্রুপ ফোল্ডার ৪","গ্রুপ ফোল্ডার ৫","গ্রুপ ফোল্ডার ৬","গ্রুপ ফোল্ডার ৭","গ্রুপ ফোল্ডার ৮"];
+    const folders=defaults.map((name,i)=>({id:String(i+1),name:saved.get(String(i+1))?.name||name,deleted:!!saved.get(String(i+1))?.deleted,custom:false}));
+    folderSnap.forEach(d=>{const x=d.data()||{};if(x.custom)folders.push({id:d.id,name:x.name||"নতুন ফোল্ডার",deleted:!!x.deleted,custom:true});});
+    const memberCounts=new Map(),adminCounts=new Map();
+    memberSnap.forEach(d=>{const id=String(d.data().folderId||"");memberCounts.set(id,(memberCounts.get(id)||0)+1);});
+    adminSnap.forEach(d=>{const id=String(d.data().folderId||"");adminCounts.set(id,(adminCounts.get(id)||0)+1);});
+    host.innerHTML=folders.map(f=>{
+      const count=memberCounts.get(f.id)||0,admins=adminCounts.get(f.id)||0;
+      const canDelete=f.id!=="1"&&!f.deleted&&count===0&&admins===0;
+      return `<div class="member-card"><div style="flex:1"><b>${clean(f.name)}</b><br><small>সদস্য: ${count} • ফোল্ডার অ্যাডমিন: ${admins} • ID: ${clean(f.id)}</small></div>${f.deleted?`<button class="small-btn" data-restore-folder="${clean(f.id)}">আবার চালু</button>`:canDelete?`<button class="small-btn" data-delete-folder="${clean(f.id)}" data-custom-folder="${f.custom?"yes":"no"}">ফোল্ডার ডিলিট</button>`:`<small>${f.id==="1"?"মূল ফোল্ডার সুরক্ষিত":"সদস্য/অ্যাডমিন থাকায় ডিলিট বন্ধ"}</small>`}</div>`;
+    }).join("")||"কোনো ফোল্ডার নেই।";
+    host.querySelectorAll("[data-delete-folder]").forEach(btn=>btn.onclick=async()=>{
+      const id=btn.dataset.deleteFolder;
+      if(!confirm("এই খালি ফোল্ডারটি মুছবেন? ফোল্ডারের সদস্য ও অ্যাডমিন না থাকলেই শুধু মুছতে পারবেন।"))return;
+      try{
+        if(btn.dataset.customFolder==="yes")await deleteDoc(doc(db,"folders",id));
+        else await setDoc(doc(db,"folders",id),{deleted:true,updatedAt:Date.now()},{merge:true});
+        await auditAction("সদস্য ফোল্ডার মুছে ফেলা",id,id);await groupTiles();await renderFolderManagement();alert("ফোল্ডার মুছে ফেলা হয়েছে। সদস্যদের কোনো তথ্য মুছা হয়নি।");
+      }catch(e){alert("ফোল্ডার মুছতে পারেননি: "+e.message);}
+    });
+    host.querySelectorAll("[data-restore-folder]").forEach(btn=>btn.onclick=async()=>{
+      try{await setDoc(doc(db,"folders",btn.dataset.restoreFolder),{deleted:false,updatedAt:Date.now()},{merge:true});await auditAction("সদস্য ফোল্ডার পুনরায় চালু",btn.dataset.restoreFolder,btn.dataset.restoreFolder);await groupTiles();await renderFolderManagement();}catch(e){alert("ফোল্ডার চালু করা যায়নি: "+e.message);}
+    });
+  }catch(e){host.textContent="ফোল্ডার তালিকা লোড হয়নি: "+e.message;}
+}
+async function renderBannerManagement(){
+  const host=$("bannerAdminList");if(!host||!isSuper())return;
+  host.textContent="ব্যানার লোড হচ্ছে...";
+  try{
+    const snap=await getDocs(query(collection(db,"banners"),orderBy("createdAt","desc")));
+    if(snap.empty){host.textContent="এখনো কোনো ব্যানার যোগ করা হয়নি।";return;}
+    host.innerHTML="";
+    snap.forEach(d=>{
+      const b=d.data()||{},item=document.createElement("div"),img=document.createElement("img"),info=document.createElement("div"),del=document.createElement("button");
+      item.className="member-card";img.src=b.imageUrl||b.image||b.url||b.bannerUrl||"";img.alt=b.title||"ব্যানার";img.style.cssText="width:76px;height:48px;object-fit:cover;border-radius:8px";
+      info.style.flex="1";info.innerHTML=`<b>${clean(b.title||"ব্যানার")}</b><br><small>${new Date(b.createdAt||0).toLocaleString("bn-BD")}</small>`;
+      del.className="small-btn";del.textContent="ডিলিট";del.onclick=async()=>{
+        if(!confirm("এই ব্যানারটি মুছে ফেলবেন?"))return;
+        del.disabled=true;try{await deleteDoc(doc(db,"banners",d.id));await auditAction("ব্যানার মুছে ফেলা",b.title||d.id);await renderBannerManagement();alert("ব্যানার মুছে ফেলা হয়েছে।");}catch(e){alert("ব্যানার মুছতে পারেননি: "+e.message);del.disabled=false;}
+      };
+      item.append(img,info,del);host.append(item);
+    });
+  }catch(e){host.textContent="ব্যানার তালিকা লোড হয়নি: "+e.message;}
 }
 async function openGroup(id){
   const folderSnap=await getDoc(doc(db,"folders",String(id)));
@@ -222,7 +286,7 @@ function openMore(){
   $("moreInstall").onclick=()=>alert("Chrome খুলুন → ⋮ মেনু → Install app / Add to Home screen → Install।");
 }
 
-function adminVisibility(){$("adminPanel").classList.toggle("hidden",!isSuper());if(isSuper()&&!$("auditLogBtn")){$("adminPanel").insertAdjacentHTML("afterbegin",`<button id="auditLogBtn" class="gold-btn">অ্যাডমিন কাজের হিসাব দেখুন</button>`);$("auditLogBtn").onclick=renderAuditLog;}$("authStatus").textContent=currentUser?`আপনি সফলভাবে লগইন করেছেন।`:"সদস্য হিসেবে প্রবেশ করতে Google দিয়ে লগইন করুন।";$("loginBtn").classList.toggle("hidden",!!currentUser);$("logoutBtn").classList.toggle("hidden",!currentUser);}
+function adminVisibility(){$("adminPanel").classList.toggle("hidden",!isSuper());if(isSuper()){renderBannerManagement();renderFolderManagement();}if(isSuper()&&!$("auditLogBtn")){$("adminPanel").insertAdjacentHTML("afterbegin",`<button id="auditLogBtn" class="gold-btn">অ্যাডমিন কাজের হিসাব দেখুন</button>`);$("auditLogBtn").onclick=renderAuditLog;}$("authStatus").textContent=currentUser?`আপনি সফলভাবে লগইন করেছেন।`:"সদস্য হিসেবে প্রবেশ করতে Google দিয়ে লগইন করুন।";$("loginBtn").classList.toggle("hidden",!!currentUser);$("logoutBtn").classList.toggle("hidden",!currentUser);}
 $("loginBtn").dataset.authBound="yes";
 $("loginBtn").onclick=async()=>{
   const button=$("loginBtn"),status=$("authStatus");
@@ -252,8 +316,9 @@ $("logoutBtn").onclick=()=>signOut(auth);
 $("giftersButton").onclick=openGifters;
 $("closePanel").onclick=()=>$("contentPanel").classList.add("hidden");
 $("saveNotice").onclick=async()=>{if(!isSuper())return;await setDoc(doc(db,"settings","home"),{notice:$("noticeInput").value},{merge:true});await auditAction("নোটিশ পরিবর্তন","হোম নোটিশ","",{notice:$("noticeInput").value});alert("নোটিশ সংরক্ষণ হয়েছে।")};
-$("addBanner").onclick=async()=>{if(!isSuper())return;const file=$("bannerFile").files?.[0],title=$("bannerTitle").value.trim(),btn=$("addBanner");if(!file)return alert("ফোনের গ্যালারি থেকে ব্যানার ছবি নির্বাচন করুন।");btn.disabled=true;btn.textContent="আপলোড হচ্ছে...";try{const imageUrl=await compressImageForFirestore(file);await addDoc(collection(db,"banners"),{imageUrl,title,createdAt:Date.now(),uid:currentUser.uid});await auditAction("ব্যানার আপলোড",title);$("bannerFile").value="";$("bannerTitle").value="";alert("ব্যানার আপলোড হয়েছে।");}catch(e){alert("ব্যানার আপলোড হয়নি: "+e.message);}finally{btn.disabled=false;btn.textContent="ব্যানার আপলোড করুন";}};
+$("addBanner").onclick=async()=>{if(!isSuper())return;const file=$("bannerFile").files?.[0],title=$("bannerTitle").value.trim(),btn=$("addBanner");if(!file)return alert("ফোনের গ্যালারি থেকে ব্যানার ছবি নির্বাচন করুন।");btn.disabled=true;btn.textContent="আপলোড হচ্ছে...";try{const imageUrl=await compressImageForFirestore(file);await addDoc(collection(db,"banners"),{imageUrl,title,createdAt:Date.now(),uid:currentUser.uid});await auditAction("ব্যানার আপলোড",title);$("bannerFile").value="";$("bannerTitle").value="";await renderBannerManagement();alert("ব্যানার আপলোড হয়েছে।");}catch(e){alert("ব্যানার আপলোড হয়নি: "+e.message);}finally{btn.disabled=false;btn.textContent="ব্যানার আপলোড করুন";}};
 $("addGifter").onclick=async()=>{if(!isSuper())return;await addDoc(collection(db,"gifters"),{name:$("gifterName").value,photoUrl:$("gifterPhoto").value,tiktokUrl:$("gifterTikTok").value,createdAt:Date.now()});await auditAction("গিফটার যোগ",$("gifterName").value);$("gifterName").value=$("gifterPhoto").value=$("gifterTikTok").value="";alert("গিফটার যোগ হয়েছে।")};
+$("addFolderBtn").onclick=async()=>{if(!isSuper())return;const name=$("newFolderName").value.trim(),btn=$("addFolderBtn");if(!name)return alert("ফোল্ডারের নাম লিখুন।");btn.disabled=true;try{const ref=await addDoc(collection(db,"folders"),{name,custom:true,deleted:false,createdAt:Date.now(),createdBy:currentUser.uid});await auditAction("নতুন সদস্য ফোল্ডার যোগ",name,ref.id);$("newFolderName").value="";await groupTiles();await renderFolderManagement();alert("নতুন সদস্য ফোল্ডার যোগ হয়েছে।");}catch(e){alert("ফোল্ডার যোগ করা যায়নি: "+e.message);}finally{btn.disabled=false;}};
 $("assignFolderAdminBtn").onclick=assignFolderAdmin;
 document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".bottom-nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");const tab=b.dataset.tab;if(tab==="home"){ $("contentPanel").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});}else if(tab==="members")openMembers();else if(tab==="gallery")openGallery();else if(tab==="posts")openPosts();else if(tab==="more")openMore();});
 $("bellBtn").onclick=()=>showPanel("নোটিশ",clean($("noticeText").textContent));
