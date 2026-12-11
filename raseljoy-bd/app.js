@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, collection, addDoc, deleteDoc, onSnapshot, query, orderBy, getDocs, where, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { raselFans } from "./member-data.js";
@@ -24,7 +24,15 @@ if (installButton) installButton.addEventListener("click", async () => {
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
-getRedirectResult(auth).catch(error => { console.error("Google sign-in redirect error:", error); alert("Google লগইন সম্পন্ন হয়নি: " + (error.code || error.message)); });
+getRedirectResult(auth).then(result => {
+  if (result?.user) console.info("Google redirect sign-in completed:", result.user.uid);
+}).catch(error => {
+  console.error("Google sign-in redirect error:", error);
+  const status = $("authStatus");
+  if (status) status.textContent = "Google লগইন সম্পন্ন হয়নি: " + (error.code || error.message);
+  const button = $("loginBtn");
+  if (button) { button.disabled = false; button.textContent = "Google দিয়ে লগইন"; }
+});
 const SUPER_ADMIN_EMAILS = ["abkrim343434@gmail.com","abkarim343434@gmail.com","mdsumonmiah353535@gmail.com"];
 let currentUser=null, currentRole="member", unsubscribers=[];
 const clean = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -151,7 +159,31 @@ function openMore(){
 }
 
 function adminVisibility(){$("adminPanel").classList.toggle("hidden",!isSuper());if(isSuper()&&!$("auditLogBtn")){$("adminPanel").insertAdjacentHTML("afterbegin",`<button id="auditLogBtn" class="gold-btn">অ্যাডমিন কাজের হিসাব দেখুন</button>`);$("auditLogBtn").onclick=renderAuditLog;}$("authStatus").textContent=currentUser?`আপনি সফলভাবে লগইন করেছেন।`:"সদস্য হিসেবে প্রবেশ করতে Google দিয়ে লগইন করুন।";$("loginBtn").classList.toggle("hidden",!!currentUser);$("logoutBtn").classList.toggle("hidden",!currentUser);}
-$("loginBtn").dataset.authBound="yes";$("loginBtn").onclick=async()=>{try{$("loginBtn").disabled=true;$("loginBtn").textContent="Google খুলছে...";await signInWithRedirect(auth,provider)}catch(e){$("loginBtn").disabled=false;$("loginBtn").textContent="Google দিয়ে লগইন";alert("লগইন শুরু হয়নি: "+(e.code||e.message));}};
+$("loginBtn").dataset.authBound="yes";
+$("loginBtn").onclick=async()=>{
+  const button=$("loginBtn"),status=$("authStatus");
+  try{
+    button.disabled=true;
+    button.textContent="Google খুলছে...";
+    status.textContent="Google অ্যাকাউন্ট যাচাইয়ের অপেক্ষায়...";
+    try{
+      await signInWithPopup(auth,provider);
+    }catch(error){
+      if(error.code==="auth/popup-blocked"){
+        status.textContent="পপ-আপ খোলা যায়নি; নিরাপদ রিডাইরেক্ট পদ্ধতি চেষ্টা করা হচ্ছে...";
+        await signInWithRedirect(auth,provider);
+        return;
+      }
+      throw error;
+    }
+  }catch(error){
+    console.error("Google sign-in failed:",error);
+    button.disabled=false;
+    button.textContent="Google দিয়ে লগইন";
+    status.textContent="লগইন হয়নি: "+(error.code||error.message);
+    alert("Google লগইন সম্পন্ন হয়নি। ত্রুটি: "+(error.code||error.message));
+  }
+};
 $("logoutBtn").onclick=()=>signOut(auth);
 $("giftersButton").onclick=openGifters;
 $("closePanel").onclick=()=>$("contentPanel").classList.add("hidden");
