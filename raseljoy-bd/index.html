@@ -6,7 +6,7 @@
   <meta name="description" content="Raseljoy BD community app">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/app-icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/app-icon.svg">
+  <link rel="apple-touch-icon" href="logo.svg">
   <title>Raseljoy BD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -87,5 +87,4 @@
     if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker registration failed", err))); }
   </script>
   <script type="module" src="app.js"></script>
-  <script type="module" src="auth-fallback.js"></script>
 </body></html>
