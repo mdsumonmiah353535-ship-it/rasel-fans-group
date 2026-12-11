@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="enhancements.css">
 </head>
 <body>
   <main class="app">
@@ -18,9 +19,10 @@
       <div class="brand">
         <img id="appLogo" src="logo.svg" alt="Raseljoy BD logo">
         <div><div class="brand-title">♛ Raseljoy BD</div><div class="tagline">Together We Grow Stronger</div></div>
-        <button id="installAppBtn" class="install-btn" type="button" hidden>＋ ইনস্টল</button><button id="bellBtn" class="icon-btn" aria-label="Notifications">♢</button>
+        <button id="installAppBtn" class="install-btn" type="button">＋ ইনস্টল</button><button id="bellBtn" class="icon-btn" aria-label="Notifications">♢</button>
       </div>
     </header>
+    <section id="roleStrip" class="role-strip" aria-live="polite">লগইন অবস্থা যাচাই হচ্ছে…</section>
     <section class="notice"><span class="megaphone">📢</span><div class="ticker"><span id="noticeText">Raseljoy BD কমিউনিটিতে স্বাগতম। সবাইকে আন্তরিক শুভেচ্ছা...</span></div><span class="live">চলমান</span></section>
     <section id="bannerArea" class="banner-area" aria-label="Banner slider">
       <div id="bannerSlides" class="banner-slides">
@@ -35,6 +37,7 @@
     <section id="groupsGrid" class="groups-grid"><button class="group-card featured-group" data-group="1"><img class="group-logo" src="group-logo.jpg" alt="Rasel Fan’s Group logo"><small>Rasel Fan’s Group</small></button><button class="group-card " data-group="2"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 2</small></button><button class="group-card " data-group="3"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 3</small></button><button class="group-card " data-group="4"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 4</small></button><button class="group-card " data-group="5"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 5</small></button><button class="group-card " data-group="6"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 6</small></button><button class="group-card " data-group="7"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 7</small></button><button class="group-card " data-group="8"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 8</small></button></section>
     <button id="giftersButton" class="gifters-button"><span class="people">♟♟♟</span><span><b>Raseljoy all Gifters</b><small>আমাদের সকল গিফটারদের তালিকা</small></span><span class="arrow">›</span></button>
     <section class="community"><b>★ Our Community</b><span>Raseljoy BD Family ❤️</span></section>
+    <section class="quick-tools"><button id="openAppSettings" class="gold-btn" type="button">⚙️ অ্যাপ সেটিংস</button><button id="openEmergency" class="gold-btn" type="button">🆘 জরুরি সেবা</button></section>
     <section id="contentPanel" class="content-panel hidden">
       <div class="panel-head"><h2 id="panelTitle"></h2><button id="closePanel" class="small-btn">বন্ধ করুন ✕</button></div>
       <div id="panelBody"></div>
@@ -87,4 +90,5 @@
     if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker registration failed", err))); }
   </script>
   <script type="module" src="app.js"></script>
+  <script type="module" src="enhancements.js"></script>
 </body></html>

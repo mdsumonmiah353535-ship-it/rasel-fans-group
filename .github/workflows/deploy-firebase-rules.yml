@@ -1,0 +1,27 @@
+name: Deploy Raseljoy BD Firebase security rules
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type DEPLOY-RULES to confirm publishing Firebase security rules"
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  deploy-rules:
+    if: ${{ inputs.confirm == 'DEPLOY-RULES' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+      - name: Publish Firestore and Storage rules
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          test -n "$FIREBASE_TOKEN" || (echo "Missing repository secret FIREBASE_TOKEN"; exit 1)
+          firebase deploy --only firestore:rules,storage --project raseljoy-bd-47180 --token "$FIREBASE_TOKEN" --non-interactive

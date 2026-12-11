@@ -32,6 +32,8 @@ const roleRef = uid => doc(db,"users",uid);
 function stopListeners(){unsubscribers.forEach(fn=>fn());unsubscribers=[]}
 function showPanel(title,html){$("panelTitle").textContent=title;$("panelBody").innerHTML=html;$("contentPanel").classList.remove("hidden");$("contentPanel").scrollIntoView({behavior:"smooth",block:"start"})}
 function isSuper(){return currentRole==="superAdmin"}
+async function auditAction(action,target="",folderId="",details={}){if(!currentUser)return;try{await addDoc(collection(db,"adminAudit"),{actorUid:currentUser.uid,actorEmail:currentUser.email||"",actorName:currentUser.displayName||"",actorRole:currentRole,action,target:String(target),folderId:String(folderId||""),details,createdAt:Date.now()});}catch(e){console.error("Admin audit log failed:",e);throw new Error("কাজটি হয়েছে, কিন্তু অডিট রেকর্ড সংরক্ষণ হয়নি: "+e.message);}}
+async function renderAuditLog(){if(!isSuper())return;try{const snap=await getDocs(query(collection(db,"adminAudit"),orderBy("createdAt","desc")));const rows=[];snap.forEach(d=>rows.push(d.data()));showPanel("অ্যাডমিন কাজের হিসাব",rows.slice(0,100).map(x=>`<article class="member-card" style="display:block"><b>${clean(x.action||"কাজ")}</b><p>${clean(x.actorName||x.actorEmail)} (${clean(x.actorRole)})</p><small>${clean(x.target)} ${x.folderId?"• ফোল্ডার "+clean(x.folderId):""}<br>${new Date(x.createdAt||0).toLocaleString("bn-BD")}</small></article>`).join("")||"এখনো কোনো অ্যাডমিন কাজের রেকর্ড নেই।");}catch(e){showPanel("অ্যাডমিন কাজের হিসাব","রেকর্ড দেখা যায়নি: "+clean(e.message));}}
 function isFolderAdmin(id){return isSuper()||(currentRole==="folderAdmin" && window.myFolderId===id)}
 function groupTiles(){
   const labels=["Rasel Fan's Group","গ্রুপ ফোল্ডার ২","গ্রুপ ফোল্ডার ৩","গ্রুপ ফোল্ডার ৪","গ্রুপ ফোল্ডার ৫","গ্রুপ ফোল্ডার ৬","গ্রুপ ফোল্ডার ৭","গ্রুপ ফোল্ডার ৮"];
@@ -46,16 +48,22 @@ async function openGroup(id){
   }
   const rows=[]; const s=await getDocs(collection(db,"members"));
   s.forEach(d=>{const x=d.data();if(String(x.folderId)===String(id))rows.push({id:d.id,...x})});
-  showPanel(`গ্রুপ ফোল্ডার ${id}`,rows.length?rows.map(m=>`<div class="member-card"><img src="${clean(m.photoUrl||"")}" onerror="this.style.display='none'"><div><b>${clean(m.name||"সদস্য")}</b><br><small>${clean(m.email||"")}</small></div>${isFolderAdmin(id)?`<button class="small-btn" data-del-member="${m.id}">মুছুন</button>`:""}</div>`).join(""):"এখনো কোনো সদস্য যোগ করা হয়নি।");
+  showPanel(`গ্রুপ ফোল্ডার ${id}`,rows.length?rows.map(m=>`<div class="member-card"><img src="${clean(m.photoUrl||"")}" onerror="this.style.display='none'"><div><b>${clean(m.name||"সদস্য")}</b><br><small>${clean(m.email||"")}</small></div>${isFolderAdmin(id)?`<button class="small-btn" data-edit-member="${m.id}" data-name="${clean(m.name||"")}" data-photo="${clean(m.photoUrl||"")}" data-email="${clean(m.email||"")}">সম্পাদনা</button><button class="small-btn" data-del-member="${m.id}">মুছুন</button>`:""}</div>`).join(""):"এখনো কোনো সদস্য যোগ করা হয়নি।");
   if(isFolderAdmin(id)) $("panelBody").insertAdjacentHTML("beforeend",`<hr><h3>সদস্য যোগ করুন</h3><input id="mName" placeholder="নাম"><input id="mPhoto" placeholder="ছবির HTTPS URL"><input id="mEmail" placeholder="ইমেইল (ঐচ্ছিক)"><button id="saveMember" class="gold-btn">সদস্য যোগ</button>`);
-  $("saveMember")?.addEventListener("click",async()=>{await addDoc(collection(db,"members"),{folderId:String(id),name:$("mName").value,photoUrl:$("mPhoto").value,email:$("mEmail").value,createdAt:Date.now()});openGroup(id)});
-  document.querySelectorAll("[data-del-member]").forEach(b=>b.onclick=async()=>{await deleteDoc(doc(db,"members",b.dataset.delMember));openGroup(id)});
+  $("saveMember")?.addEventListener("click",async()=>{await addDoc(collection(db,"members"),{folderId:String(id),name:$("mName").value,photoUrl:$("mPhoto").value,email:$("mEmail").value,createdAt:Date.now()});await auditAction("সদস্য যোগ",$("mName").value,id);openGroup(id)});
+  document.querySelectorAll("[data-edit-member]").forEach(b=>b.onclick=async()=>{
+    const name=prompt("সদস্যের নাম লিখুন:",b.dataset.name||"");if(name===null)return;if(!name.trim())return alert("নাম খালি রাখা যাবে না।");
+    const photoUrl=prompt("ছবির HTTPS লিংক লিখুন:",b.dataset.photo||"");if(photoUrl===null)return;if(photoUrl.trim()&&!/^https:\/\//i.test(photoUrl.trim()))return alert("ছবির HTTPS লিংক দিন।");
+    const email=prompt("ইমেইল লিখুন (না থাকলে ফাঁকা রাখুন):",b.dataset.email||"");if(email===null)return;
+    try{await updateDoc(doc(db,"members",b.dataset.editMember),{name:name.trim(),photoUrl:photoUrl.trim(),email:email.trim()});await auditAction("সদস্যের তথ্য সম্পাদনা",name.trim(),id);openGroup(id);}catch(e){alert("সদস্যের তথ্য পরিবর্তন করা যায়নি: "+e.message);}
+  });
+  document.querySelectorAll("[data-del-member]").forEach(b=>b.onclick=async()=>{if(!confirm("এই সদস্যকে ফোল্ডার থেকে মুছবেন?"))return;try{await deleteDoc(doc(db,"members",b.dataset.delMember));await auditAction("সদস্য মুছে ফেলা",b.dataset.delMember,id);openGroup(id);}catch(e){alert("সদস্য মুছতে পারেননি: "+e.message);}});
 }
 async function openGifters(){
   const s=await getDocs(collection(db,"gifters"));let html="";
   s.forEach(d=>{const g=d.data();html+=`<div class="member-card"><img src="${clean(g.photoUrl||"")}" onerror="this.style.display='none'"><div><b>${clean(g.name)}</b><br>${g.tiktokUrl?`<a target="_blank" rel="noopener" href="${clean(g.tiktokUrl)}">TikTok প্রোফাইল</a>`:""}</div>${isSuper()?`<button class="small-btn" data-del-gifter="${d.id}">মুছুন</button>`:""}</div>`});
   showPanel("Raseljoy all Gifters",html||"এখনো কোনো গিফটার যোগ করা হয়নি।");
-  document.querySelectorAll("[data-del-gifter]").forEach(b=>b.onclick=async()=>{await deleteDoc(doc(db,"gifters",b.dataset.delGifter));openGifters()});
+  document.querySelectorAll("[data-del-gifter]").forEach(b=>b.onclick=async()=>{await deleteDoc(doc(db,"gifters",b.dataset.delGifter));await auditAction("গিফটার মুছে ফেলা",b.dataset.delGifter);openGifters()});
 }
 function subscribePublic(){
   unsubscribers.push(onSnapshot(doc(db,"settings","home"),snap=>{
@@ -93,7 +101,7 @@ async function renderFolderAdmins(){
       const u=userSnap.data(),item=document.createElement("div"),info=document.createElement("div"),btn=document.createElement("button");
       item.className="member-card";info.innerHTML=`<b>${clean(u.email||"ইমেইল নেই")}</b><br><small>গ্রুপ ফোল্ডার ${clean(u.folderId||"—")}</small>`;
       btn.className="small-btn";btn.textContent="অ্যাডমিন বাতিল";
-      btn.onclick=async()=>{if(!confirm(`${u.email||"এই সদস্য"}-এর ফোল্ডার অ্যাডমিন ক্ষমতা বাতিল করবেন?`))return;try{await updateDoc(doc(db,"users",userSnap.id),{role:"member",folderId:deleteField()});await renderFolderAdmins();alert("ফোল্ডার অ্যাডমিন ক্ষমতা বাতিল হয়েছে।");}catch(e){alert("পরিবর্তন করা যায়নি: "+e.message);}};
+      btn.onclick=async()=>{if(!confirm(`${u.email||"এই সদস্য"}-এর ফোল্ডার অ্যাডমিন ক্ষমতা বাতিল করবেন?`))return;try{await updateDoc(doc(db,"users",userSnap.id),{role:"member",folderId:deleteField()});await auditAction("ফোল্ডার অ্যাডমিন বাতিল",u.email,u.folderId);await renderFolderAdmins();alert("ফোল্ডার অ্যাডমিন ক্ষমতা বাতিল হয়েছে।");}catch(e){alert("পরিবর্তন করা যায়নি: "+e.message);}};
       item.append(info,btn);host.append(item);
     });
   }catch(e){host.textContent="তালিকা লোড করা যায়নি: "+e.message;}
@@ -106,7 +114,7 @@ async function assignFolderAdmin(){
     const matches=await getDocs(query(collection(db,"users"),where("email","==",email)));
     if(matches.empty){alert("এই Gmail দিয়ে সদস্য এখনো অ্যাপে লগইন করেননি। আগে তাকে একবার Google দিয়ে লগইন করতে বলুন।");return;}
     const target=matches.docs[0];if(SUPER_ADMIN_EMAILS.includes(email)){alert("এই Gmail ইতিমধ্যে সুপার অ্যাডমিন।");return;}
-    await updateDoc(doc(db,"users",target.id),{role:"folderAdmin",folderId:String(folderId)});
+    await updateDoc(doc(db,"users",target.id),{role:"folderAdmin",folderId:String(folderId)});await auditAction("ফোল্ডার অ্যাডমিন নিয়োগ",email,folderId);
     $("folderAdminEmail").value="";await renderFolderAdmins();alert(`গ্রুপ ফোল্ডার ${folderId}-এর অ্যাডমিন নিয়োগ সম্পন্ন হয়েছে।`);
   }catch(e){alert("অ্যাডমিন নিয়োগ করা যায়নি: "+e.message);}
 }
@@ -123,7 +131,7 @@ async function openGallery(){
   const form=currentUser?`<div class="admin-list"><h3>ছবি যোগ করুন</h3><input id="galleryUrl" placeholder="ছবির সরাসরি HTTPS URL"><input id="galleryCaption" placeholder="ছবির বর্ণনা"><button id="gallerySave" class="gold-btn">গ্যালারিতে যোগ করুন</button></div>`:"<p>ছবি যোগ করতে Google দিয়ে লগইন করুন।</p>";
   showPanel("Gallery",form+`<div class="fan-members-grid">${cards||"<p>এখনো কোনো ছবি যোগ করা হয়নি।</p>"}</div>`);
   $("gallerySave")?.addEventListener("click",async()=>{const imageUrl=$("galleryUrl").value.trim(),caption=$("galleryCaption").value.trim();if(!/^https:\/\//i.test(imageUrl)){alert("সরাসরি HTTPS ছবির লিংক দিন।");return;}try{await addDoc(collection(db,"gallery"),{imageUrl,caption,uid:currentUser.uid,author:currentUser.displayName||"সদস্য",createdAt:Date.now()});openGallery();}catch(e){alert("ছবি যোগ করা যায়নি: "+e.message);}});
-  document.querySelectorAll("[data-del-gallery]").forEach(b=>b.onclick=async()=>{try{await deleteDoc(doc(db,"gallery",b.dataset.delGallery));openGallery();}catch(e){alert("ছবি মুছতে পারেননি: "+e.message);}});
+  document.querySelectorAll("[data-del-gallery]").forEach(b=>b.onclick=async()=>{try{await deleteDoc(doc(db,"gallery",b.dataset.delGallery));if(isSuper())await auditAction("গ্যালারির ছবি মুছে ফেলা",b.dataset.delGallery);openGallery();}catch(e){alert("ছবি মুছতে পারেননি: "+e.message);}});
 }
 async function openPosts(){
   let docs=[];
@@ -134,7 +142,7 @@ async function openPosts(){
   showPanel("Posts",form+(cards||"<p>এখনো কোনো পোস্ট নেই।</p>"));
   $("postSave")?.addEventListener("click",async()=>{const text=$("postText").value.trim();if(!text)return alert("পোস্টের লেখা লিখুন।");try{await addDoc(collection(db,"posts"),{text,uid:currentUser.uid,author:currentUser.displayName||"সদস্য",likes:0,createdAt:Date.now()});openPosts();}catch(e){alert("পোস্ট করা যায়নি: "+e.message);}});
   document.querySelectorAll("[data-like-post]").forEach(b=>b.onclick=async()=>{try{const snap=await getDoc(doc(db,"posts",b.dataset.likePost));if(snap.exists())await updateDoc(snap.ref,{likes:Number(snap.data().likes||0)+1});openPosts();}catch(e){alert("লাইক দেওয়া যায়নি: "+e.message);}});
-  document.querySelectorAll("[data-del-post]").forEach(b=>b.onclick=async()=>{try{await deleteDoc(doc(db,"posts",b.dataset.delPost));openPosts();}catch(e){alert("পোস্ট মুছতে পারেননি: "+e.message);}});
+  document.querySelectorAll("[data-del-post]").forEach(b=>b.onclick=async()=>{try{await deleteDoc(doc(db,"posts",b.dataset.delPost));if(isSuper())await auditAction("পোস্ট মুছে ফেলা",b.dataset.delPost);openPosts();}catch(e){alert("পোস্ট মুছতে পারেননি: "+e.message);}});
 }
 function openMore(){
   showPanel("More",`<div class="admin-list"><button id="moreGifters" class="gold-btn">Raseljoy all Gifters</button><button id="moreInstall" class="gold-btn">অ্যাপ ইনস্টল করার নিয়ম</button><p class="hint">অ্যাপ ইনস্টল করতে Chrome-এর মেনু থেকে “Install app” অথবা “Add to Home screen” নির্বাচন করুন।</p>${isSuper()?"<p>Super Admin Control নিচে পাওয়া যাবে।</p>":""}</div>`);
@@ -142,14 +150,14 @@ function openMore(){
   $("moreInstall").onclick=()=>alert("Chrome খুলুন → ⋮ মেনু → Install app / Add to Home screen → Install।");
 }
 
-function adminVisibility(){$("adminPanel").classList.toggle("hidden",!isSuper());$("authStatus").textContent=currentUser?`আপনি সফলভাবে লগইন করেছেন।`:"সদস্য হিসেবে প্রবেশ করতে Google দিয়ে লগইন করুন।";$("loginBtn").classList.toggle("hidden",!!currentUser);$("logoutBtn").classList.toggle("hidden",!currentUser);}
+function adminVisibility(){$("adminPanel").classList.toggle("hidden",!isSuper());if(isSuper()&&!$("auditLogBtn")){$("adminPanel").insertAdjacentHTML("afterbegin",`<button id="auditLogBtn" class="gold-btn">অ্যাডমিন কাজের হিসাব দেখুন</button>`);$("auditLogBtn").onclick=renderAuditLog;}$("authStatus").textContent=currentUser?`আপনি সফলভাবে লগইন করেছেন।`:"সদস্য হিসেবে প্রবেশ করতে Google দিয়ে লগইন করুন।";$("loginBtn").classList.toggle("hidden",!!currentUser);$("logoutBtn").classList.toggle("hidden",!currentUser);}
 $("loginBtn").dataset.authBound="yes";$("loginBtn").onclick=async()=>{try{$("loginBtn").disabled=true;$("loginBtn").textContent="Google খুলছে...";await signInWithRedirect(auth,provider)}catch(e){$("loginBtn").disabled=false;$("loginBtn").textContent="Google দিয়ে লগইন";alert("লগইন শুরু হয়নি: "+(e.code||e.message));}};
 $("logoutBtn").onclick=()=>signOut(auth);
 $("giftersButton").onclick=openGifters;
 $("closePanel").onclick=()=>$("contentPanel").classList.add("hidden");
-$("saveNotice").onclick=async()=>{if(!isSuper())return;await setDoc(doc(db,"settings","home"),{notice:$("noticeInput").value},{merge:true});alert("নোটিশ সংরক্ষণ হয়েছে।")};
-$("addBanner").onclick=async()=>{if(!isSuper())return;const imageUrl=$("bannerUrl").value.trim(),title=$("bannerTitle").value.trim();if(!/^https:\/\//i.test(imageUrl)){alert("ব্যানারের সরাসরি HTTPS ছবির লিংক দিন।");return;}try{await addDoc(collection(db,"banners"),{imageUrl,title,createdAt:Date.now()});$("bannerUrl").value="";$("bannerTitle").value="";alert("ব্যানার যোগ হয়েছে। হোমপেজে দেখানোর কথা; না এলে ছবির লিংকটি সরাসরি খোলে কি না পরীক্ষা করুন।");}catch(e){alert("ব্যানার যোগ করা যায়নি: "+e.message);}};
-$("addGifter").onclick=async()=>{if(!isSuper())return;await addDoc(collection(db,"gifters"),{name:$("gifterName").value,photoUrl:$("gifterPhoto").value,tiktokUrl:$("gifterTikTok").value,createdAt:Date.now()});$("gifterName").value=$("gifterPhoto").value=$("gifterTikTok").value="";alert("গিফটার যোগ হয়েছে।")};
+$("saveNotice").onclick=async()=>{if(!isSuper())return;await setDoc(doc(db,"settings","home"),{notice:$("noticeInput").value},{merge:true});await auditAction("নোটিশ পরিবর্তন","হোম নোটিশ","",{notice:$("noticeInput").value});alert("নোটিশ সংরক্ষণ হয়েছে।")};
+$("addBanner").onclick=async()=>{if(!isSuper())return;const imageUrl=$("bannerUrl").value.trim(),title=$("bannerTitle").value.trim();if(!/^https:\/\//i.test(imageUrl)){alert("ব্যানারের সরাসরি HTTPS ছবির লিংক দিন।");return;}try{await addDoc(collection(db,"banners"),{imageUrl,title,createdAt:Date.now()});await auditAction("ব্যানার যোগ",title);$("bannerUrl").value="";$("bannerTitle").value="";alert("ব্যানার যোগ হয়েছে। হোমপেজে দেখানোর কথা; না এলে ছবির লিংকটি সরাসরি খোলে কি না পরীক্ষা করুন।");}catch(e){alert("ব্যানার যোগ করা যায়নি: "+e.message);}};
+$("addGifter").onclick=async()=>{if(!isSuper())return;await addDoc(collection(db,"gifters"),{name:$("gifterName").value,photoUrl:$("gifterPhoto").value,tiktokUrl:$("gifterTikTok").value,createdAt:Date.now()});await auditAction("গিফটার যোগ",$("gifterName").value);$("gifterName").value=$("gifterPhoto").value=$("gifterTikTok").value="";alert("গিফটার যোগ হয়েছে।")};
 $("assignFolderAdminBtn").onclick=assignFolderAdmin;
 document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".bottom-nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");const tab=b.dataset.tab;if(tab==="home"){ $("contentPanel").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});}else if(tab==="members")openMembers();else if(tab==="gallery")openGallery();else if(tab==="posts")openPosts();else if(tab==="more")openMore();});
 $("bellBtn").onclick=()=>showPanel("নোটিশ",clean($("noticeText").textContent));
