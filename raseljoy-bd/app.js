@@ -102,11 +102,8 @@ function subscribePublic(){
         img.onerror=()=>{img.remove();slide.classList.remove("has-banner");const warning=document.createElement("small");warning.textContent="এই ব্যানারের ছবিটি লোড করা যায়নি।";warning.style.cssText="position:absolute;bottom:8px;left:12px;color:#fff;z-index:3";slide.append(warning);};
         img.src=imageUrl;slide.append(img);
       }
-      const copy=document.createElement("div");copy.className="banner-copy";
-      const small=document.createElement("small");small.textContent="WELCOME TO";
-      const heading=document.createElement("h1");heading.textContent=b.title||"Raseljoy BD";
-      const desc=document.createElement("p");desc.textContent="Dream Big • Support Each Other • Grow Together";
-      copy.append(small,heading,desc);slide.append(copy);target.append(slide);
+      // Uploaded banners are displayed as clean images without text overlays.
+      target.append(slide);
       const dot=document.createElement("i");if(i===0)dot.className="on";dots.append(dot);
     });
     target.scrollLeft=0;
