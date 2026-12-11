@@ -1,6 +1,6 @@
 import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, onSnapshot, addDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -11,6 +11,7 @@ const safe=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"
 const superEmails=["abkrim343434@gmail.com","abkarim343434@gmail.com","mdsumonmiah353535@gmail.com"];
 function panel(title,html){$("panelTitle").textContent=title;$("panelBody").innerHTML=html;$("contentPanel").classList.remove("hidden");$("contentPanel").scrollIntoView({behavior:"smooth",block:"start"});}
 function roleLabel(){return role==="superAdmin"?"Super Admin":role==="folderAdmin"?"Folder Admin":"Member";}
+async function audit(action,target="",folder=""){if(!user||!["superAdmin","folderAdmin"].includes(role))return;await addDoc(collection(db,"adminAudit"),{actorUid:user.uid,actorEmail:user.email||"",actorName:user.displayName||"",actorRole:role,action,target:String(target),folderId:String(folder||""),details:{source:"settings"},createdAt:Date.now()});}
 async function loadFolders(){
   try{const snap=await getDocs(collection(db,"folders"));snap.forEach(d=>folderMeta[d.id]=d.data());}
   catch(e){console.warn("Folder settings unavailable",e);}
@@ -27,7 +28,7 @@ function openSettings(){
  panel("অ্যাপ সেটিংস",html);
  $("appTheme").value=localStorage.getItem("raseljoy-theme")||"gold";
  $("saveTheme").onclick=()=>{const t=$("appTheme").value;document.documentElement.dataset.theme=t;localStorage.setItem("raseljoy-theme",t);alert("রঙ সংরক্ষণ হয়েছে।");};
- document.querySelectorAll("[data-save-folder]").forEach(b=>b.onclick=async()=>{const id=b.dataset.saveFolder;try{await setDoc(doc(db,"folders",id),{name:$("folderName"+id).value.trim(),logoUrl:$("folderLogo"+id).value.trim(),updatedAt:Date.now()},{merge:true});folderMeta[id]={...(folderMeta[id]||{}),name:$("folderName"+id).value.trim(),logoUrl:$("folderLogo"+id).value.trim()};await loadFolders();alert("ফোল্ডার সংরক্ষণ হয়েছে।");}catch(e){alert("সংরক্ষণ করা যায়নি: "+e.message);}});
+ document.querySelectorAll("[data-save-folder]").forEach(b=>b.onclick=async()=>{const id=b.dataset.saveFolder;try{await setDoc(doc(db,"folders",id),{name:$("folderName"+id).value.trim(),logoUrl:$("folderLogo"+id).value.trim(),updatedAt:Date.now()},{merge:true});folderMeta[id]={...(folderMeta[id]||{}),name:$("folderName"+id).value.trim(),logoUrl:$("folderLogo"+id).value.trim()};await audit("ফোল্ডারের নাম/লোগো পরিবর্তন",folderMeta[id].name,id);await loadFolders();alert("ফোল্ডার সংরক্ষণ হয়েছে।");}catch(e){alert("সংরক্ষণ করা যায়নি: "+e.message);}});
 }
 async function openEmergency(){
  panel("সব দেশের জরুরি সেবা",'<p>দেশ নির্বাচন করলে জরুরি নম্বর দেখানোর চেষ্টা করা হবে। জরুরি পরিস্থিতিতে নম্বরটি স্থানীয় সরকারি উৎস থেকে যাচাই করুন।</p><label>দেশ খুঁজুন <input id="emCountrySearch" placeholder="দেশের নাম লিখুন"></label><select id="emCountry" style="width:100%;padding:10px;margin-top:8px"><option>দেশের তালিকা লোড হচ্ছে…</option></select><div id="emResult" class="emergency-result">দেশ নির্বাচন করুন।</div><p class="hint">এই তালিকা ইন্টারনেট-ভিত্তিক তৃতীয় পক্ষের ডেটা ব্যবহার করে; সব দেশে একই ধরনের নম্বর বা সেবা নাও থাকতে পারে।</p>');
@@ -45,7 +46,7 @@ onAuthStateChanged(auth,async u=>{
  user=u;role="member";folderId=null;
  if(u){try{const snap=await getDoc(doc(db,"users",u.uid));const data=snap.data()||{};role=data.role||"member";folderId=data.folderId||null;if(superEmails.includes((u.email||"").toLowerCase()))role="superAdmin";}catch(e){console.warn(e);}}
  const strip=$("roleStrip");if(strip)strip.textContent=u?"লগইন: "+(u.displayName||u.email||"সদস্য")+"  •  পরিচয়: "+roleLabel():"আপনি লগইন করেননি • পরিচয়: Guest";
- if(role==="superAdmin"&&$("adminPanel")){$("adminPanel").insertAdjacentHTML("beforeend",'<hr><h3>ব্যানার ছবি সরাসরি আপলোড</h3><input id="bannerFileUpload" type="file" accept="image/*"><button id="uploadBannerFile" class="gold-btn">গ্যালারি থেকে ব্যানার আপলোড</button><p class="hint">ছবি Firebase Storage-এ আপলোড হবে; Storage Rules প্রকাশিত না থাকলে আপলোড কাজ করবে না।</p>');$("uploadBannerFile").onclick=async()=>{const f=$("bannerFileUpload").files[0];if(!f)return alert("আগে একটি ছবি নির্বাচন করুন।");if(!f.type.startsWith("image/")||f.size>5*1024*1024)return alert("৫ MB-এর কম ছবি নির্বাচন করুন।");try{const path="banners/"+Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9._-]/g,"_");const task=ref(storage,path);await uploadBytes(task,f,{contentType:f.type});const imageUrl=await getDownloadURL(task);const {addDoc,collection}=await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");await addDoc(collection(db,"banners"),{imageUrl,title:"Raseljoy BD",createdAt:Date.now()});alert("ব্যানার আপলোড হয়েছে।");}catch(e){alert("আপলোড হয়নি: "+e.message);}};}
+ if(role==="superAdmin"&&$("adminPanel")){$("adminPanel").insertAdjacentHTML("beforeend",'<hr><h3>ব্যানার ছবি সরাসরি আপলোড</h3><input id="bannerFileUpload" type="file" accept="image/*"><button id="uploadBannerFile" class="gold-btn">গ্যালারি থেকে ব্যানার আপলোড</button><p class="hint">ছবি Firebase Storage-এ আপলোড হবে; Storage Rules প্রকাশিত না থাকলে আপলোড কাজ করবে না।</p>');$("uploadBannerFile").onclick=async()=>{const f=$("bannerFileUpload").files[0];if(!f)return alert("আগে একটি ছবি নির্বাচন করুন।");if(!f.type.startsWith("image/")||f.size>5*1024*1024)return alert("৫ MB-এর কম ছবি নির্বাচন করুন।");try{const path="banners/"+Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9._-]/g,"_");const task=ref(storage,path);await uploadBytes(task,f,{contentType:f.type});const imageUrl=await getDownloadURL(task);const {addDoc,collection}=await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");await addDoc(collection(db,"banners"),{imageUrl,title:"Raseljoy BD",createdAt:Date.now()});await audit("ব্যানার গ্যালারি থেকে আপলোড","Raseljoy BD");alert("ব্যানার আপলোড হয়েছে।");}catch(e){alert("আপলোড হয়নি: "+e.message);}};}
 });
 $("openAppSettings")?.addEventListener("click",openSettings);
 $("openEmergency")?.addEventListener("click",openEmergency);
