@@ -15,7 +15,7 @@ permissions:
   contents: read
 jobs:
   deploy-rules:
-    if: ${{ inputs.confirm == 'DEPLOY-RULES' }}
+    if: ${{ github.event_name == 'push' || inputs.confirm == 'DEPLOY-RULES' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
