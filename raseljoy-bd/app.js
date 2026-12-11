@@ -250,7 +250,7 @@ document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>{docume
 $("bellBtn").onclick=()=>showPanel("নোটিশ",clean($("noticeText").textContent));
 groupTiles();subscribePublic();
 onAuthStateChanged(auth,async user=>{
-  stopListeners();currentUser=user;currentRole="member";window.myFolderId=null;
+  stopListeners();subscribePublic();currentUser=user;currentRole="member";window.myFolderId=null;
   try{
     if(user){
       const ref=roleRef(user.uid),snap=await getDoc(ref),email=(user.email||"").toLowerCase();
