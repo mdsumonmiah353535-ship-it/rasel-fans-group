@@ -112,16 +112,16 @@ async function assignFolderAdmin(){
 }
 
 async function openMembers(){
-  const cards=raselFans.map(m=>\`<article class="fan-member"><img class="fan-photo" src="\${clean(m.photo)}" alt="\${clean(m.name)}" loading="lazy" onerror="this.src='icons/app-icon.svg'"><div class="fan-info"><b>\${clean(m.name)}</b><span>\${clean(m.role)}</span><small>📍 \${clean(m.place)}</small><a class="tiktok-btn" href="\${clean(m.tiktok)}" target="_blank" rel="noopener noreferrer">♪ TikTok প্রোফাইল</a></div></article>\`).join("");
-  showPanel("সদস্য তালিকা",\`<p>Rasel Fan's Group-এর \${raselFans.length} জন সদস্য</p><div class="fan-members-grid">\${cards}</div>\`);
+  const cards=raselFans.map(m=>`<article class="fan-member"><img class="fan-photo" src="${clean(m.photo)}" alt="${clean(m.name)}" loading="lazy" onerror="this.src='icons/app-icon.svg'"><div class="fan-info"><b>${clean(m.name)}</b><span>${clean(m.role)}</span><small>📍 ${clean(m.place)}</small><a class="tiktok-btn" href="${clean(m.tiktok)}" target="_blank" rel="noopener noreferrer">♪ TikTok প্রোফাইল</a></div></article>`).join("");
+  showPanel("সদস্য তালিকা",`<p>Rasel Fan's Group-এর ${raselFans.length} জন সদস্য</p><div class="fan-members-grid">${cards}</div>`);
 }
 async function openGallery(){
   let docs=[];
   try{const snap=await getDocs(query(collection(db,"gallery"),orderBy("createdAt","desc")));snap.forEach(d=>docs.push({id:d.id,...d.data()}));}
   catch(e){showPanel("Gallery","গ্যালারি লোড করা যায়নি: "+clean(e.message));return;}
-  const cards=docs.map(g=>\`<article class="fan-member"><img class="fan-photo" style="width:100%;height:150px;border-radius:10px" src="\${clean(g.imageUrl)}" alt="\${clean(g.caption||"Gallery photo")}" loading="lazy"><div class="fan-info"><b>\${clean(g.caption||"ছবি")}</b><small>\${clean(g.author||"সদস্য")}</small></div>\${(currentUser&&currentUser.uid===g.uid)||isSuper()?\`<button class="small-btn" data-del-gallery="\${g.id}">মুছুন</button>\`:""}</article>\`).join("");
-  const form=currentUser?\`<div class="admin-list"><h3>ছবি যোগ করুন</h3><input id="galleryUrl" placeholder="ছবির সরাসরি HTTPS URL"><input id="galleryCaption" placeholder="ছবির বর্ণনা"><button id="gallerySave" class="gold-btn">গ্যালারিতে যোগ করুন</button></div>\`:"<p>ছবি যোগ করতে Google দিয়ে লগইন করুন।</p>";
-  showPanel("Gallery",form+\`<div class="fan-members-grid">\${cards||"<p>এখনো কোনো ছবি যোগ করা হয়নি।</p>"}</div>\`);
+  const cards=docs.map(g=>`<article class="fan-member"><img class="fan-photo" style="width:100%;height:150px;border-radius:10px" src="${clean(g.imageUrl)}" alt="${clean(g.caption||"Gallery photo")}" loading="lazy"><div class="fan-info"><b>${clean(g.caption||"ছবি")}</b><small>${clean(g.author||"সদস্য")}</small></div>${(currentUser&&currentUser.uid===g.uid)||isSuper()?`<button class="small-btn" data-del-gallery="${g.id}">মুছুন</button>`:""}</article>`).join("");
+  const form=currentUser?`<div class="admin-list"><h3>ছবি যোগ করুন</h3><input id="galleryUrl" placeholder="ছবির সরাসরি HTTPS URL"><input id="galleryCaption" placeholder="ছবির বর্ণনা"><button id="gallerySave" class="gold-btn">গ্যালারিতে যোগ করুন</button></div>`:"<p>ছবি যোগ করতে Google দিয়ে লগইন করুন।</p>";
+  showPanel("Gallery",form+`<div class="fan-members-grid">${cards||"<p>এখনো কোনো ছবি যোগ করা হয়নি।</p>"}</div>`);
   $("gallerySave")?.addEventListener("click",async()=>{const imageUrl=$("galleryUrl").value.trim(),caption=$("galleryCaption").value.trim();if(!/^https:\/\//i.test(imageUrl)){alert("সরাসরি HTTPS ছবির লিংক দিন।");return;}try{await addDoc(collection(db,"gallery"),{imageUrl,caption,uid:currentUser.uid,author:currentUser.displayName||"সদস্য",createdAt:Date.now()});openGallery();}catch(e){alert("ছবি যোগ করা যায়নি: "+e.message);}});
   document.querySelectorAll("[data-del-gallery]").forEach(b=>b.onclick=async()=>{try{await deleteDoc(doc(db,"gallery",b.dataset.delGallery));openGallery();}catch(e){alert("ছবি মুছতে পারেননি: "+e.message);}});
 }
@@ -129,15 +129,15 @@ async function openPosts(){
   let docs=[];
   try{const snap=await getDocs(query(collection(db,"posts"),orderBy("createdAt","desc")));snap.forEach(d=>docs.push({id:d.id,...d.data()}));}
   catch(e){showPanel("Posts","পোস্ট লোড করা যায়নি: "+clean(e.message));return;}
-  const cards=docs.map(p=>\`<article class="member-card" style="display:block;padding:14px"><b>\${clean(p.author||"সদস্য")}</b><p style="white-space:pre-wrap">\${clean(p.text||"")}</p><small>\${new Date(p.createdAt||Date.now()).toLocaleString("bn-BD")}</small><div style="display:flex;gap:8px;margin-top:10px"><button class="small-btn" data-like-post="\${p.id}">❤️ \${Number(p.likes||0)}</button>\${(currentUser&&currentUser.uid===p.uid)||isSuper()?\`<button class="small-btn" data-del-post="\${p.id}">মুছুন</button>\`:""}</div></article>\`).join("");
-  const form=currentUser?\`<div class="admin-list"><h3>নতুন পোস্ট</h3><textarea id="postText" rows="3" placeholder="আপনার কথা লিখুন..." style="width:100%;padding:10px;border-radius:10px"></textarea><button id="postSave" class="gold-btn">পোস্ট করুন</button></div>\`:"<p>পোস্ট করতে Google দিয়ে লগইন করুন।</p>";
+  const cards=docs.map(p=>`<article class="member-card" style="display:block;padding:14px"><b>${clean(p.author||"সদস্য")}</b><p style="white-space:pre-wrap">${clean(p.text||"")}</p><small>${new Date(p.createdAt||Date.now()).toLocaleString("bn-BD")}</small><div style="display:flex;gap:8px;margin-top:10px"><button class="small-btn" data-like-post="${p.id}">❤️ ${Number(p.likes||0)}</button>${(currentUser&&currentUser.uid===p.uid)||isSuper()?`<button class="small-btn" data-del-post="${p.id}">মুছুন</button>`:""}</div></article>`).join("");
+  const form=currentUser?`<div class="admin-list"><h3>নতুন পোস্ট</h3><textarea id="postText" rows="3" placeholder="আপনার কথা লিখুন..." style="width:100%;padding:10px;border-radius:10px"></textarea><button id="postSave" class="gold-btn">পোস্ট করুন</button></div>`:"<p>পোস্ট করতে Google দিয়ে লগইন করুন।</p>";
   showPanel("Posts",form+(cards||"<p>এখনো কোনো পোস্ট নেই।</p>"));
   $("postSave")?.addEventListener("click",async()=>{const text=$("postText").value.trim();if(!text)return alert("পোস্টের লেখা লিখুন।");try{await addDoc(collection(db,"posts"),{text,uid:currentUser.uid,author:currentUser.displayName||"সদস্য",likes:0,createdAt:Date.now()});openPosts();}catch(e){alert("পোস্ট করা যায়নি: "+e.message);}});
   document.querySelectorAll("[data-like-post]").forEach(b=>b.onclick=async()=>{try{const snap=await getDoc(doc(db,"posts",b.dataset.likePost));if(snap.exists())await updateDoc(snap.ref,{likes:Number(snap.data().likes||0)+1});openPosts();}catch(e){alert("লাইক দেওয়া যায়নি: "+e.message);}});
   document.querySelectorAll("[data-del-post]").forEach(b=>b.onclick=async()=>{try{await deleteDoc(doc(db,"posts",b.dataset.delPost));openPosts();}catch(e){alert("পোস্ট মুছতে পারেননি: "+e.message);}});
 }
 function openMore(){
-  showPanel("More",\`<div class="admin-list"><button id="moreGifters" class="gold-btn">Raseljoy all Gifters</button><button id="moreInstall" class="gold-btn">অ্যাপ ইনস্টল করার নিয়ম</button><p class="hint">অ্যাপ ইনস্টল করতে Chrome-এর মেনু থেকে “Install app” অথবা “Add to Home screen” নির্বাচন করুন।</p>\${isSuper()?"<p>Super Admin Control নিচে পাওয়া যাবে।</p>":""}</div>\`);
+  showPanel("More",`<div class="admin-list"><button id="moreGifters" class="gold-btn">Raseljoy all Gifters</button><button id="moreInstall" class="gold-btn">অ্যাপ ইনস্টল করার নিয়ম</button><p class="hint">অ্যাপ ইনস্টল করতে Chrome-এর মেনু থেকে “Install app” অথবা “Add to Home screen” নির্বাচন করুন।</p>${isSuper()?"<p>Super Admin Control নিচে পাওয়া যাবে।</p>":""}</div>`);
   $("moreGifters").onclick=openGifters;
   $("moreInstall").onclick=()=>alert("Chrome খুলুন → ⋮ মেনু → Install app / Add to Home screen → Install।");
 }
