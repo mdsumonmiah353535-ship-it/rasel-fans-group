@@ -48,10 +48,16 @@ async function openGroup(id){
   }
   const rows=[]; const s=await getDocs(collection(db,"members"));
   s.forEach(d=>{const x=d.data();if(String(x.folderId)===String(id))rows.push({id:d.id,...x})});
-  showPanel(`গ্রুপ ফোল্ডার ${id}`,rows.length?rows.map(m=>`<div class="member-card"><img src="${clean(m.photoUrl||"")}" onerror="this.style.display='none'"><div><b>${clean(m.name||"সদস্য")}</b><br><small>${clean(m.email||"")}</small></div>${isFolderAdmin(id)?`<button class="small-btn" data-del-member="${m.id}">মুছুন</button>`:""}</div>`).join(""):"এখনো কোনো সদস্য যোগ করা হয়নি।");
+  showPanel(`গ্রুপ ফোল্ডার ${id}`,rows.length?rows.map(m=>`<div class="member-card"><img src="${clean(m.photoUrl||"")}" onerror="this.style.display='none'"><div><b>${clean(m.name||"সদস্য")}</b><br><small>${clean(m.email||"")}</small></div>${isFolderAdmin(id)?`<button class="small-btn" data-edit-member="${m.id}" data-name="${clean(m.name||"")}" data-photo="${clean(m.photoUrl||"")}" data-email="${clean(m.email||"")}">সম্পাদনা</button><button class="small-btn" data-del-member="${m.id}">মুছুন</button>`:""}</div>`).join(""):"এখনো কোনো সদস্য যোগ করা হয়নি।");
   if(isFolderAdmin(id)) $("panelBody").insertAdjacentHTML("beforeend",`<hr><h3>সদস্য যোগ করুন</h3><input id="mName" placeholder="নাম"><input id="mPhoto" placeholder="ছবির HTTPS URL"><input id="mEmail" placeholder="ইমেইল (ঐচ্ছিক)"><button id="saveMember" class="gold-btn">সদস্য যোগ</button>`);
   $("saveMember")?.addEventListener("click",async()=>{await addDoc(collection(db,"members"),{folderId:String(id),name:$("mName").value,photoUrl:$("mPhoto").value,email:$("mEmail").value,createdAt:Date.now()});await auditAction("সদস্য যোগ",$("mName").value,id);openGroup(id)});
-  document.querySelectorAll("[data-del-member]").forEach(b=>b.onclick=async()=>{await deleteDoc(doc(db,"members",b.dataset.delMember));await auditAction("সদস্য মুছে ফেলা",b.dataset.delMember,id);openGroup(id)});
+  document.querySelectorAll("[data-edit-member]").forEach(b=>b.onclick=async()=>{
+    const name=prompt("সদস্যের নাম লিখুন:",b.dataset.name||"");if(name===null)return;if(!name.trim())return alert("নাম খালি রাখা যাবে না।");
+    const photoUrl=prompt("ছবির HTTPS লিংক লিখুন:",b.dataset.photo||"");if(photoUrl===null)return;if(photoUrl.trim()&&!/^https:\/\//i.test(photoUrl.trim()))return alert("ছবির HTTPS লিংক দিন।");
+    const email=prompt("ইমেইল লিখুন (না থাকলে ফাঁকা রাখুন):",b.dataset.email||"");if(email===null)return;
+    try{await updateDoc(doc(db,"members",b.dataset.editMember),{name:name.trim(),photoUrl:photoUrl.trim(),email:email.trim()});await auditAction("সদস্যের তথ্য সম্পাদনা",name.trim(),id);openGroup(id);}catch(e){alert("সদস্যের তথ্য পরিবর্তন করা যায়নি: "+e.message);}
+  });
+  document.querySelectorAll("[data-del-member]").forEach(b=>b.onclick=async()=>{if(!confirm("এই সদস্যকে ফোল্ডার থেকে মুছবেন?"))return;try{await deleteDoc(doc(db,"members",b.dataset.delMember));await auditAction("সদস্য মুছে ফেলা",b.dataset.delMember,id);openGroup(id);}catch(e){alert("সদস্য মুছতে পারেননি: "+e.message);}});
 }
 async function openGifters(){
   const s=await getDocs(collection(db,"gifters"));let html="";
