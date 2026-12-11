@@ -1,0 +1,53 @@
+import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const app=getApp(),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app);
+const $=id=>document.getElementById(id);
+let user=null,role="member",folderId=null,folderMeta={};
+const safe=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const superEmails=["abkrim343434@gmail.com","abkarim343434@gmail.com","mdsumonmiah353535@gmail.com"];
+function panel(title,html){$("panelTitle").textContent=title;$("panelBody").innerHTML=html;$("contentPanel").classList.remove("hidden");$("contentPanel").scrollIntoView({behavior:"smooth",block:"start"});}
+function roleLabel(){return role==="superAdmin"?"Super Admin":role==="folderAdmin"?"Folder Admin":"Member";}
+async function loadFolders(){
+  try{const snap=await getDocs(collection(db,"folders"));snap.forEach(d=>folderMeta[d.id]=d.data());}
+  catch(e){console.warn("Folder settings unavailable",e);}
+  document.querySelectorAll("[data-group]").forEach(btn=>{const id=btn.dataset.group,m=folderMeta[id];if(!m)return;const small=btn.querySelector("small");if(small)small.textContent=m.name||small.textContent;let img=btn.querySelector("img.group-logo");if(m.logoUrl){if(!img){img=document.createElement("img");img.className="group-logo";btn.prepend(img);}img.src=m.logoUrl;img.alt=(m.name||"Group")+" logo";}});
+}
+function addFolderEditor(){
+ const rows=Array.from({length:8},(_,i)=>{const id=String(i+1),m=folderMeta[id]||{};return '<div class="folder-setting"><label>ফোল্ডার '+id+' নাম<input id="folderName'+id+'" value="'+safe(m.name|| (id==="1"?"Rasel Fan’s Group":"গ্রুপ ফোল্ডার "+id))+'"></label><label>লোগোর HTTPS URL<input id="folderLogo'+id+'" value="'+safe(m.logoUrl||"")+'" placeholder="https://..."></label><button class="small-btn" data-save-folder="'+id+'">ফোল্ডার সংরক্ষণ</button></div>';}).join("");
+ return '<h3>ফোল্ডারের নাম ও লোগো</h3><p class="hint">এখানে পরিবর্তন করলে ফোল্ডারের কার্ডে দেখাবে।</p>'+rows;
+}
+function openSettings(){
+ let html='<div class="settings-grid"><h3>অ্যাপের রঙ</h3><label>থিম নির্বাচন<select id="appTheme"><option value="gold">Gold (বর্তমান)</option><option value="blue">Blue</option><option value="green">Green</option><option value="purple">Purple</option></select></label><button id="saveTheme" class="gold-btn">রঙ সংরক্ষণ</button>';
+ if(role==="superAdmin")html+=addFolderEditor();
+ html+='<p class="hint">নিয়মাবলি: অন্যের অ্যাকাউন্ট ব্যবহার করবেন না, সম্মতি ছাড়া কারও ছবি/তথ্য প্রকাশ করবেন না, এবং ভুয়া তথ্য বা হয়রানিমূলক পোস্ট করবেন না।</p></div>';
+ panel("অ্যাপ সেটিংস",html);
+ $("appTheme").value=localStorage.getItem("raseljoy-theme")||"gold";
+ $("saveTheme").onclick=()=>{const t=$("appTheme").value;document.documentElement.dataset.theme=t;localStorage.setItem("raseljoy-theme",t);alert("রঙ সংরক্ষণ হয়েছে।");};
+ document.querySelectorAll("[data-save-folder]").forEach(b=>b.onclick=async()=>{const id=b.dataset.saveFolder;try{await setDoc(doc(db,"folders",id),{name:$("folderName"+id).value.trim(),logoUrl:$("folderLogo"+id).value.trim(),updatedAt:Date.now()},{merge:true});folderMeta[id]={...(folderMeta[id]||{}),name:$("folderName"+id).value.trim(),logoUrl:$("folderLogo"+id).value.trim()};await loadFolders();alert("ফোল্ডার সংরক্ষণ হয়েছে।");}catch(e){alert("সংরক্ষণ করা যায়নি: "+e.message);}});
+}
+async function openEmergency(){
+ panel("সব দেশের জরুরি সেবা",'<p>দেশ নির্বাচন করলে জরুরি নম্বর দেখানোর চেষ্টা করা হবে। জরুরি পরিস্থিতিতে নম্বরটি স্থানীয় সরকারি উৎস থেকে যাচাই করুন।</p><label>দেশ খুঁজুন <input id="emCountrySearch" placeholder="দেশের নাম লিখুন"></label><select id="emCountry" style="width:100%;padding:10px;margin-top:8px"><option>দেশের তালিকা লোড হচ্ছে…</option></select><div id="emResult" class="emergency-result">দেশ নির্বাচন করুন।</div><p class="hint">এই তালিকা ইন্টারনেট-ভিত্তিক তৃতীয় পক্ষের ডেটা ব্যবহার করে; সব দেশে একই ধরনের নম্বর বা সেবা নাও থাকতে পারে।</p>');
+ const select=$("emCountry"),result=$("emResult");
+ try{
+  const resp=await fetch("https://restcountries.com/v3.1/all?fields=name,cca2");
+  if(!resp.ok)throw new Error("দেশের তালিকা পাওয়া যায়নি");
+  const countries=(await resp.json()).sort((a,b)=>(a.name?.common||"").localeCompare(b.name?.common||""));
+  select.innerHTML='<option value="">দেশ নির্বাচন করুন</option>'+countries.map(c=>'<option value="'+safe(c.cca2)+'">'+safe(c.name?.common||c.cca2)+'</option>').join("");
+  $("emCountrySearch").oninput=()=>{const q=$("emCountrySearch").value.toLowerCase();Array.from(select.options).forEach(o=>{if(o.value)o.hidden=!o.text.toLowerCase().includes(q);});};
+  select.onchange=async()=>{if(!select.value)return;result.textContent="জরুরি নম্বর খোঁজা হচ্ছে…";try{const r=await fetch("https://emergencynumberapi.com/api/country/"+encodeURIComponent(select.value));if(!r.ok)throw new Error("নম্বরের ডেটা পাওয়া যায়নি");const j=await r.json();const d=j.data||j;const nums=d||{};const entries=Object.entries(nums).filter(([k,v])=>/police|fire|ambulance|dispatch|general/i.test(k)&&v&&typeof v==="object");result.innerHTML=entries.map(([k,v])=>'<p><b>'+safe(k)+':</b> '+safe([v.all,v.specific].filter(Boolean).join(" / ")||JSON.stringify(v))+'</p>').join("")||"এই দেশের জন্য নির্ভরযোগ্য নম্বর পাওয়া যায়নি। স্থানীয় সরকারি জরুরি সেবা ওয়েবসাইট দেখুন।";}catch(e){result.textContent="এই মুহূর্তে নম্বর পাওয়া যায়নি। স্থানীয় সরকারি জরুরি সেবা বা দূতাবাসের তথ্য যাচাই করুন।";}};
+ }catch(e){select.innerHTML='<option value="">দেশের তালিকা পাওয়া যায়নি</option>';result.textContent="ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।";}
+}
+onAuthStateChanged(auth,async u=>{
+ user=u;role="member";folderId=null;
+ if(u){try{const snap=await getDoc(doc(db,"users",u.uid));const data=snap.data()||{};role=data.role||"member";folderId=data.folderId||null;if(superEmails.includes((u.email||"").toLowerCase()))role="superAdmin";}catch(e){console.warn(e);}}
+ const strip=$("roleStrip");if(strip)strip.textContent=u?"লগইন: "+(u.displayName||u.email||"সদস্য")+"  •  পরিচয়: "+roleLabel():"আপনি লগইন করেননি • পরিচয়: Guest";
+ if(role==="superAdmin"&&$("adminPanel")){$("adminPanel").insertAdjacentHTML("beforeend",'<hr><h3>ব্যানার ছবি সরাসরি আপলোড</h3><input id="bannerFileUpload" type="file" accept="image/*"><button id="uploadBannerFile" class="gold-btn">গ্যালারি থেকে ব্যানার আপলোড</button><p class="hint">ছবি Firebase Storage-এ আপলোড হবে; Storage Rules প্রকাশিত না থাকলে আপলোড কাজ করবে না।</p>');$("uploadBannerFile").onclick=async()=>{const f=$("bannerFileUpload").files[0];if(!f)return alert("আগে একটি ছবি নির্বাচন করুন।");if(!f.type.startsWith("image/")||f.size>5*1024*1024)return alert("৫ MB-এর কম ছবি নির্বাচন করুন।");try{const path="banners/"+Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9._-]/g,"_");const task=ref(storage,path);await uploadBytes(task,f,{contentType:f.type});const imageUrl=await getDownloadURL(task);const {addDoc,collection}=await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");await addDoc(collection(db,"banners"),{imageUrl,title:"Raseljoy BD",createdAt:Date.now()});alert("ব্যানার আপলোড হয়েছে।");}catch(e){alert("আপলোড হয়নি: "+e.message);}};}
+});
+$("openAppSettings")?.addEventListener("click",openSettings);
+$("openEmergency")?.addEventListener("click",openEmergency);
+document.documentElement.dataset.theme=localStorage.getItem("raseljoy-theme")||"gold";
+loadFolders();
