@@ -152,14 +152,36 @@ async function openMembers(){
   const cards=raselFans.map(m=>`<article class="fan-member"><img class="fan-photo" src="${clean(m.photo)}" alt="${clean(m.name)}" loading="lazy" onerror="this.src='icons/app-icon.svg'"><div class="fan-info"><b>${clean(m.name)}</b><span>${clean(m.role)}</span><small>📍 ${clean(m.place)}</small><a class="tiktok-btn" href="${clean(m.tiktok)}" target="_blank" rel="noopener noreferrer">♪ TikTok প্রোফাইল</a></div></article>`).join("");
   showPanel("সদস্য তালিকা",`<p>Rasel Fan's Group-এর ${raselFans.length} জন সদস্য</p><div class="fan-members-grid">${cards}</div>`);
 }
+async function compressImageForFirestore(file,maxBytes=650000){
+  if(!file || !file.type.startsWith("image/")) throw new Error("ছবির ফাইল নির্বাচন করুন।");
+  const url=URL.createObjectURL(file);
+  try {
+    const img=new Image(); img.src=url;
+    await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error("ছবি খোলা যায়নি।"));});
+    let scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+    for(let n=0;n<6;n++){
+      const c=document.createElement("canvas");
+      c.width=Math.max(1,Math.round(img.naturalWidth*scale));
+      c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      for(let q=0.82;q>=0.42;q-=0.08){
+        const data=c.toDataURL("image/jpeg",q);
+        if(Math.ceil((data.length-data.indexOf(",")-1)*0.75)<=maxBytes)return data;
+      }
+      scale*=0.75;
+    }
+    throw new Error("ছবিটি ৬৫০ KB-এর মধ্যে ছোট করা যাচ্ছে না। ছোট ছবি নিন।");
+  } finally { URL.revokeObjectURL(url); }
+}
+
 async function openGallery(){
   let docs=[];
   try{const snap=await getDocs(query(collection(db,"gallery"),orderBy("createdAt","desc")));snap.forEach(d=>docs.push({id:d.id,...d.data()}));}
   catch(e){showPanel("Gallery","গ্যালারি লোড করা যায়নি: "+clean(e.message));return;}
   const cards=docs.map(g=>`<article class="fan-member"><img class="fan-photo" style="width:100%;height:150px;border-radius:10px" src="${clean(g.imageUrl)}" alt="${clean(g.caption||"Gallery photo")}" loading="lazy"><div class="fan-info"><b>${clean(g.caption||"ছবি")}</b><small>${clean(g.author||"সদস্য")}</small></div><button class="small-btn" data-download-gallery="${clean(g.imageUrl)}" data-download-name="${clean(g.caption||"Raseljoy-BD-photo")}">⬇ ডাউনলোড</button>${(currentUser&&currentUser.uid===g.uid)||isSuper()?`<button class="small-btn" data-del-gallery="${g.id}">মুছুন</button>`:""}</article>`).join("");
-  const form=isSuper()?`<div class="admin-list"><h3>ছবি যোগ করুন (শুধু Super Admin)</h3><input id="galleryUrl" placeholder="ছবির সরাসরি HTTPS URL"><input id="galleryCaption" placeholder="ছবির বর্ণনা"><button id="gallerySave" class="gold-btn">গ্যালারিতে যোগ করুন</button></div>`:"<p>গ্যালারির ছবি শুধু Super Admin যোগ করতে পারবেন। সকল সদস্য ছবি দেখতে পারবেন।</p>";
+  const form=isSuper()?'<div class="admin-list"><h3>ছবি আপলোড করুন (শুধু Super Admin)</h3><input id="galleryFile" type="file" accept="image/*"><input id="galleryCaption" placeholder="ছবির বর্ণনা"><p class="hint">ছবি ৬৫০ KB-এর মধ্যে ছোট করে সংরক্ষণ হবে।</p><button id="gallerySave" class="gold-btn">গ্যালারিতে আপলোড করুন</button></div>':"<p>গ্যালারির ছবি শুধু Super Admin যোগ করতে পারবেন। সকল সদস্য ছবি দেখতে পারবেন।</p>";
   showPanel("Gallery",form+`<div class="fan-members-grid">${cards||"<p>এখনো কোনো ছবি যোগ করা হয়নি।</p>"}</div>`);
-  $("gallerySave")?.addEventListener("click",async()=>{if(!isSuper())return alert("শুধু Super Admin ছবি যোগ করতে পারবেন।");const imageUrl=$("galleryUrl").value.trim(),caption=$("galleryCaption").value.trim();if(!/^https:\/\//i.test(imageUrl)){alert("সরাসরি HTTPS ছবির লিংক দিন।");return;}try{await addDoc(collection(db,"gallery"),{imageUrl,caption,uid:currentUser.uid,author:currentUser.displayName||"Super Admin",createdAt:Date.now()});openGallery();}catch(e){alert("ছবি যোগ করা যায়নি: "+e.message);}});
+  $("gallerySave")?.addEventListener("click",async()=>{if(!isSuper())return alert("শুধু Super Admin ছবি আপলোড করতে পারবেন।");const file=$("galleryFile").files?.[0],caption=$("galleryCaption").value.trim(),btn=$("gallerySave");if(!file)return alert("ফোনের গ্যালারি থেকে ছবি নির্বাচন করুন।");btn.disabled=true;btn.textContent="আপলোড হচ্ছে...";try{const imageUrl=await compressImageForFirestore(file);await addDoc(collection(db,"gallery"),{imageUrl,caption,uid:currentUser.uid,author:currentUser.displayName||"Super Admin",createdAt:Date.now()});await auditAction("গ্যালারিতে ছবি আপলোড",caption);openGallery();}catch(e){alert("ছবি আপলোড হয়নি: "+e.message);btn.disabled=false;btn.textContent="গ্যালারিতে আপলোড করুন";}});
   document.querySelectorAll("[data-download-gallery]").forEach(b=>b.onclick=async()=>{const url=b.dataset.downloadGallery;const name=(b.dataset.downloadName||"Raseljoy-BD-photo").replace(/[^a-zA-Z0-9-]+/g,"-").slice(0,60)||"Raseljoy-BD-photo";const oldText=b.textContent;b.disabled=true;b.textContent="ডাউনলোড হচ্ছে...";try{const response=await fetch(url);if(!response.ok)throw new Error("ছবিটি পাওয়া যায়নি");const blob=await response.blob();const objectUrl=URL.createObjectURL(blob);const a=document.createElement("a");a.href=objectUrl;a.download=name+(blob.type.includes("png")?".png":blob.type.includes("webp")?".webp":blob.type.includes("gif")?".gif":".jpg");document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);b.textContent="ডাউনলোড হয়েছে ✓";}catch(e){const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";document.body.appendChild(a);a.click();a.remove();alert("এই ছবির সার্ভার সরাসরি ডাউনলোড অনুমতি দেয়নি। ছবিটি নতুন ট্যাবে খুললে Chrome-এর ডাউনলোড অপশন ব্যবহার করুন।");b.textContent=oldText;}finally{b.disabled=false;if(b.textContent==="ডাউনলোড হচ্ছে...")b.textContent=oldText;}});
   document.querySelectorAll("[data-del-gallery]").forEach(b=>b.onclick=async()=>{try{await deleteDoc(doc(db,"gallery",b.dataset.delGallery));if(isSuper())await auditAction("গ্যালারির ছবি মুছে ফেলা",b.dataset.delGallery);openGallery();}catch(e){alert("ছবি মুছতে পারেননি: "+e.message);}});
 }
@@ -210,7 +232,7 @@ $("logoutBtn").onclick=()=>signOut(auth);
 $("giftersButton").onclick=openGifters;
 $("closePanel").onclick=()=>$("contentPanel").classList.add("hidden");
 $("saveNotice").onclick=async()=>{if(!isSuper())return;await setDoc(doc(db,"settings","home"),{notice:$("noticeInput").value},{merge:true});await auditAction("নোটিশ পরিবর্তন","হোম নোটিশ","",{notice:$("noticeInput").value});alert("নোটিশ সংরক্ষণ হয়েছে।")};
-$("addBanner").onclick=async()=>{if(!isSuper())return;const imageUrl=$("bannerUrl").value.trim(),title=$("bannerTitle").value.trim();if(!/^https:\/\//i.test(imageUrl)){alert("ব্যানারের সরাসরি HTTPS ছবির লিংক দিন।");return;}try{await addDoc(collection(db,"banners"),{imageUrl,title,createdAt:Date.now()});await auditAction("ব্যানার যোগ",title);$("bannerUrl").value="";$("bannerTitle").value="";alert("ব্যানার যোগ হয়েছে। হোমপেজে দেখানোর কথা; না এলে ছবির লিংকটি সরাসরি খোলে কি না পরীক্ষা করুন।");}catch(e){alert("ব্যানার যোগ করা যায়নি: "+e.message);}};
+$("addBanner").onclick=async()=>{if(!isSuper())return;const file=$("bannerFile").files?.[0],title=$("bannerTitle").value.trim(),btn=$("addBanner");if(!file)return alert("ফোনের গ্যালারি থেকে ব্যানার ছবি নির্বাচন করুন।");btn.disabled=true;btn.textContent="আপলোড হচ্ছে...";try{const imageUrl=await compressImageForFirestore(file);await addDoc(collection(db,"banners"),{imageUrl,title,createdAt:Date.now(),uid:currentUser.uid});await auditAction("ব্যানার আপলোড",title);$("bannerFile").value="";$("bannerTitle").value="";alert("ব্যানার আপলোড হয়েছে।");}catch(e){alert("ব্যানার আপলোড হয়নি: "+e.message);}finally{btn.disabled=false;btn.textContent="ব্যানার আপলোড করুন";}};
 $("addGifter").onclick=async()=>{if(!isSuper())return;await addDoc(collection(db,"gifters"),{name:$("gifterName").value,photoUrl:$("gifterPhoto").value,tiktokUrl:$("gifterTikTok").value,createdAt:Date.now()});await auditAction("গিফটার যোগ",$("gifterName").value);$("gifterName").value=$("gifterPhoto").value=$("gifterTikTok").value="";alert("গিফটার যোগ হয়েছে।")};
 $("assignFolderAdminBtn").onclick=assignFolderAdmin;
 document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".bottom-nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");const tab=b.dataset.tab;if(tab==="home"){ $("contentPanel").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});}else if(tab==="members")openMembers();else if(tab==="gallery")openGallery();else if(tab==="posts")openPosts();else if(tab==="more")openMore();});
