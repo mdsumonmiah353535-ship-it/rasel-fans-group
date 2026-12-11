@@ -81,18 +81,35 @@ function subscribePublic(){
   unsubscribers.push(onSnapshot(query(collection(db,"banners"),orderBy("createdAt","desc")),snap=>{
     const items=[];snap.forEach(d=>items.push({id:d.id,...d.data()}));
     const target=$("bannerSlides"),dots=$("bannerDots");
+    target.replaceChildren();dots.replaceChildren();
     if(!items.length){
-      target.innerHTML=`<article class="banner-slide fallback-banner"><div><small>WELCOME TO</small><h1>Raseljoy BD</h1><p>Dream Big • Support Each Other • Grow Together</p></div><div class="banner-mark">♛<br><b>Raseljoy<br>BD</b></div></article>`;
-      dots.innerHTML="";return;
+      const slide=document.createElement("article");slide.className="banner-slide fallback-banner";
+      slide.innerHTML='<div><small>WELCOME TO</small><h1>Raseljoy BD</h1><p>Dream Big • Support Each Other • Grow Together</p></div><div class="banner-mark">♛<br><b>Raseljoy<br>BD</b></div>';
+      target.append(slide);return;
     }
-    target.innerHTML=items.map(b=>`<article class="banner-slide ${b.imageUrl?"has-banner":""}">${b.imageUrl?`<img src="${clean(b.imageUrl)}" alt="" onerror="this.remove();this.parentElement.classList.remove('has-banner')">`:""}<div class="banner-copy"><small>WELCOME TO</small><h1>${clean(b.title||"Raseljoy BD")}</h1><p>Dream Big • Support Each Other • Grow Together</p></div></article>`).join("");
-    dots.innerHTML=items.map((_,i)=>`<i class="${i===0?"on":""}"></i>`).join("");
+    items.forEach((b,i)=>{
+      const slide=document.createElement("article");slide.className="banner-slide"+(b.imageUrl?" has-banner":"");
+      if(b.imageUrl){
+        const img=document.createElement("img");img.alt="Raseljoy BD banner";img.loading=i===0?"eager":"lazy";img.decoding="async";
+        img.onerror=()=>{img.remove();slide.classList.remove("has-banner");const warning=document.createElement("small");warning.textContent="এই ব্যানারের ছবিটি লোড করা যায়নি।";warning.style.cssText="position:absolute;bottom:8px;left:12px;color:#fff;z-index:3";slide.append(warning);};
+        img.onload=()=>{slide.classList.add("has-banner");};
+        img.src=b.imageUrl;slide.append(img);
+      }
+      const copy=document.createElement("div");copy.className="banner-copy";
+      const small=document.createElement("small");small.textContent="WELCOME TO";
+      const heading=document.createElement("h1");heading.textContent=b.title||"Raseljoy BD";
+      const desc=document.createElement("p");desc.textContent="Dream Big • Support Each Other • Grow Together";
+      copy.append(small,heading,desc);slide.append(copy);target.append(slide);
+      const dot=document.createElement("i");if(i===0)dot.className="on";dots.append(dot);
+    });
+    target.scrollLeft=0;
     let idx=0;if(window.bannerTimer)clearInterval(window.bannerTimer);
     window.bannerTimer=setInterval(()=>{
       const slides=target.children;if(slides.length<2)return;
       idx=(idx+1)%slides.length;target.scrollTo({left:slides[idx].offsetLeft,behavior:"smooth"});
       dots.querySelectorAll("i").forEach((x,i)=>x.classList.toggle("on",i===idx));
     },4500);
+
   },error=>{
     console.error("Banner load failed:",error);
     $("bannerSlides").innerHTML='<article class="banner-slide fallback-banner"><div><small>WELCOME TO</small><h1>Raseljoy BD</h1><p>ব্যানার লোড করা যায়নি। Firestore Rules পরীক্ষা করুন।</p></div></article>';
