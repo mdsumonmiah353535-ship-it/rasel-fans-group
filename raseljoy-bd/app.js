@@ -80,6 +80,10 @@ function subscribePublic(){
   },error=>console.error("Notice load failed:",error)));
   unsubscribers.push(onSnapshot(query(collection(db,"banners"),orderBy("createdAt","desc")),snap=>{
     const items=[];snap.forEach(d=>items.push({id:d.id,...d.data()}));
+    const requestedBannerUrl="https://i.postimg.cc/QCMxPzDB/IMG-20261210-WA0050(1).jpg";
+    if(!items.some(item=>item.imageUrl===requestedBannerUrl)){
+      items.unshift({id:"requested-banner",imageUrl:requestedBannerUrl,title:"Raseljoy BD",createdAt:0});
+    }
     const target=$("bannerSlides"),dots=$("bannerDots");
     target.replaceChildren();dots.replaceChildren();
     if(!items.length){
