@@ -87,3 +87,42 @@ body.gallery-fullscreen-active .app{visibility:hidden}
 .tiktok-profile-button:focus-visible{outline:2px solid #ffe08a;outline-offset:3px}
 @media(hover:hover){.tiktok-profile-button:hover{transform:translateY(-2px);border-color:#fff0b4;box-shadow:0 8px 20px rgba(0,0,0,.48),0 0 12px rgba(242,193,75,.2)}}
 @media(max-width:360px){.tiktok-profile-hint{font-size:13px;padding:9px 12px}.tiktok-profile-buttons{gap:22px;padding-inline:8px}.tiktok-profile-button{min-width:108px;padding:8px 12px;font-size:14px}}
+
+
+/* Raseljoy Member Center dashboard: links to existing, working app features. */
+.member-center{display:grid;gap:15px;padding:2px 0 12px}
+.member-center-hero{position:relative;overflow:hidden;padding:20px 16px;border:1px solid #d4af37;border-radius:19px;background:radial-gradient(circle at 90% 0%,#70551b88,transparent 42%),linear-gradient(135deg,#28200f,#121218 70%);box-shadow:0 8px 24px #0005;text-align:center}
+.member-center-crown{display:inline-grid;place-items:center;width:42px;height:42px;border:1px solid #d7b94f;border-radius:50%;color:#f5d45d;font-size:25px;box-shadow:0 0 15px #d7ad3544}
+.member-center-hero h3{margin:8px 0 4px;color:#f6d66b;font-size:21px}
+.member-center-hero p{margin:0;color:#e9e1ce;font-size:12px;line-height:1.5}
+.member-center-account{display:flex;flex-direction:column;gap:3px;margin:14px auto 0;padding:9px 12px;max-width:100%;border:1px solid #8b702f;border-radius:12px;background:#08080c88;color:#fff;overflow-wrap:anywhere}
+.member-center-account small{color:#f4d36b}
+.member-center-section-title{padding:0 2px;color:#f3d36b;font-size:15px;font-weight:800}
+.member-center-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.member-center-grid button{display:flex;min-width:0;min-height:104px;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:13px;border:1px solid #8d702f;border-radius:15px;background:linear-gradient(145deg,#29200f,#17171d 75%);color:#fff;text-align:left;box-shadow:0 4px 12px #0004}
+.member-center-grid button:active{transform:scale(.98);background:#3b2d12}
+.member-center-grid button span{font-size:23px}
+.member-center-grid button b{font-size:14px;color:#f5d56b}
+.member-center-grid button small{font-size:11px;color:#d5d1c7}
+.member-center-search{padding:12px;border:1px solid #79602b;border-radius:15px;background:#17171d}
+.member-center-search input{width:100%;min-height:44px;padding:10px 12px;border:1px solid #9b7c36;border-radius:10px;background:#09090d;color:#fff;font:inherit;outline:none}
+.member-center-search input:focus{border-color:#f1cd54;box-shadow:0 0 0 2px #d4af3733}
+.member-center-results{display:grid;gap:7px;padding-top:9px}
+.member-center-results>small{color:#d7d1c3;line-height:1.5}
+.member-center-result{display:flex;align-items:center;gap:9px;min-width:0;padding:8px;border:1px solid #39332a;border-radius:11px;background:#101015}
+.member-center-result img{width:42px;height:42px;flex:0 0 42px;border-radius:50%;object-fit:cover;border:1px solid #d4af37}
+.member-center-result span{display:flex;min-width:0;flex:1;flex-direction:column;gap:3px}
+.member-center-result b{font-size:12px;color:#fff}
+.member-center-result small{font-size:10px;color:#c9c3b7;overflow-wrap:anywhere}
+.member-center-result a{padding:6px 8px;border:1px solid #d4af37;border-radius:9px;color:#f4d36b;text-decoration:none;font-size:11px;font-weight:800}
+.member-center-notice{padding:13px;border:1px solid #b18b36;border-radius:14px;background:linear-gradient(135deg,#241d0e,#15151b)}
+.member-center-notice>b{color:#f4d36b;font-size:14px}
+.member-center-notice p{margin:8px 0 10px;color:#f2eee5;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+.member-center-notice button,.member-center-footer button,.member-center-footer a{display:block;width:100%;padding:11px;border:1px solid #8c702e;border-radius:11px;background:#1b1b22;color:#f5d56b;text-align:center;text-decoration:none;font:inherit;font-size:12px;font-weight:800}
+.member-center-footer{display:grid;gap:8px}
+.member-center-footer a{background:#126d43;border-color:#239d65;color:#fff}
+.member-center-admin{width:100%}
+.member-center-account-detail{padding:15px;border:1px solid #8d702f;border-radius:14px;background:#19191f;overflow-wrap:anywhere}
+.member-center-account-detail>b{color:#f4d36b}
+.member-center-account-detail p{color:#eee;font-size:13px}
+@media(max-width:360px){.member-center-grid{gap:7px}.member-center-grid button{min-height:96px;padding:10px}.member-center-grid button b{font-size:12px}.member-center-result{gap:6px;padding:6px}}
