@@ -445,15 +445,14 @@ function openMore(){
     else if(action==="posts")openPosts();
     else if(action==="gifters")openGifters();
     else if(action==="notice")showPanel("কমিউনিটি নোটিশ",clean($("noticeText")?.textContent||"এখনো কোনো নোটিশ নেই।"));
-    else if(action==="account")showPanel("আমার অ্যাকাউন্ট",'<div class="member-center-account-detail"><b>'+clean(accountLine)+'</b><p>অ্যাকাউন্টের ধরন: '+clean(roleLabel)+'</p><p>লগইন অবস্থা: '+(currentUser?"লগইন করা আছে":"লগইন করা নেই")+'</p>'+(currentUser?'<button id="centerLogout" class="small-btn" type="button">লগআউট</button>':'<button id="centerLogin" class="gold-btn" type="button">Google দিয়ে লগইন</button>')+'</div>');
+    else if(action==="account"){showPanel("আমার অ্যাকাউন্ট",'<div class="member-center-account-detail"><b>'+clean(accountLine)+'</b><p>অ্যাকাউন্টের ধরন: '+clean(roleLabel)+'</p><p>লগইন অবস্থা: '+(currentUser?"লগইন করা আছে":"লগইন করা নেই")+'</p>'+(currentUser?'<button id="centerLogout" class="small-btn" type="button">লগআউট</button>':'<button id="centerLogin" class="gold-btn" type="button">Google দিয়ে লগইন</button>')+'</div>');$("centerLogout")?.addEventListener("click",()=>signOut(auth));$("centerLogin")?.addEventListener("click",()=>$("loginBtn").click());}
     else if(action==="share"){
       const data={title:"Raseljoy BD",text:"Raseljoy BD কমিউনিটি অ্যাপে যুক্ত হোন",url:location.href};
       try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(location.href);alert("অ্যাপের লিংক কপি হয়েছে।");}else prompt("অ্যাপের লিংক কপি করুন:",location.href);}catch(e){if(e.name!=="AbortError")alert("শেয়ার করা যায়নি। লিংকটি কপি করে পাঠান: "+location.href);}
     }else if(action==="install")alert("Chrome-এর ⋮ মেনু খুলুন → Install app অথবা Add to Home screen → Install।");
     else if(action==="audit")renderAuditLog();
   }));
-  $("centerLogout")?.addEventListener("click",()=>signOut(auth));
-  $("centerLogin")?.addEventListener("click",()=>$("loginBtn").click());
+
 }
 
 function adminVisibility(){$("adminPanel").classList.toggle("hidden",!isSuper());if(isSuper()){renderBannerManagement();renderFolderManagement();}if(isSuper()&&!$("auditLogBtn")){$("adminPanel").insertAdjacentHTML("afterbegin",`<button id="auditLogBtn" class="gold-btn">অ্যাডমিন কাজের হিসাব দেখুন</button>`);$("auditLogBtn").onclick=renderAuditLog;}$("authStatus").textContent=currentUser?`আপনি সফলভাবে লগইন করেছেন।`:"সদস্য হিসেবে প্রবেশ করতে Google দিয়ে লগইন করুন।";$("loginBtn").classList.toggle("hidden",!!currentUser);$("logoutBtn").classList.toggle("hidden",!currentUser);}
