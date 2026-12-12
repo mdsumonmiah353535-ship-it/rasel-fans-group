@@ -409,9 +409,51 @@ async function openPosts(){
   await loadMore();
 }
 function openMore(){
-  showPanel("More",`<div class="admin-list"><button id="moreGifters" class="gold-btn">Raseljoy all Gifters</button><button id="moreInstall" class="gold-btn">অ্যাপ ইনস্টল করার নিয়ম</button><p class="hint">অ্যাপ ইনস্টল করতে Chrome-এর মেনু থেকে “Install app” অথবা “Add to Home screen” নির্বাচন করুন।</p>${isSuper()?"<p>Super Admin Control নিচে পাওয়া যাবে।</p>":""}</div>`);
-  $("moreGifters").onclick=openGifters;
-  $("moreInstall").onclick=()=>alert("Chrome খুলুন → ⋮ মেনু → Install app / Add to Home screen → Install।");
+  const roleLabel=isSuper()?"Super Admin":currentRole==="folderAdmin"?"Folder Admin":"সদস্য";
+  const accountLine=currentUser?(currentUser.displayName||currentUser.email||"লগইন করা সদস্য"):"এখনো লগইন করেননি";
+  const notice=$("noticeText")?.textContent||"এখনো কোনো নোটিশ নেই।";
+  showPanel("Raseljoy Member Center",`
+    <section class="member-center">
+      <div class="member-center-hero"><span class="member-center-crown">♛</span><h3>Raseljoy Member Center</h3><p>আপনার কমিউনিটির প্রয়োজনীয় সবকিছু এক জায়গায়</p><div class="member-center-account"><b>${clean(accountLine)}</b><small>${clean(roleLabel)}</small></div></div>
+      <div class="member-center-section-title">দ্রুত প্রবেশ</div>
+      <div class="member-center-grid">
+        <button type="button" data-center="members"><span>👥</span><b>সদস্য তালিকা</b><small>সদস্য দেখুন</small></button>
+        <button type="button" data-center="gallery"><span>🖼️</span><b>ফটো গ্যালারি</b><small>ছবি দেখুন</small></button>
+        <button type="button" data-center="posts"><span>📰</span><b>গ্রুপ পোস্ট</b><small>আপডেট পড়ুন</small></button>
+        <button type="button" data-center="gifters"><span>🎁</span><b>আমাদের গিফটার</b><small>তালিকা দেখুন</small></button>
+        <button type="button" data-center="notice"><span>📢</span><b>সর্বশেষ নোটিশ</b><small>ঘোষণা পড়ুন</small></button>
+        <button type="button" data-center="account"><span>👤</span><b>আমার অ্যাকাউন্ট</b><small>লগইন তথ্য</small></button>
+      </div>
+      <div class="member-center-section-title">সদস্য খুঁজুন</div>
+      <div class="member-center-search"><input id="centerMemberSearch" type="search" placeholder="নাম, পদবি বা এলাকা লিখুন..." autocomplete="off"><div id="centerMemberResults" class="member-center-results"><small>সদস্যের নাম লিখে খুঁজুন।</small></div></div>
+      <div class="member-center-notice"><b>📢 কমিউনিটি নোটিশ</b><p>${clean(notice)}</p><button type="button" data-center="notice">সম্পূর্ণ নোটিশ দেখুন</button></div>
+      <div class="member-center-footer"><button type="button" data-center="share">↗ বন্ধুদের সঙ্গে অ্যাপ শেয়ার করুন</button><a href="https://wa.me/96877042461" target="_blank" rel="noopener noreferrer">সাহায্য ও মতামত জানান</a><button type="button" data-center="install">অ্যাপ ইনস্টল করার নিয়ম</button></div>
+      ${isSuper()?'<button type="button" class="gold-btn member-center-admin" data-center="audit">অ্যাডমিন কাজের হিসাব</button>':""}
+    </section>`);
+  const results=$("centerMemberResults"),search=$("centerMemberSearch");
+  const renderMatches=value=>{
+    const q=value.trim().toLocaleLowerCase();
+    if(!q){results.innerHTML="<small>সদস্যের নাম লিখে খুঁজুন।</small>";return;}
+    const matches=raselFans.filter(m=>[m.name,m.role,m.place].some(v=>String(v||"").toLocaleLowerCase().includes(q))).slice(0,12);
+    results.innerHTML=matches.length?matches.map(m=>'<article class="member-center-result"><img src="'+clean(m.photo)+'" alt="" onerror="this.src=\'icons/app-icon.svg\'"><span><b>'+clean(m.name)+'</b><small>'+clean(m.role)+' • '+clean(m.place)+'</small></span><a href="'+clean(m.tiktok)+'" target="_blank" rel="noopener noreferrer">TikTok</a></article>').join(""):"<small>এই নামে কোনো সদস্য পাওয়া যায়নি।</small>";
+  };
+  search.addEventListener("input",()=>renderMatches(search.value));
+  document.querySelectorAll("[data-center]").forEach(button=>button.addEventListener("click",async()=>{
+    const action=button.dataset.center;
+    if(action==="members")openMembers();
+    else if(action==="gallery")openGallery();
+    else if(action==="posts")openPosts();
+    else if(action==="gifters")openGifters();
+    else if(action==="notice")showPanel("কমিউনিটি নোটিশ",clean($("noticeText")?.textContent||"এখনো কোনো নোটিশ নেই।"));
+    else if(action==="account")showPanel("আমার অ্যাকাউন্ট",'<div class="member-center-account-detail"><b>'+clean(accountLine)+'</b><p>অ্যাকাউন্টের ধরন: '+clean(roleLabel)+'</p><p>লগইন অবস্থা: '+(currentUser?"লগইন করা আছে":"লগইন করা নেই")+'</p>'+(currentUser?'<button id="centerLogout" class="small-btn" type="button">লগআউট</button>':'<button id="centerLogin" class="gold-btn" type="button">Google দিয়ে লগইন</button>')+'</div>');
+    else if(action==="share"){
+      const data={title:"Raseljoy BD",text:"Raseljoy BD কমিউনিটি অ্যাপে যুক্ত হোন",url:location.href};
+      try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(location.href);alert("অ্যাপের লিংক কপি হয়েছে।");}else prompt("অ্যাপের লিংক কপি করুন:",location.href);}catch(e){if(e.name!=="AbortError")alert("শেয়ার করা যায়নি। লিংকটি কপি করে পাঠান: "+location.href);}
+    }else if(action==="install")alert("Chrome-এর ⋮ মেনু খুলুন → Install app অথবা Add to Home screen → Install।");
+    else if(action==="audit")renderAuditLog();
+  }));
+  $("centerLogout")?.addEventListener("click",()=>signOut(auth));
+  $("centerLogin")?.addEventListener("click",()=>$("loginBtn").click());
 }
 
 function adminVisibility(){$("adminPanel").classList.toggle("hidden",!isSuper());if(isSuper()){renderBannerManagement();renderFolderManagement();}if(isSuper()&&!$("auditLogBtn")){$("adminPanel").insertAdjacentHTML("afterbegin",`<button id="auditLogBtn" class="gold-btn">অ্যাডমিন কাজের হিসাব দেখুন</button>`);$("auditLogBtn").onclick=renderAuditLog;}$("authStatus").textContent=currentUser?`আপনি সফলভাবে লগইন করেছেন।`:"সদস্য হিসেবে প্রবেশ করতে Google দিয়ে লগইন করুন।";$("loginBtn").classList.toggle("hidden",!!currentUser);$("logoutBtn").classList.toggle("hidden",!currentUser);}
