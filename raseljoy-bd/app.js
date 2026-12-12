@@ -294,12 +294,65 @@ async function openGallery(){
   let docs=[];
   try{const snap=await getDocs(query(collection(db,"gallery"),orderBy("createdAt","desc")));snap.forEach(d=>docs.push({id:d.id,...d.data()}));}
   catch(e){showPanel("Gallery","গ্যালারি লোড করা যায়নি: "+clean(e.message));return;}
-  const cards=docs.map(g=>`<article class="fan-member"><img class="fan-photo" style="width:100%;height:150px;border-radius:10px" src="${clean(g.imageUrl)}" alt="${clean(g.caption||"Gallery photo")}" loading="lazy"><div class="fan-info"><b>${clean(g.caption||"ছবি")}</b><small>${clean(g.author||"সদস্য")}</small></div><button class="small-btn" data-download-gallery="${clean(g.imageUrl)}" data-download-name="${clean(g.caption||"Raseljoy-BD-photo")}">⬇ ডাউনলোড</button>${(currentUser&&currentUser.uid===g.uid)||isSuper()?`<button class="small-btn" data-del-gallery="${g.id}">মুছুন</button>`:""}</article>`).join("");
-  const form=isSuper()?'<div class="admin-list"><h3>ছবি আপলোড করুন (শুধু Super Admin)</h3><input id="galleryFile" type="file" accept="image/*"><input id="galleryCaption" placeholder="ছবির বর্ণনা"><p class="hint">ছবি ৬৫০ KB-এর মধ্যে ছোট করে সংরক্ষণ হবে।</p><button id="gallerySave" class="gold-btn">গ্যালারিতে আপলোড করুন</button></div>':"<p>গ্যালারির ছবি শুধু Super Admin যোগ করতে পারবেন। সকল সদস্য ছবি দেখতে পারবেন।</p>";
-  showPanel("Gallery",form+`<div class="fan-members-grid">${cards||"<p>এখনো কোনো ছবি যোগ করা হয়নি।</p>"}</div>`);
-  $("gallerySave")?.addEventListener("click",async()=>{if(!isSuper())return alert("শুধু Super Admin ছবি আপলোড করতে পারবেন।");const file=$("galleryFile").files?.[0],caption=$("galleryCaption").value.trim(),btn=$("gallerySave");if(!file)return alert("ফোনের গ্যালারি থেকে ছবি নির্বাচন করুন।");btn.disabled=true;btn.textContent="আপলোড হচ্ছে...";try{const imageUrl=await compressImageForFirestore(file);await addDoc(collection(db,"gallery"),{imageUrl,caption,uid:currentUser.uid,author:currentUser.displayName||"Super Admin",createdAt:Date.now()});await auditAction("গ্যালারিতে ছবি আপলোড",caption);openGallery();}catch(e){alert("ছবি আপলোড হয়নি: "+e.message);btn.disabled=false;btn.textContent="গ্যালারিতে আপলোড করুন";}});
-  document.querySelectorAll("[data-download-gallery]").forEach(b=>b.onclick=async()=>{const url=b.dataset.downloadGallery;const name=(b.dataset.downloadName||"Raseljoy-BD-photo").replace(/[^a-zA-Z0-9-]+/g,"-").slice(0,60)||"Raseljoy-BD-photo";const oldText=b.textContent;b.disabled=true;b.textContent="ডাউনলোড হচ্ছে...";try{const response=await fetch(url);if(!response.ok)throw new Error("ছবিটি পাওয়া যায়নি");const blob=await response.blob();const objectUrl=URL.createObjectURL(blob);const a=document.createElement("a");a.href=objectUrl;a.download=name+(blob.type.includes("png")?".png":blob.type.includes("webp")?".webp":blob.type.includes("gif")?".gif":".jpg");document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);b.textContent="ডাউনলোড হয়েছে ✓";}catch(e){const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";document.body.appendChild(a);a.click();a.remove();alert("এই ছবির সার্ভার সরাসরি ডাউনলোড অনুমতি দেয়নি। ছবিটি নতুন ট্যাবে খুললে Chrome-এর ডাউনলোড অপশন ব্যবহার করুন।");b.textContent=oldText;}finally{b.disabled=false;if(b.textContent==="ডাউনলোড হচ্ছে...")b.textContent=oldText;}});
-  document.querySelectorAll("[data-del-gallery]").forEach(b=>b.onclick=async()=>{try{await deleteDoc(doc(db,"gallery",b.dataset.delGallery));if(isSuper())await auditAction("গ্যালারির ছবি মুছে ফেলা",b.dataset.delGallery);openGallery();}catch(e){alert("ছবি মুছতে পারেননি: "+e.message);}});
+
+  document.getElementById("galleryFullscreen")?.remove();
+  document.body.classList.add("gallery-fullscreen-active");
+  const slides=docs.map((g,i)=>`<section class="gallery-full-slide" data-gallery-index="${i}">
+    <img class="gallery-full-image" src="${clean(g.imageUrl)}" alt="${clean(g.caption||"Gallery photo")}" ${i<2?'loading="eager"':'loading="lazy"'} draggable="false">
+    <div class="gallery-full-shade"></div>
+    <div class="gallery-full-caption"><b>${clean(g.caption||"ছবি")}</b><small>${clean(g.author||"সদস্য")}</small></div>
+    <div class="gallery-full-actions">
+      <button class="gallery-full-download" type="button" data-download-gallery="${clean(g.imageUrl)}" data-download-name="${clean(g.caption||"Raseljoy-BD-photo")}" aria-label="ছবি ডাউনলোড">↓</button>
+      ${(currentUser&&currentUser.uid===g.uid)||isSuper()?'<button class="gallery-full-delete" type="button" data-del-gallery="'+clean(g.id)+'" aria-label="ছবি মুছুন">মুছুন</button>':""}
+    </div>
+    <div class="gallery-full-counter">${i+1} / ${docs.length}</div>
+  </section>`).join("");
+  const upload=isSuper()?'<div class="gallery-full-upload"><input id="galleryFile" type="file" accept="image/*" hidden><input id="galleryCaption" type="text" maxlength="100" placeholder="ছবির বর্ণনা (ঐচ্ছিক)"><button id="gallerySave" type="button">＋ ছবি যোগ</button></div>':"";
+  const overlay=document.createElement("div");
+  overlay.id="galleryFullscreen";
+  overlay.innerHTML=`<button id="galleryFullClose" class="gallery-full-close" type="button" aria-label="গ্যালারি বন্ধ করুন">✕</button>
+    ${upload}
+    <div class="gallery-full-scroll" id="galleryFullScroll">${slides||'<div class="gallery-full-empty">এখনো কোনো ছবি যোগ করা হয়নি।</div>'}</div>
+    <div class="gallery-full-hint">ছবি পাল্টাতে ওপর-নিচে সোয়াইপ করুন</div>`;
+  document.body.appendChild(overlay);
+  $("contentPanel")?.classList.add("hidden");
+  const close=()=>{overlay.remove();document.body.classList.remove("gallery-fullscreen-active");};
+  $("galleryFullClose").onclick=close;
+  const onKey=e=>{if(e.key==="Escape"&&document.getElementById("galleryFullscreen")){close();document.removeEventListener("keydown",onKey);}};
+  document.addEventListener("keydown",onKey);
+
+  $("gallerySave")?.addEventListener("click",async()=>{
+    if(!isSuper())return alert("শুধু Super Admin ছবি আপলোড করতে পারবেন।");
+    const file=$("galleryFile").files?.[0],caption=$("galleryCaption").value.trim(),btn=$("gallerySave");
+    if(!file){$("galleryFile").click();return;}
+    btn.disabled=true;btn.textContent="আপলোড হচ্ছে...";
+    try{
+      const imageUrl=await compressImageForFirestore(file);
+      await addDoc(collection(db,"gallery"),{imageUrl,caption,uid:currentUser.uid,author:currentUser.displayName||"Super Admin",createdAt:Date.now()});
+      await auditAction("গ্যালারিতে ছবি আপলোড",caption);
+      openGallery();
+    }catch(e){alert("ছবি আপলোড হয়নি: "+e.message);btn.disabled=false;btn.textContent="＋ ছবি যোগ";}
+  });
+  $("galleryFile")?.addEventListener("change",()=>{const f=$("galleryFile").files?.[0];if(f){$("gallerySave").textContent="আপলোড করুন: "+f.name.slice(0,18);}});
+  document.querySelectorAll("[data-download-gallery]").forEach(b=>b.onclick=async()=>{
+    const url=b.dataset.downloadGallery;
+    const name=(b.dataset.downloadName||"Raseljoy-BD-photo").replace(/[^a-zA-Z0-9-]+/g,"-").slice(0,60)||"Raseljoy-BD-photo";
+    b.disabled=true;b.textContent="…";
+    try{
+      const response=await fetch(url);if(!response.ok)throw new Error("ছবিটি পাওয়া যায়নি");
+      const blob=await response.blob(),objectUrl=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=objectUrl;a.download=name+(blob.type.includes("png")?".png":blob.type.includes("webp")?".webp":blob.type.includes("gif")?".gif":".jpg");
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);b.textContent="✓";
+    }catch(e){
+      const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";document.body.appendChild(a);a.click();a.remove();
+      alert("ছবিটি নতুন ট্যাবে খুললে Chrome-এর ডাউনলোড অপশন ব্যবহার করুন।");b.textContent="↓";
+    }finally{b.disabled=false;}
+  });
+  document.querySelectorAll("[data-del-gallery]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("এই ছবিটি মুছে ফেলবেন?"))return;
+    try{await deleteDoc(doc(db,"gallery",b.dataset.delGallery));if(isSuper())await auditAction("গ্যালারির ছবি মুছে ফেলা",b.dataset.delGallery);openGallery();}
+    catch(e){alert("ছবি মুছতে পারেননি: "+e.message);}
+  });
 }
 async function openPosts(){
   let docs=[];

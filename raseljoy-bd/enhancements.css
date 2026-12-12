@@ -17,3 +17,24 @@
 .ai-chat-form{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
 .ai-chat-form textarea{width:100%;min-width:0;resize:vertical;padding:11px;border:1px solid #8d702b;border-radius:11px;background:#101014;color:#fff;font:inherit}
 .ai-chat-form button{min-height:44px}
+
+/* Full-screen vertical gallery: isolated to Gallery only. */
+body.gallery-fullscreen-active{overflow:hidden!important}
+body.gallery-fullscreen-active .app{visibility:hidden}
+#galleryFullscreen{position:fixed;inset:0;z-index:99999;background:#050507;color:#fff;overflow:hidden;font-family:inherit}
+.gallery-full-scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+.gallery-full-slide{position:relative;width:100%;height:100vh;height:100dvh;min-height:100svh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:#050507;overflow:hidden}
+.gallery-full-image{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.gallery-full-shade{position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.72));pointer-events:none}
+.gallery-full-caption{position:absolute;left:18px;right:105px;bottom:max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:5px;text-shadow:0 2px 6px #000}
+.gallery-full-caption b{font-size:17px;color:#fff}.gallery-full-caption small{font-size:13px;color:#ddd}
+.gallery-full-actions{position:absolute;right:18px;bottom:max(26px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px}
+.gallery-full-download{width:54px;height:54px;border:0;border-radius:50%;background:#d7ad35;color:#111;font-size:32px;font-weight:800;line-height:1;box-shadow:0 2px 14px #0008}
+.gallery-full-delete{border:1px solid #fff8;border-radius:18px;background:#282830;color:#fff;padding:7px 12px;font-size:12px}
+.gallery-full-close{position:absolute;z-index:5;right:14px;top:max(14px,env(safe-area-inset-top));width:42px;height:42px;border:1px solid #ffffff55;border-radius:50%;background:#17171dcc;color:#fff;font-size:20px}
+.gallery-full-counter{position:absolute;top:max(20px,env(safe-area-inset-top));left:18px;padding:7px 11px;border-radius:18px;background:#111a;color:#fff;font-size:12px}
+.gallery-full-upload{position:absolute;z-index:6;left:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;max-width:calc(100% - 70px)}
+.gallery-full-upload input:not([type="file"]){width:min(42vw,180px);min-width:0;padding:9px;border:1px solid #b88b22;border-radius:9px;background:#17171d;color:#fff}
+.gallery-full-upload button{border:0;border-radius:9px;padding:9px 11px;background:#d7ad35;color:#111;font-weight:700;white-space:nowrap}
+.gallery-full-hint{position:absolute;z-index:4;left:50%;bottom:max(5px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:4px 9px;border-radius:12px;background:#0007;color:#ddd;font-size:10px;white-space:nowrap;pointer-events:none}
+.gallery-full-empty{height:100%;display:grid;place-items:center;color:#ddd;padding:30px;text-align:center}
