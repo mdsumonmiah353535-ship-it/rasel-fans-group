@@ -1,7 +1,7 @@
-const CACHE_NAME = "raseljoy-bd-shell-v44";
+const CACHE_NAME = "raseljoy-bd-shell-v45";
 const APP_SHELL = [
   "./", "./index.html", "./style.css", "./app.js", "./member-data.js", "./firebase-config.js",
-  "./logo.svg", "./banner.jpg", "./group-logo.jpg", "./manifest.webmanifest?v=36", "./icons/app-icon.svg", "./enhancements.css?v=20261212-2", "./enhancements.js"
+  "./logo.svg", "./banner.jpg", "./group-logo.jpg", "./manifest.webmanifest?v=36", "./icons/app-icon.svg", "./enhancements.css?v=20261212-2", "./enhancements.js", "./royal-theme.css?v=1"
 ];
 self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))); self.clients.claim(); });
