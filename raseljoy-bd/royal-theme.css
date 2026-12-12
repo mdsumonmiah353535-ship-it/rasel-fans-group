@@ -1,0 +1,59 @@
+/* Raseljoy BD — Royal Neon premium visual layer.
+   CSS-only presentation update: existing HTML, IDs, JavaScript and Firebase flows stay intact. */
+:root{color-scheme:dark;--rj-bg:#070817;--rj-panel:#11152b;--rj-panel2:#171d39;--rj-gold:#ffd76a;--rj-cyan:#42e8ff;--rj-pink:#ff4ecb;--rj-text:#f7f7ff;--rj-muted:#b9c3df}
+html,body{min-height:100%;background:#070817!important;color:var(--rj-text)}
+body{background:radial-gradient(ellipse at 12% 0%,#27205b 0,transparent 36%),radial-gradient(ellipse at 100% 24%,#142b59 0,transparent 34%),linear-gradient(160deg,#070817,#0c1026 55%,#080a19)!important;font-family:"Noto Sans Bengali",system-ui,sans-serif}
+.app{background:linear-gradient(180deg,rgba(11,14,35,.97),rgba(8,10,25,.98))!important;border-left:1px solid #ffffff12;border-right:1px solid #ffffff12;box-shadow:0 0 55px #1d2c7650;max-width:560px;padding:12px 14px 104px}
+.top{padding:8px 0 16px}.brand{gap:11px;padding:8px 10px;border:1px solid #8e7bff55;border-radius:22px;background:linear-gradient(115deg,#151b3bdf,#101329e8);box-shadow:0 8px 28px #0007,inset 0 1px #ffffff16}
+.brand img{width:54px;height:54px;border:2px solid var(--rj-gold);box-shadow:0 0 17px #ffd76a77}
+.brand-title{font-family:Georgia,serif;font-size:clamp(22px,6vw,31px);letter-spacing:.2px;background:linear-gradient(90deg,#fff2b8,#ffd45c 48%,#a8f4ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.install-btn{margin-left:auto;background:linear-gradient(120deg,#ffe89b,#eab83d 55%,#b77a19);border:1px solid #fff0b4;color:#191326;box-shadow:0 4px 16px #e8b73c40}
+.icon-btn{color:#8defff;text-shadow:0 0 12px #42e8ff88}
+.tiktok-profile-panel,.role-strip,.notice,.banner-slide,.section-head,.group-card,.gifters-button,.community,.feedback-card,.video-channel-card,.content-panel,.auth-panel,.admin-panel{border-radius:20px!important}
+.tiktok-profile-panel{padding:13px;margin:0 0 13px;background:linear-gradient(120deg,#141c3b,#211644 60%,#102c43)!important;border:1px solid #9b8bff88!important;box-shadow:0 8px 25px #0006,inset 0 1px #ffffff20}
+.tiktok-profile-hint{color:#e7eaff!important;font-weight:700}
+.tiktok-profile-button{background:linear-gradient(110deg,#25234d,#102e43)!important;border:1px solid #4deaff!important;color:#fff!important;border-radius:13px!important;box-shadow:0 0 15px #27cde733}
+.role-strip{background:#111a34!important;border:1px solid #4deaff55!important;color:#bdf8ff!important;padding:10px 13px;margin-bottom:12px}
+.notice{background:linear-gradient(100deg,#271a4b,#131a38 65%,#102e3d)!important;border:1px solid #ffcf68!important;box-shadow:0 0 20px #8d63ff32!important}
+.ticker span{color:#fff3c5}.live{background:linear-gradient(120deg,#16b98b,#087c73)!important;color:#fff}
+.banner-slide{height:178px!important;border:1px solid #f6d16c!important;box-shadow:0 0 24px #8a68ff55!important;background:radial-gradient(circle at 12% 50%,#493078,#171633 46%,#07101f 88%)!important}
+.banner-slide h1{background:linear-gradient(90deg,#fff0ae,#ffce52,#8eeeff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.banner-mark{border-color:#75edff!important;color:#ffe08a!important;box-shadow:0 0 18px #41dfff55}
+.banner-dots i{background:#565b82}.banner-dots i.on{background:#ffe080;box-shadow:0 0 10px #ffe080}
+.section-head{background:linear-gradient(110deg,#191e43,#25204b 58%,#102b3d)!important;border:1px solid #8f8aff!important;box-shadow:0 7px 22px #0005}
+.section-head strong{color:#fff0b5}.section-head small{color:#c9d7f4!important}
+.groups-grid{gap:10px}
+.group-card{background:linear-gradient(145deg,#1d2549,#11152d 70%,#182e42)!important;border:1px solid #6e8bff!important;color:#ffe18a!important;box-shadow:0 7px 18px #0006,inset 0 1px #ffffff18!important;transition:transform .18s ease,box-shadow .18s ease}
+.group-card:active{transform:scale(.97)}
+.group-card small{color:#f5f5ff!important;font-weight:700}
+.group-card.featured-group{background:linear-gradient(145deg,#47351b,#1b1c3b 68%,#102d40)!important;border:1px solid #ffdb75!important;box-shadow:0 0 17px #f0bd4b38!important}
+.group-card .group-logo{border-color:#ffe08a!important;box-shadow:0 0 16px #ffd45c88!important}
+.gifters-button{background:linear-gradient(105deg,#ffe18a,#e7ad39 48%,#a77aff)!important;border:1px solid #fff0bd!important;color:#17142c!important;box-shadow:0 8px 22px #0006}
+.gifters-button small{color:#33264a!important}
+.community{background:linear-gradient(110deg,#171d3c,#172a43)!important;border:1px solid #57dff2!important;color:#ffe08a!important}
+.community span{color:#e6edff!important}
+.feedback-card,.video-channel-card{background:linear-gradient(145deg,#171d3b,#11152c 68%,#172a40)!important;border:1px solid #827cff!important;box-shadow:0 8px 22px #0006}
+.feedback-card h3,.video-channel-card h2{color:#ffe18a!important}
+.feedback-card p,.video-channel-card p{color:#d8e1fa!important}
+.feedback-whatsapp,.feedback-tiktok,.video-channel-button{border-radius:13px!important;box-shadow:0 4px 14px #0005}
+.quick-tools{gap:9px}
+.gold-btn{background:linear-gradient(115deg,#ffe99c,#e9b943 55%,#b77a20)!important;color:#17142a!important;border:1px solid #fff0bb!important;box-shadow:0 5px 15px #dcae3c30;font-weight:800}
+.small-btn{background:linear-gradient(120deg,#30385d,#1b2440)!important;border:1px solid #6e8fff!important;color:#fff!important}
+.content-panel,.auth-panel,.admin-panel{background:linear-gradient(145deg,#171d3b,#10152b)!important;border:1px solid #7e83ed!important;box-shadow:0 8px 25px #0007!important}
+.panel-head h2,.admin-panel h2,.admin-panel h3{color:#ffe18a!important}
+.member-card{border-bottom:1px solid #58618a66!important}
+.member-card a{color:#8eeeff!important}
+.admin-panel input,.admin-panel select,.admin-panel textarea{background:#0a1024!important;color:#fff!important;border:1px solid #6878b5!important;border-radius:11px!important}
+.bottom-nav{width:min(560px,100%)!important;height:78px!important;background:linear-gradient(100deg,#090d20f7,#171535f7,#0b1d31f7)!important;border-top:1px solid #8e86ff!important;box-shadow:0 -8px 28px #0008;backdrop-filter:blur(18px)}
+.bottom-nav button{color:#a9b9e8!important;font-size:24px}
+.bottom-nav .active{color:#ffe18a!important;text-shadow:0 0 14px #ffd45caa!important}
+.bottom-nav button:active{transform:translateY(-2px)}
+.fan-group-head,.fan-member{background:linear-gradient(145deg,#1d2549,#11152d)!important;border-color:#7f86e8!important;box-shadow:0 6px 18px #0005}
+.fan-group-head h3,.fan-info b{color:#ffe18a!important}
+.fan-photo,.fan-group-head img{border-color:#ffe08a!important;box-shadow:0 0 14px #ffd45c55}
+.tiktok-btn{border:1px solid #7eeeff!important}
+button,a,input,select,textarea{accent-color:#8b7cff}
+button{transition:filter .18s ease,transform .18s ease}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #75edff!important;outline-offset:3px}
+@media(max-width:380px){.app{padding-left:10px;padding-right:10px}.brand{gap:8px}.brand img{width:48px;height:48px}.install-btn{padding:7px 8px;font-size:11px}.banner-slide{height:160px!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
