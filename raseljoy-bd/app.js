@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, collection, addDoc, deleteDoc, onSnapshot, query, orderBy, getDocs, where, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, collection, addDoc, deleteDoc, onSnapshot, query, orderBy, getDocs, where, updateDoc, deleteField, limit, startAfter, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { raselFans } from "./member-data.js";
 
@@ -148,7 +148,7 @@ async function openGroup(id){
   const folder=folderSnap.exists()?folderSnap.data():{};
   if(folder.hidden&&!isSuper()){alert("এই ফোল্ডারটি বর্তমানে শুধু Super Admin দেখতে পারবেন।");return;}
   const folderName=folder.name||(String(id)==="1"?"Rasel Fan's Group":"গ্রুপ ফোল্ডার "+id);
-  const allMembers=await getDocs(collection(db,"members"));
+  const allMembers=await getDocs(query(collection(db,"members"),where("folderId","==",String(id))));
   const rows=[];allMembers.forEach(d=>{const x=d.data();if(String(x.folderId)===String(id))rows.push({id:d.id,...x});});
   const linkFor=value=>/^https:\/\/(www\.)?tiktok\.com\//i.test(String(value||""))?String(value):"";
   const memberCard=m=>{
@@ -291,52 +291,52 @@ async function compressImageForFirestore(file,maxBytes=650000){
 }
 
 async function openGallery(){
-  let docs=[];
-  try{const snap=await getDocs(query(collection(db,"gallery"),orderBy("createdAt","desc")));snap.forEach(d=>docs.push({id:d.id,...d.data()}));}
-  catch(e){showPanel("Gallery","গ্যালারি লোড করা যায়নি: "+clean(e.message));return;}
-
   document.getElementById("galleryFullscreen")?.remove();
+  let lastDoc=null, loading=false, hasMore=true, shown=0;
   document.body.classList.add("gallery-fullscreen-active");
-  const slides=docs.map((g,i)=>`<section class="gallery-full-slide" data-gallery-index="${i}">
-    <img class="gallery-full-image" src="${clean(g.imageUrl)}" alt="${clean(g.caption||"Gallery photo")}" ${i<2?'loading="eager"':'loading="lazy"'} draggable="false">
-    <div class="gallery-full-shade"></div>
-    <div class="gallery-full-caption"><b>${clean(g.caption||"ছবি")}</b><small>${clean(g.author||"সদস্য")}</small></div>
-    <div class="gallery-full-actions">
-      <button class="gallery-full-download" type="button" data-download-gallery="${clean(g.imageUrl)}" data-download-name="${clean(g.caption||"Raseljoy-BD-photo")}" aria-label="ছবি ডাউনলোড">↓</button>
-      ${(currentUser&&currentUser.uid===g.uid)||isSuper()?'<button class="gallery-full-delete" type="button" data-del-gallery="'+clean(g.id)+'" aria-label="ছবি মুছুন">মুছুন</button>':""}
-    </div>
-    <div class="gallery-full-counter">${i+1} / ${docs.length}</div>
-  </section>`).join("");
-  const upload=isSuper()?'<div class="gallery-full-upload"><input id="galleryFile" type="file" accept="image/*" hidden><input id="galleryCaption" type="text" maxlength="100" placeholder="ছবির বর্ণনা (ঐচ্ছিক)"><button id="gallerySave" type="button">＋ ছবি যোগ</button></div>':"";
   const overlay=document.createElement("div");
   overlay.id="galleryFullscreen";
-  overlay.innerHTML=`<button id="galleryFullClose" class="gallery-full-close" type="button" aria-label="গ্যালারি বন্ধ করুন">✕</button>
-    ${upload}
-    <div class="gallery-full-scroll" id="galleryFullScroll">${slides||'<div class="gallery-full-empty">এখনো কোনো ছবি যোগ করা হয়নি।</div>'}</div>
-    <div class="gallery-full-hint">ছবি পাল্টাতে ওপর-নিচে সোয়াইপ করুন</div>`;
+  const upload=isSuper()?'<div class="gallery-full-upload"><input id="galleryFile" type="file" accept="image/*" hidden><input id="galleryCaption" type="text" maxlength="100" placeholder="ছবির বর্ণনা (ঐচ্ছিক)"><button id="gallerySave" type="button">＋ ছবি যোগ</button></div>':"";
+  overlay.innerHTML='<button id="galleryFullClose" class="gallery-full-close" type="button" aria-label="গ্যালারি বন্ধ করুন">✕</button>'+upload+'<div class="gallery-full-scroll" id="galleryFullScroll"></div><button id="galleryLoadMore" class="gallery-full-load-more" type="button">আরও ছবি দেখুন</button><div class="gallery-full-hint">ছবি পাল্টাতে ওপর-নিচে সোয়াইপ করুন</div>';
   document.body.appendChild(overlay);
   $("contentPanel")?.classList.add("hidden");
+  const scroll=$("galleryFullScroll"), more=$("galleryLoadMore");
   const close=()=>{overlay.remove();document.body.classList.remove("gallery-fullscreen-active");};
   $("galleryFullClose").onclick=close;
   const onKey=e=>{if(e.key==="Escape"&&document.getElementById("galleryFullscreen")){close();document.removeEventListener("keydown",onKey);}};
   document.addEventListener("keydown",onKey);
-
-  $("gallerySave")?.addEventListener("click",async()=>{
-    if(!isSuper())return alert("শুধু Super Admin ছবি আপলোড করতে পারবেন।");
-    const file=$("galleryFile").files?.[0],caption=$("galleryCaption").value.trim(),btn=$("gallerySave");
-    if(!file){$("galleryFile").click();return;}
-    btn.disabled=true;btn.textContent="আপলোড হচ্ছে...";
+  async function loadMore(){
+    if(loading||!hasMore)return;
+    loading=true;more.disabled=true;more.textContent="ছবি লোড হচ্ছে...";
     try{
-      const imageUrl=await compressImageForFirestore(file);
-      await addDoc(collection(db,"gallery"),{imageUrl,caption,uid:currentUser.uid,author:currentUser.displayName||"Super Admin",createdAt:Date.now()});
-      await auditAction("গ্যালারিতে ছবি আপলোড",caption);
-      openGallery();
-    }catch(e){alert("ছবি আপলোড হয়নি: "+e.message);btn.disabled=false;btn.textContent="＋ ছবি যোগ";}
-  });
-  $("galleryFile")?.addEventListener("change",()=>{const f=$("galleryFile").files?.[0];if(f){$("gallerySave").textContent="আপলোড করুন: "+f.name.slice(0,18);}});
-  document.querySelectorAll("[data-download-gallery]").forEach(b=>b.onclick=async()=>{
-    const url=b.dataset.downloadGallery;
-    const name=(b.dataset.downloadName||"Raseljoy-BD-photo").replace(/[^a-zA-Z0-9-]+/g,"-").slice(0,60)||"Raseljoy-BD-photo";
+      const constraints=[orderBy("createdAt","desc"),limit(20)];
+      if(lastDoc)constraints.push(startAfter(lastDoc));
+      const snap=await getDocs(query(collection(db,"gallery"),...constraints));
+      if(!snap.empty)lastDoc=snap.docs[snap.docs.length-1];
+      const docs=snap.docs;
+      docs.forEach(d=>{
+        const g={id:d.id,...d.data()},idx=shown++;
+        const slide=document.createElement("section");
+        slide.className="gallery-full-slide";slide.dataset.galleryIndex=String(idx);
+        slide.innerHTML='<img class="gallery-full-image" src="'+clean(g.imageUrl)+'" alt="'+clean(g.caption||"Gallery photo")+'" loading="'+(idx<2?"eager":"lazy")+'" draggable="false"><div class="gallery-full-shade"></div><div class="gallery-full-caption"><b>'+clean(g.caption||"ছবি")+'</b><small>'+clean(g.author||"সদস্য")+'</small></div><div class="gallery-full-actions"><button class="gallery-full-download" type="button" data-download-gallery="'+clean(g.imageUrl)+'" data-download-name="'+clean(g.caption||"Raseljoy-BD-photo")+'" aria-label="ছবি ডাউনলোড">↓</button>'+(((currentUser&&currentUser.uid===g.uid)||isSuper())?'<button class="gallery-full-delete" type="button" data-del-gallery="'+clean(g.id)+'" aria-label="ছবি মুছুন">মুছুন</button>':"")+'</div><div class="gallery-full-counter">'+(idx+1)+'</div>';
+        scroll.appendChild(slide);
+      });
+      hasMore=docs.length===20;more.hidden=!hasMore;
+      if(!shown)scroll.innerHTML='<div class="gallery-full-empty">এখনো কোনো ছবি যোগ করা হয়নি।</div>';
+    }catch(e){alert("গ্যালারি লোড করা যায়নি: "+e.message);more.textContent="আবার চেষ্টা করুন";}
+    finally{loading=false;more.disabled=false;if(hasMore)more.textContent="আরও ছবি দেখুন";}
+  }
+  more.onclick=loadMore;
+  overlay.addEventListener("click",async event=>{
+    const b=event.target.closest("[data-download-gallery],[data-del-gallery]");
+    if(!b)return;
+    if(b.hasAttribute("data-del-gallery")){
+      if(!confirm("এই ছবিটি মুছে ফেলবেন?"))return;
+      try{await deleteDoc(doc(db,"gallery",b.dataset.delGallery));if(isSuper())await auditAction("গ্যালারির ছবি মুছে ফেলা",b.dataset.delGallery);openGallery();}
+      catch(e){alert("ছবি মুছতে পারেননি: "+e.message);}
+      return;
+    }
+    const url=b.dataset.downloadGallery,name=(b.dataset.downloadName||"Raseljoy-BD-photo").replace(/[^a-zA-Z0-9-]+/g,"-").slice(0,60)||"Raseljoy-BD-photo";
     b.disabled=true;b.textContent="…";
     try{
       const response=await fetch(url);if(!response.ok)throw new Error("ছবিটি পাওয়া যায়নি");
@@ -348,22 +348,65 @@ async function openGallery(){
       alert("ছবিটি নতুন ট্যাবে খুললে Chrome-এর ডাউনলোড অপশন ব্যবহার করুন।");b.textContent="↓";
     }finally{b.disabled=false;}
   });
-  document.querySelectorAll("[data-del-gallery]").forEach(b=>b.onclick=async()=>{
-    if(!confirm("এই ছবিটি মুছে ফেলবেন?"))return;
-    try{await deleteDoc(doc(db,"gallery",b.dataset.delGallery));if(isSuper())await auditAction("গ্যালারির ছবি মুছে ফেলা",b.dataset.delGallery);openGallery();}
-    catch(e){alert("ছবি মুছতে পারেননি: "+e.message);}
+  $("gallerySave")?.addEventListener("click",async()=>{
+    if(!isSuper())return alert("শুধু Super Admin ছবি আপলোড করতে পারবেন।");
+    const file=$("galleryFile").files?.[0],caption=$("galleryCaption").value.trim(),btn=$("gallerySave");
+    if(!file){$("galleryFile").click();return;}
+    btn.disabled=true;btn.textContent="আপলোড হচ্ছে...";
+    try{
+      const imageUrl=await compressImageForFirestore(file);
+      await addDoc(collection(db,"gallery"),{imageUrl,caption,uid:currentUser.uid,author:currentUser.displayName||"Super Admin",createdAt:Date.now()});
+      await auditAction("গ্যালারিতে ছবি আপলোড",caption);openGallery();
+    }catch(e){alert("ছবি আপলোড হয়নি: "+e.message);btn.disabled=false;btn.textContent="＋ ছবি যোগ";}
   });
+  $("galleryFile")?.addEventListener("change",()=>{const f=$("galleryFile").files?.[0];if(f)$("gallerySave").textContent="আপলোড করুন: "+f.name.slice(0,18);});
+  await loadMore();
 }
 async function openPosts(){
-  let docs=[];
-  try{const snap=await getDocs(query(collection(db,"posts"),orderBy("createdAt","desc")));snap.forEach(d=>docs.push({id:d.id,...d.data()}));}
-  catch(e){showPanel("Posts","পোস্ট লোড করা যায়নি: "+clean(e.message));return;}
-  const cards=docs.map(p=>`<article class="member-card" style="display:block;padding:14px"><b>${clean(p.author||"সদস্য")}</b><p style="white-space:pre-wrap">${clean(p.text||"")}</p><small>${new Date(p.createdAt||Date.now()).toLocaleString("bn-BD")}</small><div style="display:flex;gap:8px;margin-top:10px"><button class="small-btn" data-like-post="${p.id}">❤️ ${Number(p.likes||0)}</button>${(currentUser&&currentUser.uid===p.uid)||isSuper()?`<button class="small-btn" data-del-post="${p.id}">মুছুন</button>`:""}</div></article>`).join("");
-  const form=isSuper()?`<div class="admin-list"><h3>নতুন পোস্ট (শুধু Super Admin)</h3><textarea id="postText" rows="3" placeholder="পোস্টের লেখা লিখুন..." style="width:100%;padding:10px;border-radius:10px"></textarea><button id="postSave" class="gold-btn">পোস্ট প্রকাশ করুন</button></div>`:"<p>পোস্ট প্রকাশ শুধু Super Admin করতে পারবেন। সকল সদস্য পোস্ট দেখতে পারবেন।</p>";
-  showPanel("Posts",form+(cards||"<p>এখনো কোনো পোস্ট নেই।</p>"));
-  $("postSave")?.addEventListener("click",async()=>{if(!isSuper())return alert("শুধু Super Admin পোস্ট প্রকাশ করতে পারবেন।");const text=$("postText").value.trim();if(!text)return alert("পোস্টের লেখা লিখুন।");try{await addDoc(collection(db,"posts"),{text,uid:currentUser.uid,author:currentUser.displayName||"Super Admin",likes:0,createdAt:Date.now()});openPosts();}catch(e){alert("পোস্ট করা যায়নি: "+e.message);}});
-  document.querySelectorAll("[data-like-post]").forEach(b=>b.onclick=async()=>{try{const snap=await getDoc(doc(db,"posts",b.dataset.likePost));if(snap.exists())await updateDoc(snap.ref,{likes:Number(snap.data().likes||0)+1});openPosts();}catch(e){alert("লাইক দেওয়া যায়নি: "+e.message);}});
-  document.querySelectorAll("[data-del-post]").forEach(b=>b.onclick=async()=>{try{await deleteDoc(doc(db,"posts",b.dataset.delPost));if(isSuper())await auditAction("পোস্ট মুছে ফেলা",b.dataset.delPost);openPosts();}catch(e){alert("পোস্ট মুছতে পারেননি: "+e.message);}});
+  let lastDoc=null,loading=false,hasMore=true,rendered=0;
+  const form=isSuper()?'<div class="admin-list"><h3>নতুন পোস্ট (শুধু Super Admin)</h3><textarea id="postText" rows="3" placeholder="পোস্টের লেখা লিখুন..." style="width:100%;padding:10px;border-radius:10px"></textarea><button id="postSave" class="gold-btn">পোস্ট প্রকাশ করুন</button></div>':"<p>পোস্ট প্রকাশ শুধু Super Admin করতে পারবেন। সকল সদস্য পোস্ট দেখতে পারবেন।</p>";
+  showPanel("Posts",form+'<div id="postsList"></div><button id="postsLoadMore" class="gold-btn" type="button">আরও পোস্ট দেখুন</button>');
+  const host=$("postsList"),more=$("postsLoadMore");
+  $("postSave")?.addEventListener("click",async()=>{
+    if(!isSuper())return alert("শুধু Super Admin পোস্ট প্রকাশ করতে পারবেন।");
+    const text=$("postText").value.trim();if(!text)return alert("পোস্টের লেখা লিখুন।");
+    const btn=$("postSave");btn.disabled=true;
+    try{await addDoc(collection(db,"posts"),{text,uid:currentUser.uid,author:currentUser.displayName||"Super Admin",likes:0,createdAt:Date.now()});openPosts();}
+    catch(e){alert("পোস্ট করা যায়নি: "+e.message);btn.disabled=false;}
+  });
+  async function loadMore(){
+    if(loading||!hasMore)return;
+    loading=true;more.disabled=true;more.textContent="পোস্ট লোড হচ্ছে...";
+    try{
+      const constraints=[orderBy("createdAt","desc"),limit(10)];
+      if(lastDoc)constraints.push(startAfter(lastDoc));
+      const snap=await getDocs(query(collection(db,"posts"),...constraints));
+      if(!snap.empty)lastDoc=snap.docs[snap.docs.length-1];
+      snap.forEach(d=>{
+        const p={id:d.id,...d.data()},card=document.createElement("article");
+        card.className="member-card";card.style.cssText="display:block;padding:14px";
+        card.innerHTML='<b>'+clean(p.author||"সদস্য")+'</b><p style="white-space:pre-wrap">'+clean(p.text||"")+'</p><small>'+new Date(p.createdAt||Date.now()).toLocaleString("bn-BD")+'</small><div style="display:flex;gap:8px;margin-top:10px"><button class="small-btn" data-like-post="'+clean(p.id)+'">❤️ '+Number(p.likes||0)+'</button>'+(((currentUser&&currentUser.uid===p.uid)||isSuper())?'<button class="small-btn" data-del-post="'+clean(p.id)+'">মুছুন</button>':"")+'</div>';
+        host.appendChild(card);rendered++;
+      });
+      hasMore=snap.docs.length===10;more.hidden=!hasMore;
+      if(!rendered)host.innerHTML="<p>এখনো কোনো পোস্ট নেই।</p>";
+    }catch(e){alert("পোস্ট লোড করা যায়নি: "+e.message);more.textContent="আবার চেষ্টা করুন";}
+    finally{loading=false;more.disabled=false;if(hasMore)more.textContent="আরও পোস্ট দেখুন";}
+  }
+  more.onclick=loadMore;
+  host.addEventListener("click",async event=>{
+    const like=event.target.closest("[data-like-post]"),del=event.target.closest("[data-del-post]");
+    if(like){
+      like.disabled=true;
+      try{await updateDoc(doc(db,"posts",like.dataset.likePost),{likes:increment(1)});const n=Number((like.textContent.match(/\d+/)||["0"])[0])+1;like.textContent="❤️ "+n;}
+      catch(e){alert("লাইক দেওয়া যায়নি: "+e.message);like.disabled=false;}
+    }else if(del){
+      if(!confirm("এই পোস্টটি মুছে ফেলবেন?"))return;
+      try{await deleteDoc(doc(db,"posts",del.dataset.delPost));if(isSuper())await auditAction("পোস্ট মুছে ফেলা",del.dataset.delPost);del.closest("article")?.remove();}
+      catch(e){alert("পোস্ট মুছতে পারেননি: "+e.message);}
+    }
+  });
+  await loadMore();
 }
 function openMore(){
   showPanel("More",`<div class="admin-list"><button id="moreGifters" class="gold-btn">Raseljoy all Gifters</button><button id="moreInstall" class="gold-btn">অ্যাপ ইনস্টল করার নিয়ম</button><p class="hint">অ্যাপ ইনস্টল করতে Chrome-এর মেনু থেকে “Install app” অথবা “Add to Home screen” নির্বাচন করুন।</p>${isSuper()?"<p>Super Admin Control নিচে পাওয়া যাবে।</p>":""}</div>`);
