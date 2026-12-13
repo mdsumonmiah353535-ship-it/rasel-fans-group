@@ -69,28 +69,33 @@ export function openCommunityHub(showPanel, user, db) {
  async function awardOnline(eventId){
   if(!user?.uid||!db)return "অনলাইন পয়েন্টের জন্য Google লগইন করুন।";
   const uid=user.uid, scopedEventId=eventId+"-"+weekKey, eventRef=doc(db,"communityEvents",uid+"_"+scopedEventId);
-  const totalRef=doc(db,"communityScores",uid), weekRef=doc(db,"weeklyScores",weekKey+"_"+uid);
   try{
    const awarded=await runTransaction(db,async tx=>{
-    const [ev,total,week]=await Promise.all([tx.get(eventRef),tx.get(totalRef),tx.get(weekRef)]);
+    const ev=await tx.get(eventRef);
     if(ev.exists())return false;
     const displayName=String(user.displayName||user.email||"সদস্য").slice(0,80);
-    tx.set(eventRef,{uid,eventId:scopedEventId,points:5,weekKey,createdAt:serverTimestamp()});
-    tx.set(totalRef,{uid,displayName,totalPoints:Number(total.data()?.totalPoints||0)+5,lastEventId:scopedEventId,updatedAt:serverTimestamp()});
-    tx.set(weekRef,{uid,displayName,weekKey,points:Number(week.data()?.points||0)+5,lastEventId:eventId,updatedAt:serverTimestamp()});
+    tx.set(eventRef,{uid,eventId:scopedEventId,displayName,points:5,weekKey,createdAt:serverTimestamp()});
     return true;
    });
-   return awarded?"+৫ অনলাইন পয়েন্ট যোগ হয়েছে।":"এই কাজের অনলাইন পয়েন্ট আগেই নেওয়া হয়েছে।";
+   return awarded?"+৫ অনলাইন পয়েন্ট যোগ হয়েছে।":"এই সপ্তাহে এই প্রশ্নের পয়েন্ট আগেই নেওয়া হয়েছে।";
   }catch(e){console.error(e);return "অনলাইন পয়েন্ট সংরক্ষণ হয়নি: "+(e.code||e.message);}
  }
  async function refreshBoard(){
   try{
-   const [weeklySnap,totalSnap]=await Promise.all([
-    getDocs(query(collection(db,"weeklyScores"),where("weekKey","==",weekKey))),
-    getDocs(collection(db,"communityScores"))
-   ]);
-   leaderboard=weeklySnap.docs.map(d=>d.data()).sort((x,y)=>(Number(y.points)||0)-(Number(x.points)||0));
-   totalLeaderboard=totalSnap.docs.map(d=>d.data()).sort((x,y)=>(Number(y.totalPoints)||0)-(Number(x.totalPoints)||0));
+   const snap=await getDocs(collection(db,"communityEvents"));
+   const totals=new Map(), weekly=new Map();
+   snap.docs.forEach(d=>{
+    const item=d.data(), uid=item.uid, points=Number(item.points)||0;
+    if(!uid)return;
+    const total=totals.get(uid)||{uid,displayName:item.displayName||"সদস্য",totalPoints:0};
+    total.totalPoints+=points; totals.set(uid,total);
+    if(item.weekKey===weekKey){
+     const current=weekly.get(uid)||{uid,displayName:item.displayName||"সদস্য",points:0};
+     current.points+=points; weekly.set(uid,current);
+    }
+   });
+   leaderboard=Array.from(weekly.values()).sort((x,y)=>y.points-x.points);
+   totalLeaderboard=Array.from(totals.values()).sort((x,y)=>y.totalPoints-x.totalPoints);
    boardStatus=leaderboard.length?"এই সপ্তাহের সদস্যদের পয়েন্ট":"এই সপ্তাহে এখনো পয়েন্ট জমা হয়নি।";
   }catch(e){boardStatus="তালিকা লোড হয়নি: "+(e.code||e.message);}
  }
