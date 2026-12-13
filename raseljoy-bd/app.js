@@ -3,6 +3,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRe
 import { getFirestore, doc, getDoc, setDoc, collection, addDoc, deleteDoc, onSnapshot, query, orderBy, getDocs, where, updateDoc, deleteField, limit, startAfter, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { raselFans } from "./member-data.js";
+import { openCommunityHub } from "./community-hub.js";
 
 const $ = id => document.getElementById(id);
 let deferredInstallPrompt = null;
@@ -415,7 +416,9 @@ function openMore(){
       <a class="rasel-group-action rasel-group-apply" href="https://wa.me/96551633302" target="_blank" rel="noopener noreferrer"><span>📝</span><span><b>নতুন সদস্য এড হওয়ার আবেদন</b><small>WhatsApp-এ আবেদন পাঠান</small></span><i>›</i></a>
       <a class="rasel-group-action rasel-group-complaint" href="https://wa.me/966509848785" target="_blank" rel="noopener noreferrer"><span>📩</span><span><b>অভিযোগ বক্স</b><small>সমস্যা বা অভিযোগ জানান</small></span><i>›</i></a>
       <button class="rasel-group-action rasel-group-rules" id="openRaselGroupRules" type="button"><span>📜</span><span><b>গ্রুপে এড হওয়ার শর্তাবলী</b><small>গ্রুপের নিয়ম-কানুন পড়ুন</small></span><i>›</i></button>
+      <button class="rasel-group-action rasel-group-rules" id="openCommunityHub" type="button"><span>🎮</span><span><b>বন্ধুদের আড্ডা ও পয়েন্ট গেম</b><small>কুইজ, ধাঁধা, ব্যাজ, লেভেল ও সাপ্তাহিক চ্যালেঞ্জ</small></span><i>›</i></button>
     </section>`);
+  $("openCommunityHub").onclick=()=>openCommunityHub(showPanel,currentUser);
   $("openRaselGroupRules").onclick=()=>showPanel("গ্রুপে এড হওয়ার শর্তাবলী",`
     <section class="rasel-group-rules-page">
       <p class="rasel-rules-intro">RASEL FAN'S GROUP একটি সামাজিক ও বন্ধুত্বপূর্ণ কমিউনিটি। গ্রুপে যুক্ত হওয়ার আগে নিচের নিয়মগুলো মনোযোগ দিয়ে পড়ুন এবং মেনে চলতে সম্মত হোন।</p>
