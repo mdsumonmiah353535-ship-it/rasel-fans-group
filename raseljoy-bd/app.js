@@ -418,7 +418,7 @@ function openMore(){
       <button class="rasel-group-action rasel-group-rules" id="openRaselGroupRules" type="button"><span>📜</span><span><b>গ্রুপে এড হওয়ার শর্তাবলী</b><small>গ্রুপের নিয়ম-কানুন পড়ুন</small></span><i>›</i></button>
       <button class="rasel-group-action rasel-group-rules" id="openCommunityHub" type="button"><span>🎮</span><span><b>বন্ধুদের আড্ডা ও পয়েন্ট গেম</b><small>কুইজ, ধাঁধা, ব্যাজ, লেভেল ও সাপ্তাহিক চ্যালেঞ্জ</small></span><i>›</i></button>
     </section>`);
-  $("openCommunityHub").onclick=()=>openCommunityHub(showPanel,currentUser);
+  $("openCommunityHub").onclick=()=>openCommunityHub(showPanel,currentUser,db);
   $("openRaselGroupRules").onclick=()=>showPanel("গ্রুপে এড হওয়ার শর্তাবলী",`
     <section class="rasel-group-rules-page">
       <p class="rasel-rules-intro">RASEL FAN'S GROUP একটি সামাজিক ও বন্ধুত্বপূর্ণ কমিউনিটি। গ্রুপে যুক্ত হওয়ার আগে নিচের নিয়মগুলো মনোযোগ দিয়ে পড়ুন এবং মেনে চলতে সম্মত হোন।</p>
