@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "raseljoy-bd/firestore.rules"
+      - "raseljoy-bd/community-points.rules"
       - ".github/workflows/deploy-firebase-rules.yml"
   workflow_dispatch:
     inputs:
