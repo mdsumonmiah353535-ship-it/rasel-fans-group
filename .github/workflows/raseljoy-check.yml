@@ -24,6 +24,7 @@ jobs:
           node --input-type=module --check < raseljoy-bd/app.js
           node --input-type=module --check < raseljoy-bd/enhancements.js
           node --input-type=module --check < raseljoy-bd/member-data.js
+          node --input-type=module --check < raseljoy-bd/community-hub.js
           node --check raseljoy-bd/sw.js
       - name: Validate configuration and app assets
         run: |
