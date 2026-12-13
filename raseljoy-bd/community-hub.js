@@ -59,24 +59,24 @@ export function openCommunityHub(showPanel, user, db) {
  const storageKey = "raseljoy-community-progress-v1:" + (user?.uid || "guest");
  let data; try { data = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { data = {}; }
  data.points = Number(data.points)||0; data.done = Array.isArray(data.done)?data.done:[]; data.badges = Array.isArray(data.badges)?data.badges:[];
- data.votes = data.votes||{}; data.ideas = Array.isArray(data.ideas)?data.ideas:[]; const now=new Date(); const weekKey=now.getFullYear()+"-W"+Math.ceil((((now-new Date(now.getFullYear(),0,1))/86400000)+new Date(now.getFullYear(),0,1).getDay()+1)/7); if(data.week!==weekKey){data.week=weekKey;data.weekDone=0;} data.weekDone=Number(data.weekDone)||0;
+ data.votes = data.votes||{}; data.ideas = Array.isArray(data.ideas)?data.ideas:[]; const now=new Date(); const localWeekKey=now.getFullYear()+"-W"+Math.ceil((((now-new Date(now.getFullYear(),0,1))/86400000)+new Date(now.getFullYear(),0,1).getDay()+1)/7); if(data.week!==localWeekKey){data.week=localWeekKey;data.weekDone=0;} data.weekDone=Number(data.weekDone)||0;
  const save = () => localStorage.setItem(storageKey, JSON.stringify(data));
  const level = () => Math.floor(data.points/25)+1;
  const award = (id, amount=5) => { if(data.done.includes(id)) return 0; data.done.push(id); data.points+=amount; data.weekDone++; const earned=[]; [[20,"কুইজপ্রেমী"],[50,"জ্ঞানসন্ধানী"],[100,"Raseljoy Star"],[200,"কমিউনিটি চ্যাম্পিয়ন"]].forEach(([p,b])=>{if(data.points>=p&&!data.badges.includes(b)){data.badges.push(b);earned.push(b);}});save();return amount; };
  let tab="home", qIndex=0, rIndex=0;
- const weekKey=rjWeekKey(); let leaderboard=[];
+ const weekKey=rjWeekKey(); let leaderboard=[], totalLeaderboard=[];
  let boardStatus="সাপ্তাহিক তালিকা লোড হচ্ছে…";
  async function awardOnline(eventId){
   if(!user?.uid||!db)return "অনলাইন পয়েন্টের জন্য Google লগইন করুন।";
-  const uid=user.uid, eventRef=doc(db,"communityEvents",uid+"_"+eventId);
+  const uid=user.uid, scopedEventId=eventId+"-"+weekKey, eventRef=doc(db,"communityEvents",uid+"_"+scopedEventId);
   const totalRef=doc(db,"communityScores",uid), weekRef=doc(db,"weeklyScores",weekKey+"_"+uid);
   try{
    const awarded=await runTransaction(db,async tx=>{
     const [ev,total,week]=await Promise.all([tx.get(eventRef),tx.get(totalRef),tx.get(weekRef)]);
     if(ev.exists())return false;
     const displayName=String(user.displayName||user.email||"সদস্য").slice(0,80);
-    tx.set(eventRef,{uid,eventId,points:5,weekKey,createdAt:serverTimestamp()});
-    tx.set(totalRef,{uid,displayName,totalPoints:Number(total.data()?.totalPoints||0)+5,lastEventId:eventId,updatedAt:serverTimestamp()});
+    tx.set(eventRef,{uid,eventId:scopedEventId,points:5,weekKey,createdAt:serverTimestamp()});
+    tx.set(totalRef,{uid,displayName,totalPoints:Number(total.data()?.totalPoints||0)+5,lastEventId:scopedEventId,updatedAt:serverTimestamp()});
     tx.set(weekRef,{uid,displayName,weekKey,points:Number(week.data()?.points||0)+5,lastEventId:eventId,updatedAt:serverTimestamp()});
     return true;
    });
@@ -85,8 +85,12 @@ export function openCommunityHub(showPanel, user, db) {
  }
  async function refreshBoard(){
   try{
-   const snap=await getDocs(query(collection(db,"weeklyScores"),where("weekKey","==",weekKey),limit(100)));
-   leaderboard=snap.docs.map(d=>d.data()).sort((x,y)=>(Number(y.points)||0)-(Number(x.points)||0));
+   const [weeklySnap,totalSnap]=await Promise.all([
+    getDocs(query(collection(db,"weeklyScores"),where("weekKey","==",weekKey),limit(100))),
+    getDocs(query(collection(db,"communityScores"),limit(100)))
+   ]);
+   leaderboard=weeklySnap.docs.map(d=>d.data()).sort((x,y)=>(Number(y.points)||0)-(Number(x.points)||0));
+   totalLeaderboard=totalSnap.docs.map(d=>d.data()).sort((x,y)=>(Number(y.totalPoints)||0)-(Number(x.totalPoints)||0));
    boardStatus=leaderboard.length?"এই সপ্তাহের সদস্যদের পয়েন্ট":"এই সপ্তাহে এখনো পয়েন্ট জমা হয়নি।";
   }catch(e){boardStatus="তালিকা লোড হয়নি: "+(e.code||e.message);}
  }
@@ -96,7 +100,7 @@ export function openCommunityHub(showPanel, user, db) {
   if(tab==="quiz"){const x=quizzes[qIndex%quizzes.length];html+='<div class="rj-card"><small>সাধারণ জ্ঞান · '+(qIndex+1)+'/'+quizzes.length+'</small><h3>'+escapeHTML(x[0])+'</h3>'+x[2].map((a,i)=>'<button class="rj-answer" data-choice="'+i+'">'+String.fromCharCode(65+i)+'. '+escapeHTML(a)+'</button>').join("")+'<p id="rj-feedback"></p><button data-next="quiz">পরের প্রশ্ন →</button></div>';}
   if(tab==="riddle"){const x=riddles[rIndex%riddles.length];html+='<div class="rj-card"><small>বুদ্ধির ধাঁধা · '+(rIndex+1)+'/'+riddles.length+'</small><h3>'+escapeHTML(x[0])+'</h3><input id="rj-riddle-answer" placeholder="উত্তর লিখুন"><button data-check-riddle>উত্তর যাচাই</button><p id="rj-feedback"></p><button data-next="riddle">পরের ধাঁধা →</button></div>';}
   if(tab==="fun")html+='<h3>🎡 Random Fun Wheel</h3><div class="rj-card rj-wheel"><div id="rj-wheel-result">চাকা ঘুরিয়ে একটি মজার কাজ নিন!</div><button data-spin>চাকা ঘোরান</button></div><div class="rj-card"><b>আজকের চ্যালেঞ্জ</b><p>'+escapeHTML(tasks[new Date().getDate()%tasks.length])+'</p></div>';
-  if(tab==="community")html+='<h3>🏆 সবার সাপ্তাহিক পয়েন্ট তালিকা</h3><div class="rj-card"><p>'+escapeHTML(boardStatus)+'</p>'+(leaderboard.length?leaderboard.slice(0,20).map((m,i)=>'<p><b>'+(i+1)+'. '+escapeHTML(m.displayName||"সদস্য")+'</b> — '+Number(m.points||0)+' পয়েন্ট '+(i===0?'🏆':'')+'</p>').join(""):"")+'<small>সপ্তাহ: '+weekKey+' · সর্বোচ্চ পয়েন্টধারী বিজয়ী; সমান হলে যৌথ বিজয়ী।</small><button data-refresh-board>তালিকা রিফ্রেশ</button></div><h3>কমিউনিটি কর্নার</h3><div class="rj-card"><b>🎂 শুভেচ্ছা কার্ডের বার্তা</b><input id="rj-card-name" placeholder="বন্ধুর নাম"><select id="rj-card-type"><option>জন্মদিনের শুভেচ্ছা</option><option>অভিনন্দন</option><option>বন্ধুত্বের শুভেচ্ছা</option></select><button data-card>বার্তা তৈরি ও কপি</button><p id="rj-card-result"></p></div><div class="rj-card"><b>💡 আইডিয়া বক্স</b><textarea id="rj-idea" placeholder="আপনার পরামর্শ লিখুন"></textarea><button data-idea>এই ডিভাইসে সংরক্ষণ</button><small>আইডিয়া অ্যাডমিনের কাছে পাঠানো হয় না।</small></div><div class="rj-card"><b>🏅 অর্জন</b><p>'+(data.badges.length?data.badges.map(escapeHTML).join(" • "):"এখনো কোনো ব্যাজ নেই")+'</p><p>সম্পন্ন কাজ: '+data.done.length+'</p></div>';
+  if(tab==="community")html+='<h3>🏆 সাপ্তাহিক বিজয়ী তালিকা</h3><div class="rj-card"><p>'+escapeHTML(boardStatus)+'</p>'+(leaderboard.length?leaderboard.slice(0,20).map((m,i)=>'<p><b>'+(i+1)+'. '+escapeHTML(m.displayName||"সদস্য")+'</b> — '+Number(m.points||0)+' পয়েন্ট '+(i===0?'🏆':'')+'</p>').join(""):"")+'<small>সপ্তাহ: '+weekKey+' · সর্বোচ্চ পয়েন্টধারী বিজয়ী; সমান হলে যৌথ বিজয়ী।</small><button data-refresh-board>তালিকা রিফ্রেশ</button></div><h3>⭐ সব সময়ের মোট পয়েন্ট</h3><div class="rj-card">'+(totalLeaderboard.length?totalLeaderboard.slice(0,20).map((m,i)=>'<p><b>'+(i+1)+'. '+escapeHTML(m.displayName||"সদস্য")+'</b> — '+Number(m.totalPoints||0)+' পয়েন্ট</p>').join(""):"এখনো কোনো পয়েন্ট নেই।")+'</div><h3>কমিউনিটি কর্নার</h3><div class="rj-card"><b>🎂 শুভেচ্ছা কার্ডের বার্তা</b><input id="rj-card-name" placeholder="বন্ধুর নাম"><select id="rj-card-type"><option>জন্মদিনের শুভেচ্ছা</option><option>অভিনন্দন</option><option>বন্ধুত্বের শুভেচ্ছা</option></select><button data-card>বার্তা তৈরি ও কপি</button><p id="rj-card-result"></p></div><div class="rj-card"><b>💡 আইডিয়া বক্স</b><textarea id="rj-idea" placeholder="আপনার পরামর্শ লিখুন"></textarea><button data-idea>এই ডিভাইসে সংরক্ষণ</button><small>আইডিয়া অ্যাডমিনের কাছে পাঠানো হয় না।</small></div><div class="rj-card"><b>🏅 অর্জন</b><p>'+(data.badges.length?data.badges.map(escapeHTML).join(" • "):"এখনো কোনো ব্যাজ নেই")+'</p><p>সম্পন্ন কাজ: '+data.done.length+'</p></div>';
   html+='</div>'; showPanel("বন্ধুদের আড্ডা",html);
   const body=document.getElementById("panelBody");
   body.querySelectorAll("[data-tab]").forEach(b=>b.onclick=async()=>{tab=b.dataset.tab;if(tab==="community")await refreshBoard();render();});
