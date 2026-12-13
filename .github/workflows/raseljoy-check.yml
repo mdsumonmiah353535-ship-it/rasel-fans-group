@@ -5,7 +5,7 @@ on:
       - "raseljoy-bd/**"
       - ".github/workflows/raseljoy-check.yml"
   push:
-    branches: [raseljoy-bd-upgrade]
+    branches: [raseljoy-bd-upgrade, community-features-draft]
     paths:
       - "raseljoy-bd/**"
       - ".github/workflows/raseljoy-check.yml"
@@ -24,7 +24,10 @@ jobs:
           node --input-type=module --check < raseljoy-bd/app.js
           node --input-type=module --check < raseljoy-bd/enhancements.js
           node --input-type=module --check < raseljoy-bd/member-data.js
+          node --input-type=module --check < raseljoy-bd/community-hub.js
           node --check raseljoy-bd/sw.js
+      - name: Validate Firestore rules with emulator
+        run: npx --yes firebase-tools@13.35.1 emulators:exec --only firestore --project demo-raseljoy "echo Firestore rules compiled" --non-interactive
       - name: Validate configuration and app assets
         run: |
           node -e "JSON.parse(require('fs').readFileSync('raseljoy-bd/manifest.webmanifest','utf8'))"
