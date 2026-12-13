@@ -9,7 +9,7 @@
     "site": "raseljoy-bd-apk"
   },
   "firestore": {
-    "rules": "raseljoy-bd/community-points.rules"
+    "rules": "raseljoy-bd/firestore.rules"
   },
   "storage": {
     "rules": "raseljoy-bd/storage.rules"
