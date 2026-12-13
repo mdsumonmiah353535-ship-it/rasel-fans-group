@@ -29,4 +29,4 @@ jobs:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
           test -n "$FIREBASE_TOKEN" || (echo "Missing repository secret FIREBASE_TOKEN"; exit 1)
-          firebase deploy --only firestore:rules,storage --project raseljoy-bd-47180 --token "$FIREBASE_TOKEN" --non-interactive
+          firebase deploy --only firestore:rules --project raseljoy-bd-47180 --token "$FIREBASE_TOKEN" --non-interactive
