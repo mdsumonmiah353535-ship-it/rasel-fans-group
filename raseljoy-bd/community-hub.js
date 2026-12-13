@@ -1,5 +1,5 @@
 // RASELJOY BD Community Hub with free shared Firestore points.
-import { collection, doc, getDocs, limit, query, runTransaction, serverTimestamp, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { collection, doc, getDocs, query, runTransaction, serverTimestamp, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const quizzes = [
 ["বাংলাদেশের জাতীয় ফুল কী?","শাপলা",["গোলাপ","শাপলা","জবা","বেলি"]],
 ["বাংলাদেশের রাজধানী কী?","ঢাকা",["খুলনা","ঢাকা","সিলেট","রাজশাহী"]],
@@ -86,8 +86,8 @@ export function openCommunityHub(showPanel, user, db) {
  async function refreshBoard(){
   try{
    const [weeklySnap,totalSnap]=await Promise.all([
-    getDocs(query(collection(db,"weeklyScores"),where("weekKey","==",weekKey),limit(100))),
-    getDocs(query(collection(db,"communityScores"),limit(100)))
+    getDocs(query(collection(db,"weeklyScores"),where("weekKey","==",weekKey))),
+    getDocs(collection(db,"communityScores"))
    ]);
    leaderboard=weeklySnap.docs.map(d=>d.data()).sort((x,y)=>(Number(y.points)||0)-(Number(x.points)||0));
    totalLeaderboard=totalSnap.docs.map(d=>d.data()).sort((x,y)=>(Number(y.totalPoints)||0)-(Number(x.totalPoints)||0));
@@ -105,9 +105,9 @@ export function openCommunityHub(showPanel, user, db) {
   const body=document.getElementById("panelBody");
   body.querySelectorAll("[data-tab]").forEach(b=>b.onclick=async()=>{tab=b.dataset.tab;if(tab==="community")await refreshBoard();render();});
   body.querySelector("[data-refresh-board]")?.addEventListener("click",async()=>{boardStatus="তালিকা আপডেট হচ্ছে…";render();await refreshBoard();render();});
-  body.querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{const x=quizzes[qIndex%quizzes.length],ok=x[2][Number(b.dataset.choice)]===x[1],id="quiz-"+(qIndex%quizzes.length),n=ok?award(id):0;body.querySelectorAll("[data-choice]").forEach(v=>v.disabled=true);body.querySelector("#rj-feedback").textContent=ok?"সঠিক উত্তর! "+(n?"+"+n+" স্থানীয় পয়েন্ট":"আগেই পয়েন্ট পেয়েছেন"):"সঠিক উত্তর: "+x[1];if(ok)awardOnline(id).then(msg=>{const f=body.querySelector("#rj-feedback");if(f)f.textContent+=" · "+msg;});});
+  body.querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{const x=quizzes[qIndex%quizzes.length],ok=x[2][Number(b.dataset.choice)]===x[1],id="quiz-"+(qIndex%quizzes.length),n=ok?award(id+"-"+weekKey):0;body.querySelectorAll("[data-choice]").forEach(v=>v.disabled=true);body.querySelector("#rj-feedback").textContent=ok?"সঠিক উত্তর! "+(n?"+"+n+" স্থানীয় পয়েন্ট":"আগেই পয়েন্ট পেয়েছেন"):"সঠিক উত্তর: "+x[1];if(ok)awardOnline(id).then(msg=>{const f=body.querySelector("#rj-feedback");if(f)f.textContent+=" · "+msg;});});
   body.querySelector("[data-next=quiz]")?.addEventListener("click",()=>{qIndex++;render();});
-  body.querySelector("[data-check-riddle]")?.addEventListener("click",()=>{const x=riddles[rIndex%riddles.length],v=body.querySelector("#rj-riddle-answer").value.trim().toLowerCase(),ok=v===x[1].toLowerCase(),id="riddle-"+(rIndex%riddles.length),n=ok?award(id):0;body.querySelector("#rj-feedback").textContent=ok?"দারুণ! "+(n?"+"+n+" স্থানীয় পয়েন্ট":"আগেই স্থানীয় পয়েন্ট পেয়েছেন"):"আবার চেষ্টা করুন। উত্তর: "+x[1];if(ok)awardOnline(id).then(msg=>{const f=body.querySelector("#rj-feedback");if(f)f.textContent+=" · "+msg;});});
+  body.querySelector("[data-check-riddle]")?.addEventListener("click",()=>{const x=riddles[rIndex%riddles.length],v=body.querySelector("#rj-riddle-answer").value.trim().toLowerCase(),ok=v===x[1].toLowerCase(),id="riddle-"+(rIndex%riddles.length),n=ok?award(id+"-"+weekKey):0;body.querySelector("#rj-feedback").textContent=ok?"দারুণ! "+(n?"+"+n+" স্থানীয় পয়েন্ট":"আগেই স্থানীয় পয়েন্ট পেয়েছেন"):"আবার চেষ্টা করুন। উত্তর: "+x[1];if(ok)awardOnline(id).then(msg=>{const f=body.querySelector("#rj-feedback");if(f)f.textContent+=" · "+msg;});});
   body.querySelector("[data-next=riddle]")?.addEventListener("click",()=>{rIndex++;render();});
   body.querySelector("[data-spin]")?.addEventListener("click",()=>{body.querySelector("#rj-wheel-result").textContent=tasks[Math.floor(Math.random()*tasks.length)];});
   body.querySelector("[data-card]")?.addEventListener("click",async()=>{const name=body.querySelector("#rj-card-name").value.trim()||"প্রিয় বন্ধু",type=body.querySelector("#rj-card-type").value,msg=name+", "+type+"! তোমার দিনটি আনন্দ, ভালোবাসা ও সুন্দর মুহূর্তে ভরে উঠুক। — RASELJOY BD";body.querySelector("#rj-card-result").textContent=msg;try{await navigator.clipboard.writeText(msg);}catch{}});
