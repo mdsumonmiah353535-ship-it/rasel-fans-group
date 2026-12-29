@@ -48,3 +48,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .video-card-body small{display:block;color:#d8c49a;font-size:12px;margin-top:2px}
 @media(max-width:380px){.video-gallery-grid{gap:9px}.video-card-body b{font-size:13.5px}}
 @media(prefers-reduced-motion:reduce){.video-card{transition:none}}
+
+/* Fix: app name was invisible (gradient-clip text rendered as gold box on some phones) — solid gold text */
+.brand-copy{flex:1;min-width:0;background:none!important}
+.brand-title{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:#f5c542!important;-webkit-text-fill-color:#f5c542!important;text-shadow:0 2px 10px #000,0 0 14px #f5c54266!important;white-space:nowrap;overflow:visible}
+.banner-slide h1{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:#ffe9a8!important;-webkit-text-fill-color:#ffe9a8!important}
+/* Video gallery: original account DP cards */
+.dp-thumb{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#4a3205,#171006 65%,#0a0703)}
+.dp-thumb .dp-img{width:72%;height:72%;object-fit:cover;border-radius:50%;border:3px solid #f5c542;box-shadow:0 0 24px #f5c54277,0 8px 20px #000a}
+.dp-thumb .video-play{inset:auto;right:8px;bottom:8px}
+.dp-thumb .video-play span{width:38px;height:38px;font-size:15px}
+.platform-badge{position:absolute;top:8px;left:8px;width:30px;height:30px;border-radius:50%;border:1.5px solid #ffe9a8;box-shadow:0 3px 10px #000a;background-size:62%;background-position:center;background-repeat:no-repeat}
+.badge-tt{background-color:#000;background-image:url("https://cdn.simpleicons.org/tiktok/ffffff")}
+.badge-fb{background-color:#1877f2;background-image:url("https://cdn.simpleicons.org/facebook/ffffff")}
+.badge-yt{background-color:#ff0000;background-image:url("https://cdn.simpleicons.org/youtube/ffffff")}
+.badge-wa{background-color:#25d366;background-image:url("https://cdn.simpleicons.org/whatsapp/ffffff")}
