@@ -8,3 +8,12 @@
 .new-page-head h2{color:#ffd966;margin:0}
 #backHomeBtn{border:2px solid #d4af37;background:#1a1405;color:#ffd966;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}
 .new-page-sub{color:#e8d9a0;margin:0 0 10px}
+
+.wa-help-card{margin:14px 0;padding:16px;border:2px solid #d4af37;border-radius:18px;background:linear-gradient(145deg,#201505,#120c04);box-shadow:0 0 18px rgba(212,175,55,.25)}
+.wa-help-card h2{margin:0 0 12px;color:#ffd966;font-size:19px;text-align:center}
+.wa-help-btn{display:flex;align-items:center;gap:12px;margin:10px 0;padding:14px;border-radius:14px;text-decoration:none;color:#fff;border:1px solid #25d366;background:linear-gradient(120deg,#0d3b24,#17171e 80%)}
+.wa-help-btn b{display:block;font-size:16px}.wa-help-btn small{display:block;color:#cfe8d8;margin-top:2px}.wa-help-btn i{margin-left:auto;font-style:normal;font-size:24px;color:#ffd966}
+.wa-complaint{border-color:#d4af37;background:linear-gradient(120deg,#3a2a08,#17171e 80%)}
+.wa-feedback{border-color:#25d366}
+.wa-rules{margin:10px 0;padding:12px 14px;border:1px solid #d4af37;border-radius:14px;background:#171208;color:#f3e5bb}
+.wa-rules summary{cursor:pointer;font-weight:700;color:#ffd966}.wa-rules ol{margin:12px 0 4px;padding-left:22px;line-height:1.7;font-size:14px}
