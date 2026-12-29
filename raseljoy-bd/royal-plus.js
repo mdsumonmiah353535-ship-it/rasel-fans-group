@@ -230,16 +230,29 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
     <p class="rp-tt-note">নতুন ভিডিও আপলোড হলেই এখানে অটোমেটিক দেখাবে ❤️ ভিডিওতে ট্যাপ করলে চলবে / TikTok-এ খুলবে।</p>
     <div class="rp-tt-tabs">${accounts.map(([t, u], i) =>
       `<button type="button" class="rp-tt-tab${i === 0 ? " active" : ""}" data-rp-tt="${u}">${t}</button>`).join("")}</div>
-    <iframe class="rp-tt-frame" id="rpTtFrame" title="TikTok latest videos" loading="lazy"
-      src="https://www.tiktok.com/embed/@sumon879371"
-      allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <button type="button" class="rp-tt-facade" id="rpTtFacade">▶<span>সর্বশেষ ভিডিও দেখুন</span><small>ট্যাপ করলেই লোড হবে — অ্যাপ দ্রুত থাকবে</small></button>
+    <div id="rpTtFrameSlot"></div>
     <p><a class="royal-share-btn" id="rpTtOpen" href="https://www.tiktok.com/@sumon879371" target="_blank" rel="noopener noreferrer">▶ TikTok-এ সব ভিডিও দেখুন</a></p>`;
   const grid = gallery.querySelector(".video-gallery-grid");
   if (grid) gallery.insertBefore(sec, grid); else gallery.appendChild(sec);
+  let ttUser = "sumon879371", ttLoaded = false;
+  function loadGrid() {
+    if (ttLoaded) { const f = document.getElementById("rpTtFrame"); if (f) f.src = "https://www.tiktok.com/embed/@" + ttUser; return; }
+    ttLoaded = true;
+    document.getElementById("rpTtFacade")?.remove();
+    const f = document.createElement("iframe");
+    f.className = "rp-tt-frame"; f.id = "rpTtFrame"; f.title = "TikTok latest videos";
+    f.loading = "lazy"; f.allow = "encrypted-media; fullscreen; picture-in-picture";
+    f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
+    f.src = "https://www.tiktok.com/embed/@" + ttUser;
+    document.getElementById("rpTtFrameSlot").appendChild(f);
+  }
+  document.getElementById("rpTtFacade").onclick = loadGrid;
   sec.querySelectorAll("[data-rp-tt]").forEach(btn => btn.onclick = () => {
     sec.querySelectorAll("[data-rp-tt]").forEach(b => b.classList.toggle("active", b === btn));
-    document.getElementById("rpTtFrame").src = "https://www.tiktok.com/embed/@" + btn.dataset.rpTt;
-    document.getElementById("rpTtOpen").href = "https://www.tiktok.com/@" + btn.dataset.rpTt;
+    ttUser = btn.dataset.rpTt;
+    document.getElementById("rpTtOpen").href = "https://www.tiktok.com/@" + ttUser;
+    if (ttLoaded) loadGrid(); // only reload if user already opened it
   });
 })();
 
@@ -263,19 +276,69 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
   const gridSec = document.getElementById("rpTikTokGrid");
   if (gridSec) gallery.insertBefore(sec, gridSec); else gallery.prepend(sec);
   const feedEl = sec.querySelector("#rpFeed");
+  // FAST: show a light thumbnail facade instantly; the heavy TikTok
+  // embed loads ONLY when the user taps ▶, and only ONE embed exists
+  // at a time (tapping/scrolling away unloads the previous one).
+  let activeItem = null;
+  function thumbFor(id, img) {
+    try {
+      const cache = JSON.parse(localStorage.getItem("rpTtThumbs") || "{}");
+      if (cache[id]) { img.src = cache[id]; return; }
+    } catch (e) {}
+    fetch("https://www.tiktok.com/oembed?url=" + encodeURIComponent("https://www.tiktok.com/@sumon879371/video/" + id))
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (!d || !d.thumbnail_url) return;
+        img.src = d.thumbnail_url;
+        try {
+          const cache = JSON.parse(localStorage.getItem("rpTtThumbs") || "{}");
+          cache[id] = d.thumbnail_url;
+          localStorage.setItem("rpTtThumbs", JSON.stringify(cache));
+        } catch (e) {}
+      }).catch(() => {});
+  }
+  function unloadActive() {
+    if (!activeItem) return;
+    const f = activeItem.querySelector("iframe");
+    if (f) { f.src = "about:blank"; f.remove(); }
+    const ph = activeItem.querySelector(".rp-feed-ph");
+    if (ph) ph.style.display = "";
+    activeItem = null;
+  }
   function render(ids) {
+    unloadActive();
     feedEl.innerHTML = ids.map(id =>
-      `<div class="rp-feed-item"><div class="rp-feed-ph" data-rp-video="${id}">🎵 ভিডিও লোড হচ্ছে…</div></div>`).join("");
+      `<div class="rp-feed-item"><button type="button" class="rp-feed-ph" data-rp-video="${id}" aria-label="ভিডিও চালান">
+        <img class="rp-feed-thumb" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+        <span class="rp-feed-play">▶</span>
+        <span class="rp-feed-hint">▶ ট্যাপ করলেই ভিডিও চলবে</span>
+      </button></div>`).join("");
+    // Thumbnails lazy: fetch only for items near the viewport.
     const io = new IntersectionObserver(entries => entries.forEach(en => {
       if (!en.isIntersecting) return;
-      const ph = en.target, id = ph.dataset.rpVideo;
-      const f = document.createElement("iframe");
-      f.src = "https://www.tiktok.com/embed/v2/" + id;
-      f.title = "TikTok video"; f.allow = "encrypted-media; fullscreen; picture-in-picture";
-      f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
-      ph.replaceWith(f); io.unobserve(ph);
-    }), { root: feedEl, rootMargin: "400px" });
-    feedEl.querySelectorAll("[data-rp-video]").forEach(el => io.observe(el));
+      const ph = en.target; io.unobserve(ph);
+      thumbFor(ph.dataset.rpVideo, ph.querySelector(".rp-feed-thumb"));
+    }), { root: feedEl, rootMargin: "600px" });
+    feedEl.querySelectorAll("[data-rp-video]").forEach(ph => {
+      io.observe(ph);
+      ph.onclick = () => {
+        const item = ph.closest(".rp-feed-item");
+        if (activeItem === item) return;
+        unloadActive();
+        activeItem = item;
+        ph.style.display = "none";
+        const f = document.createElement("iframe");
+        f.title = "TikTok video"; f.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+        f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
+        f.src = "https://www.tiktok.com/embed/v2/" + ph.dataset.rpVideo + "?autoplay=1";
+        item.appendChild(f);
+      };
+    });
+    // Scrolling far away from the playing video unloads it (frees memory/net).
+    const io2 = new IntersectionObserver(entries => entries.forEach(en => {
+      if (!en.isIntersecting && activeItem === en.target) unloadActive();
+    }), { root: feedEl, threshold: 0 });
+    feedEl.querySelectorAll(".rp-feed-item").forEach(el => io2.observe(el));
   }
   render(seed);
   onSnapshot(doc(db, "settings", "tiktokFeed"), snap => {
@@ -328,15 +391,14 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
   const originalGallery = btn.onclick; // uploaded-photo fullscreen gallery
   let feedEl = document.getElementById("rpTikTokFeed");
   let gridEl = document.getElementById("rpTikTokGrid");
-  let cardsEl = document.querySelector(".video-gallery-grid");
 
   function restoreToVideoGallery() {
     const gallery = document.querySelector(".video-gallery");
     if (!gallery) return;
-    if (cardsEl && !gallery.contains(cardsEl)) gallery.appendChild(cardsEl);
+    const cards = gallery.querySelector(".video-gallery-grid");
     [feedEl, gridEl].forEach(el => {
       if (el && !gallery.contains(el)) {
-        if (cardsEl) gallery.insertBefore(el, cardsEl); else gallery.appendChild(el);
+        if (cards) gallery.insertBefore(el, cards); else gallery.appendChild(el);
       }
     });
   }
@@ -348,7 +410,6 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
   btn.onclick = () => {
     feedEl = document.getElementById("rpTikTokFeed") || feedEl;
     gridEl = document.getElementById("rpTikTokGrid") || gridEl;
-    cardsEl = document.querySelector(".video-gallery-grid") || cardsEl;
     // Close the New Page if open so the panel is visible.
     const newPage = document.getElementById("newPage");
     if (newPage && !newPage.classList.contains("hidden")) {
@@ -361,9 +422,6 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
       <p class="rp-gallery-top-note">📺 সবার উপরে TikTok ভিডিও ফিড — ▶ চাপ দিয়ে চালান, নিচে স্ক্রল করলেই পরের ভিডিও ❤️</p>
       <div id="rpGalleryFeedSlot"></div>
       <div id="rpGalleryGridSlot"></div>
-      <section class="rp-gallery-cards"><h2>🎬 সব ভিডিও কার্ড</h2>
-      <p>WhatsApp চ্যানেল, Sumon The Legend, Raseljoy_3, Facebook, YouTube ও Joy_5 ❤️</p>
-      <div id="rpGalleryCardsSlot"></div></section>
       <section class="rp-gallery-photos">
         <h2>📷 আপলোড করা ছবি</h2>
         <p>অ্যাপে আপলোড করা ছবিগুলো এখানে আছে ❤️</p>
@@ -373,8 +431,6 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
     const gridSlot = body.querySelector("#rpGalleryGridSlot");
     if (feedEl) feedSlot.appendChild(feedEl);
     if (gridEl) gridSlot.appendChild(gridEl);
-    const cardsSlot = body.querySelector("#rpGalleryCardsSlot");
-    if (cardsEl && cardsSlot) cardsSlot.appendChild(cardsEl);
     body.querySelector("#rpOpenPhotos").onclick = () => {
       if (typeof originalGallery === "function") originalGallery.call(btn);
     };
