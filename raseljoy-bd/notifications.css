@@ -5,3 +5,14 @@
 #notifyBtn{background:linear-gradient(135deg,#ffd966,#d4af37);color:#1a1405;border:0;border-radius:999px;padding:12px 22px;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 4px 14px rgba(212,175,55,.4)}
 #notifyBtn:active{transform:scale(.96)}
 #notifyBtn:disabled{opacity:.5}
+
+#notifyGate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.88);backdrop-filter:blur(4px)}
+.notify-gate-box{max-width:380px;width:100%;text-align:center;color:#fff;background:linear-gradient(160deg,#1c1608,#0e0e12);border:1.5px solid #d4af37;border-radius:22px;padding:28px 22px;box-shadow:0 0 34px rgba(212,175,55,.45)}
+.notify-gate-bell{font-size:52px;animation:notifyRing 1.2s ease-in-out infinite}
+@keyframes notifyRing{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-6deg)}}
+.notify-gate-box h2{color:#ffd966;margin:10px 0 8px}
+.notify-gate-box p{line-height:1.6;margin:8px 0 16px}
+#notifyGateAllow{background:linear-gradient(135deg,#ffd966,#d4af37);color:#1a1405;border:0;border-radius:999px;padding:14px 34px;font-weight:900;font-size:18px;cursor:pointer;box-shadow:0 4px 16px rgba(212,175,55,.5)}
+#notifyGateAllow:active{transform:scale(.96)}
+#notifyGateMsg{color:#ffb3b3;font-size:14px;min-height:0}
+#notifyGateSkip{background:none;border:1px solid #d4af37;color:#ffd966;border-radius:999px;padding:10px 24px;font-weight:700;cursor:pointer}

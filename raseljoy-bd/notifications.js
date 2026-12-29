@@ -84,5 +84,43 @@ function watch(name) {
   }, err => console.warn("notify watch", name, err));
 }
 
+// First-entry gate: ask once; browser permission + localStorage flag persist
+// until app/browser data is deleted. Native prompt needs a user tap, so the
+// gate's Allow button is that tap (auto-prompt on load is blocked by browsers).
+const ASKED="rbd-notify-asked";
+function firstEntryGate(){
+  if(!("Notification" in window)) return;
+  if(Notification.permission==="granted"){
+    if(localStorage.getItem(KEY)!=="1"){localStorage.setItem(KEY,"1");}
+    localStorage.setItem(ASKED,"1"); status(); return;
+  }
+  if(localStorage.getItem(ASKED)==="1" && Notification.permission==="denied") return;
+  if(document.querySelector("#notifyGate")) return;
+  const g=document.createElement("div"); g.id="notifyGate"; g.setAttribute("role","dialog"); g.setAttribute("aria-modal","true");
+  g.innerHTML=`<div class="notify-gate-box"><div class="notify-gate-bell">🔔</div>
+    <h2>Raseljoy BD 👑</h2>
+    <p>নতুন সদস্য, গিফটার বা পোস্ট যোগ হলে ফোনের স্ক্রিনে নোটিফিকেশন পেতে <b>Allow</b> করুন। একবার Allow করলেই থাকবে — অ্যাপ ডিলিট না করা পর্যন্ত আর চাইবে না।</p>
+    <button id="notifyGateAllow" type="button">🔔 Allow করুন</button>
+    <p id="notifyGateMsg"></p>
+    <button id="notifyGateSkip" type="button" hidden>অ্যাপে ঢুকুন</button></div>`;
+  document.body.appendChild(g); document.body.style.overflow="hidden";
+  const close=()=>{g.remove();document.body.style.overflow="";};
+  g.querySelector("#notifyGateAllow").addEventListener("click",async()=>{
+    let p="denied"; try{p=await Notification.requestPermission();}catch(e){}
+    localStorage.setItem(ASKED,"1");
+    if(p==="granted"){
+      localStorage.setItem(KEY,"1");
+      for(const c of Object.keys(TYPES)) seen[c]=Math.max(seen[c]||0,Date.now());
+      saveSeen(); status(); close();
+      show("নোটিফিকেশন চালু হয়েছে! নতুন সদস্য, গিফটার বা পোস্ট যোগ হলে জানানো হবে ❤️","rbd-on");
+    }else{
+      g.querySelector("#notifyGateMsg").textContent="নোটিফিকেশন Allow হয়নি। ফোনের সেটিংস থেকে Raseljoy BD-এর নোটিফিকেশন Allow করলে চালু হবে।";
+      g.querySelector("#notifyGateSkip").hidden=false; status();
+    }
+  });
+  g.querySelector("#notifyGateSkip").addEventListener("click",close);
+}
+
 build();
+firstEntryGate();
 Object.keys(TYPES).forEach(watch);
