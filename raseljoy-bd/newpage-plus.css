@@ -1,0 +1,39 @@
+/* New Page Plus: lucky draw, PK score, best member, birthday, video reactions */
+.np-wrap{margin:14px 0}
+.np-title{color:#f5c542;text-align:center;margin:6px 0 12px}
+.np-card{background:linear-gradient(160deg,rgba(245,197,66,.12),rgba(0,0,0,.55));border:1px solid rgba(245,197,66,.55);border-radius:18px;padding:16px;margin:0 0 14px;color:#fff8e6;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.np-card>b{display:block;font-size:1.08rem;color:#f5c542;margin-bottom:10px}
+.np-note{opacity:.85;font-size:.9rem;line-height:1.5}
+.np-btn{background:linear-gradient(180deg,#ffe08a,#f5c542);color:#231a00;border:0;border-radius:999px;padding:11px 20px;font-weight:700;cursor:pointer;margin:6px 4px 6px 0}
+.np-btn:disabled{opacity:.55;cursor:default}
+.np-btn-alt{background:transparent;color:#f5c542;border:1px solid #f5c542}
+.np-score{display:flex;align-items:center;justify-content:space-around;text-align:center;gap:8px}
+.np-score strong{display:block;font-size:2.6rem;color:#f5c542;line-height:1.1}
+.np-team{font-weight:700}
+.np-vs{font-weight:900;color:#fb7185;font-size:1.2rem}
+.np-admin{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.np-admin button{background:rgba(245,197,66,.15);color:#ffe08a;border:1px solid rgba(245,197,66,.6);border-radius:999px;padding:7px 12px;cursor:pointer}
+.np-best{text-align:center}
+.np-best img{width:110px;height:110px;object-fit:cover;border-radius:50%;border:3px solid #f5c542;box-shadow:0 0 22px rgba(245,197,66,.65)}
+.np-best h3{margin:8px 0 2px;color:#ffe08a}
+.np-draw{text-align:center}
+.np-wheel{font-size:3.4rem;line-height:1.2}
+.np-spin{animation:npSpin .35s linear infinite}
+@keyframes npSpin{from{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.18)}to{transform:rotate(360deg) scale(1)}}
+.np-label{display:block;margin:8px 0}
+.np-label input,.np-comment-row input{background:rgba(0,0,0,.5);color:#fff8e6;border:1px solid rgba(245,197,66,.55);border-radius:10px;padding:9px 11px}
+.np-celebrate{animation:npGlow 1.2s ease-in-out infinite alternate}
+@keyframes npGlow{from{box-shadow:0 0 8px rgba(245,197,66,.4)}to{box-shadow:0 0 30px rgba(245,197,66,.95)}}
+.np-video{border-top:1px solid rgba(245,197,66,.3);padding:12px 0}
+.np-video-head{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.np-video-head a{color:#ffe08a;text-decoration:none}
+.np-like{background:transparent;border:1px solid rgba(245,197,66,.6);color:#fff8e6;border-radius:999px;padding:7px 14px;cursor:pointer;margin:8px 0}
+.np-like.liked{background:rgba(251,113,133,.25);border-color:#fb7185}
+.np-comments p{margin:4px 0;background:rgba(0,0,0,.35);border-radius:10px;padding:7px 10px}
+.np-comment-row{display:flex;gap:6px;margin-top:8px}
+.np-comment-row input{flex:1;min-width:0}
+.np-comment-row button{background:linear-gradient(180deg,#ffe08a,#f5c542);color:#231a00;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+
+.np-favs a{color:#ffe08a;text-decoration:none;font-weight:700}
+.np-membersearch .np-comment-row input{flex:1}
+#npQuizOpts .np-btn{margin-right:6px}
