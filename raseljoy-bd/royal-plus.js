@@ -312,3 +312,66 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
     };
   });
 })();
+
+// ---------- Gallery tab: TikTok scroll feed FIRST, uploaded photos below ----------
+// The Gallery tab used to open only the uploaded-photo fullscreen view, so
+// the TikTok feed (inside .video-gallery on the New Page) was not visible
+// there. Now Gallery opens a panel with the TikTok scroll feed prominent at
+// the very top, then the latest-videos grid, then a button to the original
+// uploaded-photo gallery (nothing deleted; original handler preserved).
+(function galleryFeedFirst() {
+  const btn = document.querySelector('.bottom-nav button[data-tab="gallery"]');
+  const panel = document.getElementById("contentPanel");
+  const body = document.getElementById("panelBody");
+  const title = document.getElementById("panelTitle");
+  if (!btn || !panel || !body) return;
+  const originalGallery = btn.onclick; // uploaded-photo fullscreen gallery
+  let feedEl = document.getElementById("rpTikTokFeed");
+  let gridEl = document.getElementById("rpTikTokGrid");
+
+  function restoreToVideoGallery() {
+    const gallery = document.querySelector(".video-gallery");
+    if (!gallery) return;
+    const cards = gallery.querySelector(".video-gallery-grid");
+    [feedEl, gridEl].forEach(el => {
+      if (el && !gallery.contains(el)) {
+        if (cards) gallery.insertBefore(el, cards); else gallery.appendChild(el);
+      }
+    });
+  }
+  // Opening the New Page puts the feed back there (its original home).
+  document.addEventListener("click", e => {
+    if (e.target.closest && e.target.closest("#openNewPageBtn")) restoreToVideoGallery();
+  }, true);
+
+  btn.onclick = () => {
+    feedEl = document.getElementById("rpTikTokFeed") || feedEl;
+    gridEl = document.getElementById("rpTikTokGrid") || gridEl;
+    // Close the New Page if open so the panel is visible.
+    const newPage = document.getElementById("newPage");
+    if (newPage && !newPage.classList.contains("hidden")) {
+      document.getElementById("backHomeBtn")?.click();
+    }
+    document.querySelectorAll(".bottom-nav button").forEach(x =>
+      x.classList.toggle("active", x === btn));
+    if (title) title.textContent = "🎬 Gallery — TikTok ভিডিও";
+    body.innerHTML = `
+      <p class="rp-gallery-top-note">📺 সবার উপরে TikTok ভিডিও ফিড — ▶ চাপ দিয়ে চালান, নিচে স্ক্রল করলেই পরের ভিডিও ❤️</p>
+      <div id="rpGalleryFeedSlot"></div>
+      <div id="rpGalleryGridSlot"></div>
+      <section class="rp-gallery-photos">
+        <h2>📷 আপলোড করা ছবি</h2>
+        <p>অ্যাপে আপলোড করা ছবিগুলো এখানে আছে ❤️</p>
+        <button type="button" class="gold-btn rp-gallery-photos-btn" id="rpOpenPhotos">📷 ছবিগুলো দেখুন</button>
+      </section>`;
+    const feedSlot = body.querySelector("#rpGalleryFeedSlot");
+    const gridSlot = body.querySelector("#rpGalleryGridSlot");
+    if (feedEl) feedSlot.appendChild(feedEl);
+    if (gridEl) gridSlot.appendChild(gridEl);
+    body.querySelector("#rpOpenPhotos").onclick = () => {
+      if (typeof originalGallery === "function") originalGallery.call(btn);
+    };
+    panel.classList.remove("hidden");
+    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+})();

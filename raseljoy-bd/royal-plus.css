@@ -62,3 +62,11 @@ html[data-royal-theme="light"] .royal-bar,html[data-royal-theme="light"] .royal-
 .rp-feed-item{scroll-snap-align:start;flex:0 0 auto}
 .rp-feed-item iframe{width:100%;height:76vh;max-height:720px;border:1px solid rgba(255,201,60,.45);border-radius:16px;background:#000}
 .rp-feed-ph{height:76vh;max-height:720px;display:flex;align-items:center;justify-content:center;border:1px dashed rgba(255,201,60,.5);border-radius:16px;font-weight:800}
+/* --- Gallery tab: TikTok feed prominent at top --- */
+.rp-gallery-top-note{margin:4px 0 10px;padding:11px 13px;border:1px solid rgba(255,201,60,.65);border-radius:14px;background:linear-gradient(135deg,rgba(255,201,60,.20),rgba(255,45,85,.12));font-weight:800;text-align:center}
+#rpGalleryFeedSlot #rpTikTokFeed{margin:0 0 14px;padding:12px;border:2px solid rgba(255,201,60,.75);border-radius:18px;background:rgba(0,0,0,.35);box-shadow:0 0 18px rgba(255,201,60,.35)}
+#rpGalleryFeedSlot #rpTikTokFeed h2{margin:0 0 6px;font-size:1.3rem}
+#rpGalleryGridSlot #rpTikTokGrid{margin:0 0 14px}
+.rp-gallery-photos{margin:14px 0 4px;padding:14px;border:1px solid rgba(255,201,60,.45);border-radius:18px;text-align:center}
+.rp-gallery-photos h2{margin:0 0 6px}
+.rp-gallery-photos-btn{width:100%;padding:14px;font-size:1.05rem}
