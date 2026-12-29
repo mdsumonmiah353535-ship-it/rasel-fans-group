@@ -88,6 +88,20 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update, delete: if false;
     }
+    // Chat room: signed-in members read & post; own message or Super Admin (moderation) deletes.
+    match /chatMessages/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.photo is string && request.resource.data.photo.size() <= 500
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
+        && request.resource.data.keys().hasOnly(['uid','name','photo','text','createdAt'])
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSuper() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
     match /members/{id} {
       allow read: if true;
       allow create: if signedIn() && isFolderAdmin(request.resource.data.folderId);
