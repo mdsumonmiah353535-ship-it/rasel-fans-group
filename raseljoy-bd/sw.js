@@ -1,8 +1,17 @@
-const CACHE_NAME = "raseljoy-bd-shell-v54";
+const CACHE_NAME = "raseljoy-bd-shell-v55";
 const APP_SHELL = [
   "./", "./index.html", "./style.css", "./app.js", "./member-data.js", "./firebase-config.js",
-  "./logo.svg", "./banner.jpg", "./group-logo.jpg", "./manifest.webmanifest?v=36", "./icons/app-icon.svg", "./enhancements.css?v=20261212-2", "./enhancements.js", "./royal-theme.css?v=1", "./community-hub.js", "./community-hub.css?v=1", "./pro-features.css?v=1", "./pro-features.js?v=2", "./pk-match.css?v=1", "./pk-match.js?v=1", "./pro-theme.css?v=2", "./mega-features.css?v=1", "./mega-features.js?v=1", "./chat-room.css?v=1", "./chat-room.js?v=1"
+  "./logo.svg", "./banner.jpg", "./group-logo.jpg", "./manifest.webmanifest?v=36", "./icons/app-icon.svg", "./enhancements.css?v=20261212-2", "./enhancements.js", "./royal-theme.css?v=1", "./community-hub.js", "./community-hub.css?v=1", "./pro-features.css?v=1", "./pro-features.js?v=2", "./pk-match.css?v=1", "./pk-match.js?v=1", "./pro-theme.css?v=2", "./mega-features.css?v=1", "./mega-features.js?v=1", "./chat-room.css?v=1", "./chat-room.js?v=1", "./notifications.css?v=1", "./notifications.js?v=1"
 ];
 self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))); self.clients.claim(); });
 self.addEventListener("fetch", event => { if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return; event.respondWith(fetch(event.request).then(response => { if (response && response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)); } return response; }).catch(() => caches.match(event.request))); });
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "./";
+  event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    for (const c of list) { if ("focus" in c) return c.focus(); }
+    return clients.openWindow(url);
+  }));
+});
