@@ -1,0 +1,33 @@
+/* Modern free feature pack — local only, no Firebase cost */
+#modernPack{margin:18px 0}
+.mf-head{text-align:center;padding:18px 10px}
+.mf-head h2{color:#ffd76a;margin:0 0 6px}
+.mf-head p{opacity:.85;margin:0}
+.mf-card{background:linear-gradient(160deg,rgba(255,215,106,.10),rgba(255,255,255,.03));border:1px solid rgba(255,215,106,.45);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.mf-card h3{color:#ffd76a;margin:0 0 6px;font-size:1.08rem}
+.mf-card p{margin:6px 0;opacity:.92}
+.mf-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.mf-btn{background:linear-gradient(180deg,#ffe08a,#d4a017);color:#221a00;border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;font-family:inherit}
+.mf-btn:active{transform:scale(.97)}
+.mf-btn.ghost{background:transparent;color:#ffd76a;border:1px solid #d4a017}
+.mf-in,.mf-sel,.mf-ta{background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,215,106,.5);border-radius:12px;padding:10px;font-family:inherit;max-width:100%}
+.mf-ta{width:100%;box-sizing:border-box;min-height:80px}
+.mf-big{font-size:1.6rem;font-weight:800;color:#ffd76a;text-align:center;margin:10px 0;word-break:break-word}
+.mf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.mf-tile{background:rgba(0,0,0,.35);border:1px solid rgba(255,215,106,.35);border-radius:14px;padding:12px;text-align:center}
+.mf-tile b{display:block;color:#ffd76a;font-size:1.15rem}
+.mf-list{margin:8px 0;padding-left:20px}
+.mf-list li{margin:6px 0}
+.mf-del{background:none;border:0;color:#ff9a9a;cursor:pointer;font-size:1rem}
+.mf-logo3d{width:130px;height:130px;margin:12px auto;perspective:700px}
+.mf-logo3d img{width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid #ffd76a;animation:mfSpin 7s linear infinite;box-shadow:0 0 34px rgba(255,215,106,.65)}
+@keyframes mfSpin{0%{transform:rotateY(0)}50%{transform:rotateY(180deg) scale(1.05)}100%{transform:rotateY(360deg)}}
+#mfParticles{position:fixed;inset:0;pointer-events:none;z-index:5}
+.mf-gift{position:fixed;top:-40px;font-size:34px;z-index:60;pointer-events:none;animation:mfFall linear forwards}
+@keyframes mfFall{to{transform:translateY(110vh) rotate(340deg);opacity:.15}}
+.mf-wheel{width:210px;height:210px;margin:12px auto;border-radius:50%;border:6px solid #ffd76a;background:conic-gradient(#d4a017 0 45deg,#7a1f3d 45deg 90deg,#14532d 90deg 135deg,#1e3a8a 135deg 180deg,#d4a017 180deg 225deg,#7a1f3d 225deg 270deg,#14532d 270deg 315deg,#1e3a8a 315deg 360deg);transition:transform 4s cubic-bezier(.12,.8,.08,1);display:flex;align-items:center;justify-content:center;font-size:2rem}
+.mf-canvas{max-width:100%;border-radius:14px;border:1px solid rgba(255,215,106,.5)}
+.mf-game{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;margin:10px auto}
+.mf-game button{font-size:1.6rem;padding:16px 0;border-radius:12px;border:1px solid rgba(255,215,106,.5);background:rgba(0,0,0,.4);cursor:pointer}
+.mf-flash{position:fixed;inset:0;background:#fff;z-index:999;display:flex;align-items:flex-end;justify-content:center;padding:30px}
+@media (prefers-reduced-motion:reduce){.mf-logo3d img{animation:none}}
