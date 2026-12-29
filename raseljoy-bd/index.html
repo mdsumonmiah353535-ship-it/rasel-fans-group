@@ -18,8 +18,10 @@
   <link rel="stylesheet" href="community-hub.css?v=1">
   <link rel="stylesheet" href="pk-match.css?v=1">
   <link rel="stylesheet" href="pro-theme.css?v=2">
+  <link rel="stylesheet" href="pro-features.css?v=1">
 </head>
 <body>
+  <div id="splashScreen" aria-hidden="true"><img src="group-logo.jpg" alt=""><h1>♛ Raseljoy BD</h1><p>Rasel Fan's Group ❤️</p></div>
   <main class="app">
     <header class="top">
       <div class="brand">
@@ -31,6 +33,7 @@
     <section class="tiktok-profile-panel" aria-label="Raseljoy TikTok profiles"><div class="tiktok-profile-hint">রাসেলজয় টিকটক আইডি দেখতে নিচে বাটনে ক্লিক করুন</div><div class="tiktok-profile-buttons"><a class="tiktok-profile-button" href="https://www.tiktok.com/@raseljoy_3?_r=1&amp;_t=ZS-9C9zxmfU0sK" target="_blank" rel="noopener noreferrer">Raseljoy_3</a><a class="tiktok-profile-button" href="https://www.tiktok.com/@rasel_joy_5?_r=1&amp;_t=ZS-9CA00xDI4jo" target="_blank" rel="noopener noreferrer">Joy_5</a></div></section>
     <section id="roleStrip" class="role-strip" aria-live="polite">লগইন অবস্থা যাচাই হচ্ছে…</section>
     <section class="notice"><span class="megaphone">📢</span><div class="ticker"><span id="noticeText">Raseljoy BD কমিউনিটিতে স্বাগতম। সবাইকে আন্তরিক শুভেচ্ছা...</span></div><span class="live">চলমান</span></section>
+    <section id="liveBanner" class="live-banner" aria-label="Live notification"><span class="live-dot"></span><span><b>LIVE 🔴</b> Raseljoy লাইভে এলে এখান থেকে সরাসরি যান</span><a href="https://www.tiktok.com/@raseljoy_3/live" target="_blank" rel="noopener noreferrer">লাইভ দেখুন</a><button class="live-close" aria-label="বন্ধ করুন">✕</button></section>
     <section class="pk-match" aria-label="Big PK Match">
       <img id="pkBanner" alt="BIG PK MATCH Raseljoy vs Rovi Chand Takuri">
       <div class="pk-match-body">
@@ -40,6 +43,7 @@
         <div class="pk-count"><div><b id="pkDays">0</b><small>দিন</small></div><div><b id="pkHours">00</b><small>ঘণ্টা</small></div><div><b id="pkMins">00</b><small>মিনিট</small></div><div><b id="pkSecs">00</b><small>সেকেন্ড</small></div></div>
         <p>১৩ তারিখ রাসেল ভাইয়ের বিগ PK ম্যাচে সবাইকে আসার জন্য রাসেল ভাইয়ের পক্ষ থেকে দাওয়াত রইল ❤️</p>
         <a class="pk-join" href="https://www.tiktok.com/@raseljoy_3" target="_blank" rel="noopener noreferrer">▶ Raseljoy লাইভে যান</a>
+        <div class="pk-actions"><button id="pkReminderBtn" type="button">⏰ ম্যাচের রিমাইন্ডার দিন</button><button id="shareAppBtn" type="button">📤 অ্যাপ শেয়ার করুন</button></div>
       </div>
     </section>
     <section id="bannerArea" class="banner-area" aria-label="Banner slider">
@@ -51,6 +55,7 @@
     <section class="section-head"><span>👥</span><strong>Raseljoy all Group</strong><small>মোট: ৮টি গ্রুপ</small></section>
     <section id="groupsGrid" class="groups-grid"><button class="group-card featured-group" data-group="1"><img class="group-logo" src="group-logo.jpg" alt="Rasel Fan’s Group logo"><small>Rasel Fan’s Group</small></button><button class="group-card " data-group="2"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 2</small></button><button class="group-card " data-group="3"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 3</small></button><button class="group-card " data-group="4"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 4</small></button><button class="group-card " data-group="5"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 5</small></button><button class="group-card " data-group="6"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 6</small></button><button class="group-card " data-group="7"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 7</small></button><button class="group-card " data-group="8"><span class="folder">📁</span><small>গ্রুপ ফোল্ডার 8</small></button></section>
     <button id="giftersButton" class="gifters-button"><span class="people">♟♟♟</span><span><b>Raseljoy all Gifters</b><small>আমাদের সকল গিফটারদের তালিকা</small></span><span class="arrow">›</span></button>
+    <section class="top-gifters" aria-label="Top Gifter Ranking"><h2>🏆 টপ গিফটার র‍্যাংকিং</h2><small>আমাদের সেরা গিফটারদের সম্মান ❤️</small><div id="topGiftersList"><p>লোড হচ্ছে…</p></div></section>
     <section class="community"><b>★ Our Community</b><span>Raseljoy BD Family ❤️</span></section>
     <section class="feedback-card"><h3>আমাদের অ্যাপ সম্পর্কে আপনার মতামত জানান</h3><p>Raseljoy BD অ্যাপটিকে আরও উন্নত করতে আপনার পরামর্শ ও মতামত আমাদের জানান।</p><div class="feedback-actions"><a class="feedback-whatsapp" href="https://wa.me/96877042461" target="_blank" rel="noopener noreferrer">WhatsApp-এ মতামত জানান</a><a class="feedback-tiktok" href="https://www.tiktok.com/@sumon879371?_r=1&amp;_t=ZS-9C8jTDV1Hqk" target="_blank" rel="noopener noreferrer">TikTok প্রোফাইল</a></div></section>
     <section class="quick-tools"><button id="openAppSettings" class="gold-btn" type="button">⚙️ অ্যাপ সেটিংস</button><button id="openEmergency" class="gold-btn" type="button">🆘 জরুরি সেবা</button><button id="openAiAssistant" class="gold-btn" type="button">🤖 AI সহকারী</button></section>
@@ -128,4 +133,5 @@
   <script type="module" src="app.js"></script>
   <script type="module" src="enhancements.js"></script>
   <script src="pk-match.js?v=1"></script>
+  <script src="pro-features.js?v=1"></script>
 </body></html>
