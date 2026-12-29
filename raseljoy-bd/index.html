@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="notifications.css?v=1">
   <link rel="stylesheet" href="pages.css?v=1">
   <link rel="stylesheet" href="sidebar.css?v=2">
+  <link rel="stylesheet" href="profile.css?v=1">
 </head>
 <body>
   <div id="splashScreen" aria-hidden="true"><img src="group-logo.jpg" alt=""><h1>♛ Raseljoy BD</h1><p>Rasel Fan's Group ❤️</p></div>
@@ -31,12 +32,11 @@
     <header class="top">
       <div class="brand">
         <img id="appLogo" src="logo.svg" alt="Raseljoy BD logo">
-        <div class="brand-copy"><div class="brand-title">♛ Raseljoy BD</div></div>
+        <div class="brand-copy"><div class="brand-title">♛ Raseljoy BD</div><small id="loggedInName" class="logged-in-name"></small></div>
         <button id="installAppBtn" class="install-btn" type="button">＋ ইনস্টল</button><button id="bellBtn" class="icon-btn" aria-label="Notifications">♢</button>
       </div>
     </header>
     <section class="tiktok-profile-panel" aria-label="Raseljoy TikTok profiles"><div class="tiktok-profile-hint">রাসেলজয় টিকটক আইডি দেখতে নিচে বাটনে ক্লিক করুন</div><div class="tiktok-profile-buttons"><a class="tiktok-profile-button" href="https://www.tiktok.com/@raseljoy_3?_r=1&amp;_t=ZS-9C9zxmfU0sK" target="_blank" rel="noopener noreferrer">Raseljoy_3</a><a class="tiktok-profile-button" href="https://www.tiktok.com/@rasel_joy_5?_r=1&amp;_t=ZS-9CA00xDI4jo" target="_blank" rel="noopener noreferrer">Joy_5</a></div></section>
-    <section id="roleStrip" class="role-strip" aria-live="polite">লগইন অবস্থা যাচাই হচ্ছে…</section>
     <section class="notice"><span class="megaphone">📢</span><div class="ticker"><span id="noticeText">Raseljoy BD কমিউনিটিতে স্বাগতম। সবাইকে আন্তরিক শুভেচ্ছা...</span></div><span class="live">চলমান</span></section>
     <section id="liveBanner" class="live-banner" aria-label="Live notification"><span class="live-dot"></span><span><b>LIVE 🔴</b> Raseljoy লাইভে এলে এখান থেকে সরাসরি যান</span><a href="https://www.tiktok.com/@raseljoy_3/live" target="_blank" rel="noopener noreferrer">লাইভ দেখুন</a><button class="live-close" aria-label="বন্ধ করুন">✕</button></section>
     <section class="pk-match" aria-label="Big PK Match">
@@ -146,4 +146,5 @@
   <script type="module" src="notifications.js?v=1"></script>
   <script src="pages.js?v=1"></script>
   <script src="sidebar.js?v=1"></script>
+  <script type="module" src="profile.js?v=1"></script>
 </body></html>

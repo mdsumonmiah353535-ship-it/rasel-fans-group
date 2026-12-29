@@ -1,0 +1,24 @@
+/* Compact header name + TikTok panel + profile card */
+#roleStrip{display:none!important}
+.brand-copy{display:flex;flex-direction:column;min-width:0}
+.logged-in-name{font-size:11px;line-height:1.2;color:#ffe9a8;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+.logged-in-name:empty{display:none}
+/* Compact unique TikTok ID section */
+.tiktok-profile-panel{flex-direction:row!important;align-items:center;justify-content:space-between;gap:8px!important;padding:8px 10px!important;margin:0 0 10px!important;border-radius:16px!important}
+.tiktok-profile-hint{flex:1;text-align:left!important;font-size:12px!important;line-height:1.35!important;padding:0!important;background:transparent!important;box-shadow:none!important;color:#ffe9a8!important}
+.tiktok-profile-buttons{width:auto!important;flex:none;gap:7px!important;padding:0!important;flex-wrap:nowrap!important}
+.tiktok-profile-button{min-width:0!important;padding:7px 11px!important;font-size:13px!important;border-radius:999px!important;white-space:nowrap}
+.tiktok-profile-button::before{content:"♪ ";color:#25f4ee}
+@media(max-width:380px){.tiktok-profile-hint{font-size:11px!important}.tiktok-profile-button{padding:6px 8px!important;font-size:12px!important}}
+/* Profile card in New Page */
+.profile-card{margin:0 0 14px;padding:16px;border-radius:20px;background:linear-gradient(145deg,#201505,#120c04 70%,#1c1206);border:1px solid #f5c54266;box-shadow:0 8px 25px #0008;color:#fff}
+.profile-card h2{margin:0 0 12px;color:#ffe9a8;font-size:19px}
+.profile-head{display:flex;gap:12px;align-items:center}
+.profile-head img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #f5c542}
+.profile-head b{display:block;font-size:17px}
+.profile-head small{color:#ffe9a8;word-break:break-all}
+.profile-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.profile-stats div{background:#0006;border:1px solid #f5c54244;border-radius:14px;padding:10px;text-align:center}
+.profile-stats b{display:block;color:#ffe9a8;font-size:18px}
+.profile-stats small{opacity:.85}
+.profile-card p{margin:10px 0 0;opacity:.9}
