@@ -242,3 +242,73 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
     document.getElementById("rpTtOpen").href = "https://www.tiktok.com/@" + btn.dataset.rpTt;
   });
 })();
+
+// ---------- TikTok in-app scroll feed (watch without entering TikTok) ----------
+// Vertical snap-scroll feed of official TikTok embed players: tap ▶ to play
+// inside the app, scroll for the next video. Seeded with recent uploads;
+// Super Admin can add new video links from the admin panel (saved in
+// settings/tiktokFeed — existing rules: public read, Super Admin write).
+// Honest limits: TikTok provides no free API for auto-listing latest videos,
+// so new uploads are added by pasting the link once; autoplay with sound is
+// blocked by browsers, so first tap on ▶ is needed.
+(function tiktokFeed() {
+  const gallery = document.querySelector(".video-gallery");
+  if (!gallery || document.getElementById("rpTikTokFeed")) return;
+  const seed = ["7724772217434803463","7724760034072186164","7724741471773084936","7724728121148198152","7724709802571582727"];
+  const sec = document.createElement("section");
+  sec.className = "rp-tt"; sec.id = "rpTikTokFeed";
+  sec.innerHTML = `<h2>📺 অ্যাপেই ভিডিও দেখুন</h2>
+    <p class="rp-tt-note">TikTok-এ ঢুকতে হবে না ❤️ ▶ চাপ দিয়ে ভিডিও চালান, নিচে স্ক্রল করলেই পরের ভিডিও।</p>
+    <div class="rp-feed" id="rpFeed"></div>`;
+  const gridSec = document.getElementById("rpTikTokGrid");
+  if (gridSec) gallery.insertBefore(sec, gridSec); else gallery.prepend(sec);
+  const feedEl = sec.querySelector("#rpFeed");
+  function render(ids) {
+    feedEl.innerHTML = ids.map(id =>
+      `<div class="rp-feed-item"><div class="rp-feed-ph" data-rp-video="${id}">🎵 ভিডিও লোড হচ্ছে…</div></div>`).join("");
+    const io = new IntersectionObserver(entries => entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      const ph = en.target, id = ph.dataset.rpVideo;
+      const f = document.createElement("iframe");
+      f.src = "https://www.tiktok.com/embed/v2/" + id;
+      f.title = "TikTok video"; f.allow = "encrypted-media; fullscreen; picture-in-picture";
+      f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
+      ph.replaceWith(f); io.unobserve(ph);
+    }), { root: feedEl, rootMargin: "400px" });
+    feedEl.querySelectorAll("[data-rp-video]").forEach(el => io.observe(el));
+  }
+  render(seed);
+  onSnapshot(doc(db, "settings", "tiktokFeed"), snap => {
+    const ids = snap.exists() && Array.isArray(snap.data().ids) ? snap.data().ids.filter(x => /^\d{10,}$/.test(String(x))) : [];
+    render([...new Set([...ids, ...seed])].slice(0, 30));
+  }, () => {});
+  // Super Admin: add a new video link to the feed
+  onAuthStateChanged(getAuth(getApp()), user => {
+    const isSuper = user && SUPER_EMAILS.includes((user.email || "").toLowerCase());
+    const panel = document.getElementById("adminPanel");
+    if (!isSuper || !panel || document.getElementById("rpFeedAdmin")) return;
+    const box = document.createElement("div");
+    box.className = "rp-live-toggle"; box.id = "rpFeedAdmin";
+    box.innerHTML = `<h3>📺 অ্যাপ ফিডে নতুন TikTok ভিডিও যোগ করুন</h3>
+      <p class="hint">নতুন ভিডিও আপলোডের পর TikTok থেকে ভিডিওর লিংক কপি করে এখানে পেস্ট করুন — সবার অ্যাপ ফিডে সবার উপরে দেখাবে। ছোট লিংক (vt.tiktok.com) হলে আগে লিংকটা খুলে বড় লিংকটা কপি করুন।</p>
+      <label>TikTok ভিডিও লিংক <input id="rpFeedLink" placeholder="https://www.tiktok.com/@sumon879371/video/..."></label>
+      <button type="button" id="rpFeedAdd">ফিডে যোগ করুন</button>`;
+    panel.prepend(box);
+    box.querySelector("#rpFeedAdd").onclick = async e => {
+      const v = box.querySelector("#rpFeedLink").value.trim();
+      const m = v.match(/video\/(\d{10,})/) || v.match(/^(\d{10,})$/);
+      if (!m) return alert("সঠিক TikTok ভিডিও লিংক দিন (…/video/ নম্বরসহ)। ছোট লিংক খুলে বড় লিংক কপি করুন।");
+      e.target.disabled = true;
+      try {
+        const { getDoc } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
+        const snap = await getDoc(doc(db, "settings", "tiktokFeed"));
+        const old = snap.exists() && Array.isArray(snap.data().ids) ? snap.data().ids : [];
+        const ids = [...new Set([m[1], ...old])].slice(0, 30);
+        await setDoc(doc(db, "settings", "tiktokFeed"), { ids, updatedAt: Date.now() }, { merge: true });
+        box.querySelector("#rpFeedLink").value = "";
+        alert("✅ ভিডিও অ্যাপ ফিডে যোগ হয়েছে");
+      } catch (err) { alert("যোগ করা যায়নি: " + err.message); }
+      e.target.disabled = false;
+    };
+  });
+})();
