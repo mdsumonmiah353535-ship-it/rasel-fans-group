@@ -16,12 +16,5 @@
 .sidebar-item:active,.sidebar-item.active{background:linear-gradient(90deg,rgba(255,201,71,.28),rgba(255,201,71,.08));border-color:rgba(255,201,71,.55);color:#ffe9a8}
 .sidebar-foot{margin-top:22px;padding:14px;border-radius:14px;background:rgba(255,201,71,.09);border:1px solid rgba(255,201,71,.3);font-size:13px;color:#e8d9a8;text-align:center}
 body.sidebar-lock{overflow:hidden}
-/* Header name must stay fully visible beside menu/install */
-.brand{gap:8px!important}
-.brand #appLogo{width:52px!important;height:52px!important;flex:0 0 auto}
-.brand-copy{flex:1 1 auto!important;min-width:0!important;overflow:visible!important}
-.brand-title{font-size:clamp(17px,5.2vw,28px)!important;white-space:nowrap!important;overflow:visible!important}
-.install-btn{flex:0 0 auto!important;margin-left:0!important;padding:7px 9px!important;font-size:11px!important}
-.brand .icon-btn{flex:0 0 auto!important;font-size:24px!important;padding:0 2px!important}
-.menu-btn{width:40px!important;height:40px!important}
-@media(max-width:380px){.brand{gap:6px!important}.brand #appLogo{width:44px!important;height:44px!important}.brand-title{font-size:16px!important}.install-btn{padding:6px 7px!important;font-size:10px!important}.menu-btn{width:36px!important;height:36px!important}}
+
+.sb-flash{outline:3px solid #ffc947!important;outline-offset:3px;border-radius:16px;transition:outline-color .4s}
