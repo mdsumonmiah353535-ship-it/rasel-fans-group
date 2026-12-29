@@ -209,3 +209,36 @@ let toastTimer;
 function toast(msg) { toastEl.textContent = msg; toastEl.style.display = "block"; clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.style.display = "none", 2600); }
 addEventListener("offline", () => toast("📴 ইন্টারনেট নেই — অফলাইন মোড"));
 addEventListener("online", () => toast("✅ ইন্টারনেট ফিরে এসেছে"));
+
+// ---------- TikTok latest videos grid (official TikTok embed, free) ----------
+// Shows each account's latest public videos in a TikTok-style grid and
+// updates automatically when new videos are uploaded. Honest limits:
+// private/deleted videos don't show; playback may open TikTok; loading
+// depends on TikTok + internet (VPN/region can block the embed, so a
+// direct "open in TikTok" fallback button is included).
+(function tiktokGrid() {
+  const gallery = document.querySelector(".video-gallery");
+  if (!gallery || document.getElementById("rpTikTokGrid")) return;
+  const accounts = [
+    ["👑 Sumon The Legend", "sumon879371"],
+    ["🔥 Raseljoy_3", "raseljoy_3"],
+    ["❤️ Joy_5", "rasel_joy_5"]
+  ];
+  const sec = document.createElement("section");
+  sec.className = "rp-tt"; sec.id = "rpTikTokGrid";
+  sec.innerHTML = `<h2>🎵 TikTok-এর সর্বশেষ ভিডিও</h2>
+    <p class="rp-tt-note">নতুন ভিডিও আপলোড হলেই এখানে অটোমেটিক দেখাবে ❤️ ভিডিওতে ট্যাপ করলে চলবে / TikTok-এ খুলবে।</p>
+    <div class="rp-tt-tabs">${accounts.map(([t, u], i) =>
+      `<button type="button" class="rp-tt-tab${i === 0 ? " active" : ""}" data-rp-tt="${u}">${t}</button>`).join("")}</div>
+    <iframe class="rp-tt-frame" id="rpTtFrame" title="TikTok latest videos" loading="lazy"
+      src="https://www.tiktok.com/embed/@sumon879371"
+      allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <p><a class="royal-share-btn" id="rpTtOpen" href="https://www.tiktok.com/@sumon879371" target="_blank" rel="noopener noreferrer">▶ TikTok-এ সব ভিডিও দেখুন</a></p>`;
+  const grid = gallery.querySelector(".video-gallery-grid");
+  if (grid) gallery.insertBefore(sec, grid); else gallery.appendChild(sec);
+  sec.querySelectorAll("[data-rp-tt]").forEach(btn => btn.onclick = () => {
+    sec.querySelectorAll("[data-rp-tt]").forEach(b => b.classList.toggle("active", b === btn));
+    document.getElementById("rpTtFrame").src = "https://www.tiktok.com/embed/@" + btn.dataset.rpTt;
+    document.getElementById("rpTtOpen").href = "https://www.tiktok.com/@" + btn.dataset.rpTt;
+  });
+})();
