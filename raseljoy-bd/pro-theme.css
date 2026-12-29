@@ -1,0 +1,50 @@
+/* Raseljoy BD — Dark Golden Pro theme + Video Gallery.
+   Additive visual layer only: no existing content, IDs, data or flows removed. */
+:root{color-scheme:dark;--pro-bg:#0a0703;--pro-panel:#171006;--pro-panel2:#241806;--pro-gold:#f5c542;--pro-gold2:#ffe9a8;--pro-deep:#8a5a00;--pro-text:#fff8e6;--pro-muted:#d8c49a}
+html,body{background:#0a0703!important;color:var(--pro-text)}
+body{background:radial-gradient(ellipse at 50% -10%,#4a3205 0,transparent 45%),radial-gradient(ellipse at 100% 30%,#2e1f04 0,transparent 40%),linear-gradient(165deg,#0a0703,#140d04 55%,#070503)!important}
+.app{background:linear-gradient(180deg,rgba(20,14,4,.97),rgba(10,7,3,.98))!important;border-left:1px solid #f5c54233;border-right:1px solid #f5c54233;box-shadow:0 0 60px #8a5a0040}
+.brand{background:linear-gradient(115deg,#241806,#120c04)!important;border:1px solid #f5c54288!important;box-shadow:0 8px 28px #000a,inset 0 1px #ffe9a833}
+.brand img{border:2px solid var(--pro-gold)!important;box-shadow:0 0 20px #f5c54288!important}
+.brand-title{background:linear-gradient(90deg,#fff3c4,#f5c542 50%,#b97e10)!important;-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.tiktok-profile-panel,.notice,.section-head,.community,.feedback-card,.video-channel-card,.content-panel,.auth-panel,.admin-panel{background:linear-gradient(145deg,#201505,#120c04 70%,#1c1206)!important;border:1px solid #f5c54266!important;box-shadow:0 8px 25px #0008,inset 0 1px #ffe9a81f!important}
+.role-strip{background:#171006!important;border:1px solid #f5c54255!important;color:#ffe9a8!important}
+.ticker span{color:#fff3c4!important}
+.live{background:linear-gradient(120deg,#f5c542,#b97e10)!important;color:#1a1002!important;font-weight:800}
+.tiktok-profile-button{background:linear-gradient(110deg,#2e1f04,#171006)!important;border:1px solid #f5c542!important;color:#ffe9a8!important;box-shadow:0 0 15px #f5c54233!important}
+.banner-slide{border:1px solid #f5c542!important;box-shadow:0 0 26px #8a5a0066!important;background:radial-gradient(circle at 12% 50%,#4a3205,#171006 50%,#070503 90%)!important}
+.banner-slide h1{background:linear-gradient(90deg,#fff3c4,#f5c542,#b97e10)!important;-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.banner-dots i.on{background:#f5c542!important;box-shadow:0 0 10px #f5c542!important}
+.section-head strong,.feedback-card h3,.video-channel-card h2,.panel-head h2,.admin-panel h2,.admin-panel h3{color:#ffe9a8!important}
+.section-head small,.feedback-card p,.video-channel-card p{color:#d8c49a!important}
+.group-card{background:linear-gradient(145deg,#241806,#120c04 70%)!important;border:1px solid #f5c54277!important;color:#ffe9a8!important;box-shadow:0 7px 18px #0008,inset 0 1px #ffe9a81f!important}
+.group-card.featured-group{background:linear-gradient(145deg,#4a3205,#1c1206 70%)!important;border:1px solid #f5c542!important;box-shadow:0 0 20px #f5c54244!important}
+.group-card small{color:#fff8e6!important}
+.gifters-button{background:linear-gradient(105deg,#ffe9a8,#f5c542 48%,#b97e10)!important;border:1px solid #fff3c4!important;color:#1a1002!important}
+.community{color:#ffe9a8!important}.community span{color:#fff3c4!important}
+.gold-btn,.install-btn{background:linear-gradient(115deg,#ffe9a8,#f5c542 55%,#b97e10)!important;color:#1a1002!important;border:1px solid #fff3c4!important;box-shadow:0 5px 16px #f5c54240!important;font-weight:800}
+.small-btn{background:linear-gradient(120deg,#2e1f04,#171006)!important;border:1px solid #f5c54288!important;color:#ffe9a8!important}
+.admin-panel input,.admin-panel select,.admin-panel textarea{background:#0a0703!important;color:#fff8e6!important;border:1px solid #f5c54266!important}
+.bottom-nav{background:linear-gradient(100deg,#0a0703f7,#1c1206f7,#0a0703f7)!important;border-top:1px solid #f5c54288!important;box-shadow:0 -8px 28px #000a!important}
+.bottom-nav button{color:#d8c49a!important}
+.bottom-nav .active{color:#f5c542!important;text-shadow:0 0 14px #f5c542aa!important}
+.pk-match{border:2px solid #f5c542!important;background:#120c04!important;box-shadow:0 0 28px #f5c54255!important}
+.pk-count div{background:#241806!important;border:1px solid #f5c54288!important}
+.pk-count b{color:#f5c542!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #f5c542!important;outline-offset:3px}
+/* Video Gallery */
+.video-gallery{margin:14px 0;padding:16px 14px;border-radius:20px;background:linear-gradient(145deg,#201505,#120c04 70%,#1c1206);border:1px solid #f5c54266;box-shadow:0 8px 25px #0008,inset 0 1px #ffe9a81f}
+.video-gallery h2{margin:0 0 4px;color:#ffe9a8;font-size:21px}
+.video-gallery>p{margin:0 0 12px;color:#d8c49a;font-size:14px}
+.video-gallery-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.video-card{display:block;text-decoration:none;border-radius:16px;overflow:hidden;background:#0a0703;border:1px solid #f5c54255;box-shadow:0 6px 18px #0008;transition:transform .18s ease,box-shadow .18s ease}
+.video-card:active{transform:scale(.97)}
+.video-thumb{position:relative;aspect-ratio:16/10;background:#241806}
+.video-thumb img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.1)}
+.video-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.video-play span{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#ffe9a8,#f5c542 55%,#b97e10);color:#1a1002;font-size:19px;box-shadow:0 0 22px #f5c54288;border:1px solid #fff3c4}
+.video-card-body{padding:9px 11px 11px}
+.video-card-body b{display:block;color:#fff3c4;font-size:14.5px;line-height:1.35}
+.video-card-body small{display:block;color:#d8c49a;font-size:12px;margin-top:2px}
+@media(max-width:380px){.video-gallery-grid{gap:9px}.video-card-body b{font-size:13.5px}}
+@media(prefers-reduced-motion:reduce){.video-card{transition:none}}
