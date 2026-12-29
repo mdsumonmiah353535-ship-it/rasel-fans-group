@@ -328,14 +328,15 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
   const originalGallery = btn.onclick; // uploaded-photo fullscreen gallery
   let feedEl = document.getElementById("rpTikTokFeed");
   let gridEl = document.getElementById("rpTikTokGrid");
+  let cardsEl = document.querySelector(".video-gallery-grid");
 
   function restoreToVideoGallery() {
     const gallery = document.querySelector(".video-gallery");
     if (!gallery) return;
-    const cards = gallery.querySelector(".video-gallery-grid");
+    if (cardsEl && !gallery.contains(cardsEl)) gallery.appendChild(cardsEl);
     [feedEl, gridEl].forEach(el => {
       if (el && !gallery.contains(el)) {
-        if (cards) gallery.insertBefore(el, cards); else gallery.appendChild(el);
+        if (cardsEl) gallery.insertBefore(el, cardsEl); else gallery.appendChild(el);
       }
     });
   }
@@ -347,6 +348,7 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
   btn.onclick = () => {
     feedEl = document.getElementById("rpTikTokFeed") || feedEl;
     gridEl = document.getElementById("rpTikTokGrid") || gridEl;
+    cardsEl = document.querySelector(".video-gallery-grid") || cardsEl;
     // Close the New Page if open so the panel is visible.
     const newPage = document.getElementById("newPage");
     if (newPage && !newPage.classList.contains("hidden")) {
@@ -359,6 +361,9 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
       <p class="rp-gallery-top-note">📺 সবার উপরে TikTok ভিডিও ফিড — ▶ চাপ দিয়ে চালান, নিচে স্ক্রল করলেই পরের ভিডিও ❤️</p>
       <div id="rpGalleryFeedSlot"></div>
       <div id="rpGalleryGridSlot"></div>
+      <section class="rp-gallery-cards"><h2>🎬 সব ভিডিও কার্ড</h2>
+      <p>WhatsApp চ্যানেল, Sumon The Legend, Raseljoy_3, Facebook, YouTube ও Joy_5 ❤️</p>
+      <div id="rpGalleryCardsSlot"></div></section>
       <section class="rp-gallery-photos">
         <h2>📷 আপলোড করা ছবি</h2>
         <p>অ্যাপে আপলোড করা ছবিগুলো এখানে আছে ❤️</p>
@@ -368,6 +373,8 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
     const gridSlot = body.querySelector("#rpGalleryGridSlot");
     if (feedEl) feedSlot.appendChild(feedEl);
     if (gridEl) gridSlot.appendChild(gridEl);
+    const cardsSlot = body.querySelector("#rpGalleryCardsSlot");
+    if (cardsEl && cardsSlot) cardsSlot.appendChild(cardsEl);
     body.querySelector("#rpOpenPhotos").onclick = () => {
       if (typeof originalGallery === "function") originalGallery.call(btn);
     };

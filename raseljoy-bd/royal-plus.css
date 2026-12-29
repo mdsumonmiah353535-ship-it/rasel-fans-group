@@ -70,3 +70,5 @@ html[data-royal-theme="light"] .royal-bar,html[data-royal-theme="light"] .royal-
 .rp-gallery-photos{margin:14px 0 4px;padding:14px;border:1px solid rgba(255,201,60,.45);border-radius:18px;text-align:center}
 .rp-gallery-photos h2{margin:0 0 6px}
 .rp-gallery-photos-btn{width:100%;padding:14px;font-size:1.05rem}
+.rp-gallery-cards{margin:14px 0;padding:14px;border:1px solid rgba(255,201,60,.45);border-radius:18px}
+.rp-gallery-cards h2{margin:0 0 6px}
