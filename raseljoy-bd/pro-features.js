@@ -62,7 +62,9 @@
         var docs=(j.documents||[]).map(function(d){var f=d.fields||{};
           return{name:(f.name||{}).stringValue||'গিফটার',photo:(f.photoUrl||{}).stringValue||'group-logo.jpg',
                  tiktok:(f.tiktokUrl||{}).stringValue||'#',level:Number((f.level||{}).integerValue||0)};});
-        docs.sort(function(a,b){return b.level-a.level;});
+        // Gifters are stored smallest-first; reverse so biggest is #1 (level, if set, wins)
+        if(docs.some(function(g){return g.level>0;}))docs.sort(function(a,b){return b.level-a.level;});
+        else docs.reverse();
         if(!docs.length){box.innerHTML='<p>গিফটার তালিকা শীঘ্রই আসছে ❤️</p>';return;}
         var medals=['🥇','🥈','🥉'];
         box.innerHTML='<div class="podium">'+docs.slice(0,3).map(function(g,i){
