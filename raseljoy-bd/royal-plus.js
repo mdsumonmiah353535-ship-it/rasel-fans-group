@@ -271,7 +271,7 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
   const sec = document.createElement("section");
   sec.className = "rp-tt"; sec.id = "rpTikTokFeed";
   sec.innerHTML = `<h2>📺 অ্যাপেই ভিডিও দেখুন</h2>
-    <p class="rp-tt-note">TikTok-এ ঢুকতে হবে না ❤️ ▶ চাপ দিয়ে ভিডিও চালান, নিচে স্ক্রল করলেই পরের ভিডিও।</p>
+    <p class="rp-tt-note">TikTok-এর মতোই ❤️ স্ক্রল করলেই ভিডিও নিজে চলবে, সাউন্ডের জন্য ভিডিওতে একবার ট্যাপ করুন 🔊</p>
     <div class="rp-feed" id="rpFeed"></div>`;
   const gridSec = document.getElementById("rpTikTokGrid");
   if (gridSec) gallery.insertBefore(sec, gridSec); else gallery.prepend(sec);
@@ -308,50 +308,68 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
     if (ph) ph.style.display = "";
     activeItem = null;
   }
-  function render(ids) {
-    unloadActive();
-    feedEl.innerHTML = ids.map(id =>
-      `<div class="rp-feed-item"><button type="button" class="rp-feed-ph" data-rp-video="${id}" aria-label="ভিডিও চালান">
-        <img class="rp-feed-thumb" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">
-        <span class="rp-feed-play">▶</span>
-        <span class="rp-feed-hint">▶ ট্যাপ করলেই ভিডিও চলবে</span>
-      </button></div>`).join("");
-    // Thumbnails lazy: fetch only for items near the viewport.
-    const io = new IntersectionObserver(entries => entries.forEach(en => {
-      if (!en.isIntersecting) return;
-      const ph = en.target; io.unobserve(ph);
-      thumbFor(ph.dataset.rpVideo, ph.querySelector(".rp-feed-thumb"));
-    }), { root: feedEl, rootMargin: "600px" });
-    feedEl.querySelectorAll("[data-rp-video]").forEach(ph => {
-      io.observe(ph);
-      ph.onclick = () => {
-        const item = ph.closest(".rp-feed-item");
-        if (activeItem === item) return;
-        unloadActive();
-        activeItem = item;
-        const f = document.createElement("iframe");
-        f.title = "TikTok video"; f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share";
-        f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
-        f.className = "rp-feed-frame";
-        const load = document.createElement("div"); load.className = "rp-feed-loading";
-        load.innerHTML = `<span class="rp-feed-spin"></span> ভিডিও লোড হচ্ছে…`;
-        item.appendChild(f); item.appendChild(load);
-        let done = false;
-        const timer = setTimeout(() => {
-          if (done) return;
-          load.innerHTML = `লোড হতে দেরি হচ্ছে 😔 <button type="button" class="rp-feed-retry">🔄 আবার চেষ্টা</button>
-            <a class="rp-feed-retry" target="_blank" rel="noopener noreferrer" href="https://www.tiktok.com/@sumon879371/video/${ph.dataset.rpVideo}">▶ TikTok-এ দেখুন</a>`;
-          load.querySelector("button").onclick = () => { unloadActive(); ph.click(); };
-        }, 9000);
-        f.onload = () => { done = true; clearTimeout(timer); load.remove(); ph.style.display = "none"; };
-        f.src = "https://www.tiktok.com/player/v1/" + ph.dataset.rpVideo + "?autoplay=1&music_info=1&description=1";
-      };
+  let feedDataPromise = null;
+  function loadFeedData() {
+    if (window.RP_FEED_VIDEOS) return Promise.resolve(window.RP_FEED_VIDEOS);
+    if (!feedDataPromise) feedDataPromise = new Promise(res => {
+      const sc = document.createElement("script");
+      sc.src = "feed-videos.js?v=1";
+      sc.onload = () => res(window.RP_FEED_VIDEOS || {});
+      sc.onerror = () => res({});
+      document.head.appendChild(sc);
     });
-    // Scrolling far away from the playing video unloads it (frees memory/net).
-    const io2 = new IntersectionObserver(entries => entries.forEach(en => {
-      if (!en.isIntersecting && activeItem === en.target) unloadActive();
-    }), { root: feedEl, threshold: 0 });
-    feedEl.querySelectorAll(".rp-feed-item").forEach(el => io2.observe(el));
+    return feedDataPromise;
+  }
+  let soundOn = false;
+  function render(ids) {
+    feedEl.innerHTML = ids.map(id =>
+      `<div class="rp-feed-item" data-rp-item="${id}">
+        <video class="rp-feed-video" data-rp-video="${id}" muted loop playsinline preload="none" disablepictureinpicture></video>
+        <button type="button" class="rp-feed-sound" aria-label="সাউন্ড">🔇 সাউন্ডের জন্য ট্যাপ করুন</button>
+      </div>`).join("");
+    const videos = [...feedEl.querySelectorAll(".rp-feed-video")];
+    videos.forEach(v => {
+      const id = v.dataset.rpVideo;
+      if (BAKED_THUMBS[id]) v.poster = BAKED_THUMBS[id];
+      v.addEventListener("click", () => {
+        soundOn = !soundOn;
+        videos.forEach(x => { x.muted = !soundOn; });
+        feedEl.querySelectorAll(".rp-feed-sound").forEach(b => b.textContent = soundOn ? "🔊 সাউন্ড চালু" : "🔇 সাউন্ডের জন্য ট্যাপ করুন");
+        if (v.paused) v.play().catch(()=>{});
+      });
+    });
+    feedEl.querySelectorAll(".rp-feed-sound").forEach(b => b.addEventListener("click", () => {
+      b.closest(".rp-feed-item").querySelector(".rp-feed-video").click();
+    }));
+    // TikTok-style: whichever video is mostly on screen autoplays (muted,
+    // as browsers require); scrolling to the next pauses the previous.
+    const io = new IntersectionObserver(async entries => {
+      for (const en of entries) {
+        const v = en.target.querySelector(".rp-feed-video");
+        if (!v) continue;
+        if (en.intersectionRatio >= 0.6) {
+          if (!v.src) {
+            const data = await loadFeedData();
+            if (data[v.dataset.rpVideo]) v.src = data[v.dataset.rpVideo];
+            else { // admin-added link without hosted file: official embed fallback
+              const f = document.createElement("iframe");
+              f.className = "rp-feed-frame"; f.title = "TikTok video";
+              f.allow = "accelerometer; autoplay; encrypted-media; fullscreen; picture-in-picture";
+              f.src = "https://www.tiktok.com/player/v1/" + v.dataset.rpVideo + "?autoplay=1&muted=1&music_info=1&description=1";
+              en.target.appendChild(f); v.remove(); continue;
+            }
+          }
+          v.muted = !soundOn;
+          v.play().catch(()=>{ v.muted = true; v.play().catch(()=>{}); });
+        } else if (!v.paused) v.pause();
+      }
+    }, { root: feedEl, threshold: [0, 0.6] });
+    feedEl.querySelectorAll(".rp-feed-item").forEach(el => io.observe(el));
+    // Also trigger when feed first becomes visible on page (Gallery tab)
+    const ioPage = new IntersectionObserver(entries => entries.forEach(en => {
+      if (en.isIntersecting) { const v = feedEl.querySelector(".rp-feed-video"); if (v && v.paused && !v.src) loadFeedData().then(d => { if (d[v.dataset.rpVideo] && !v.src) { v.src = d[v.dataset.rpVideo]; v.muted = !soundOn; v.play().catch(()=>{}); } }); }
+    }), { threshold: 0.2 });
+    ioPage.observe(feedEl);
   }
   render(seed);
   onSnapshot(doc(db, "settings", "tiktokFeed"), snap => {
