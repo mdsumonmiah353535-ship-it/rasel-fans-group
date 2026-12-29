@@ -1,0 +1,10 @@
+.page-hidden{display:none!important}
+.new-page-btn{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0;padding:16px;border:2px solid #d4af37;border-radius:18px;background:linear-gradient(135deg,#1a1405,#2b2108);color:#ffd966;font-size:20px;cursor:pointer;text-align:left;box-shadow:0 0 18px rgba(212,175,55,.35)}
+.new-page-btn b{display:block;font-size:19px}
+.new-page-btn small{display:block;color:#e8d9a0;font-size:13px;margin-top:2px}
+.new-page-btn .arrow{margin-left:auto;font-size:26px}
+.new-page-btn:active{transform:scale(.98)}
+.new-page-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 4px}
+.new-page-head h2{color:#ffd966;margin:0}
+#backHomeBtn{border:2px solid #d4af37;background:#1a1405;color:#ffd966;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}
+.new-page-sub{color:#e8d9a0;margin:0 0 10px}
