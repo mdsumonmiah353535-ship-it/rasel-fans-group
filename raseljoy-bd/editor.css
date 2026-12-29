@@ -1,0 +1,16 @@
+.fe-card{background:linear-gradient(160deg,rgba(255,215,106,.10),rgba(0,0,0,.35));border:1px solid rgba(255,215,106,.55);border-radius:18px;padding:16px;margin:14px 0;color:#fff7e0}
+.fe-card h3{color:#ffd76a;margin:0 0 6px;font-size:1.25rem}
+.fe-card p{opacity:.92;line-height:1.5}
+.fe-note{background:rgba(0,0,0,.35);border:1px dashed rgba(255,215,106,.6);border-radius:12px;padding:10px;font-size:.92rem}
+.fe-card label{display:block;margin:12px 0 5px;font-weight:700;color:#ffe9a8}
+.fe-in,.fe-ta,.fe-sel{width:100%;box-sizing:border-box;background:#14100a;color:#fff7e0;border:1px solid rgba(255,215,106,.5);border-radius:12px;padding:11px;font-size:1rem}
+.fe-ta{min-height:64px;resize:vertical}
+.fe-row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;align-items:center}
+.fe-btn{background:linear-gradient(180deg,#ffe9a8,#d4a017);color:#241a00;border:0;border-radius:999px;padding:12px 20px;font-weight:800;font-size:1rem;cursor:pointer}
+.fe-btn.ghost{background:transparent;color:#ffd76a;border:1px solid #ffd76a}
+.fe-btn:disabled{opacity:.5}
+.fe-canvas{width:min(100%,360px);display:block;margin:10px auto;border:2px solid rgba(255,215,106,.7);border-radius:14px;background:#000}
+.fe-dp{width:min(100%,320px)}
+.fe-msg{min-height:1.4em;color:#ffe9a8;font-weight:700}
+.fe-prog{height:10px;background:#2a2110;border-radius:99px;overflow:hidden;display:none}
+.fe-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d4a017,#ffe9a8)}

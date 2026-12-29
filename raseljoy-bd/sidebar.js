@@ -29,6 +29,8 @@
     {id:'videogallery',ico:'🎬',title:'ভিডিও গ্যালারি',sub:'Facebook · YouTube · TikTok কার্ড',page:'new',sel:'.video-gallery'},
     {id:'slideshow',ico:'🖼️',title:'স্লাইডশো',sub:'ছবি নিজে নিজে বদলাবে',page:'home',sel:'.royal-slideshow,#bannerArea'},
     {id:'theme',ico:'🎨',title:'থিম বদল',sub:'সোনালি/নীল/সবুজ/লাইট',page:'home',sel:'.royal-theme-row,.theme-row'},
+    {label:'EDITOR · এডিট করুন'},
+    {id:'freeeditor',ico:'🎬',title:'ফটো ও ভিডিও এডিট করুন ফ্রীতে',sub:'ডুয়েট টেমপ্লেট ও DP বানান',page:'new',sel:'.fe-editor'},
     {label:'MODERN · আধুনিক ফিচার'},
     {id:'mf3d',ico:'🌀',title:'3D লোগো',sub:'ঘূর্ণি সোনালি লোগো',page:'new',sel:'.mf-3dlogo'},
     {id:'mfpart',ico:'✨',title:'সোনালি কণা বৃষ্টি',sub:'ঝলমলে স্ক্রিন',page:'new',sel:'.mf-particles'},

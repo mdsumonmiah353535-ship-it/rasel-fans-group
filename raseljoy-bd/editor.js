@@ -1,0 +1,202 @@
+/* Raseljoy BD free photo & video editor — 100% in-browser, no upload, no Firebase.
+   Honest limit: no AI image generation inside the app. Banner/DP "prompts" are
+   written by the member and rendered as golden design text over their own
+   photo/video. Nothing previous is removed. */
+(function(){
+"use strict";
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var DEF_TOP="Raseljoy — সিনেমাটিক ব্যানার, সবার ভালোবাসা ও সাপোর্ট চাই";
+var DEF_BOT="Editor — Sumon The Legend · Rasel Fan's Group";
+var DEF_TICK="এরকম সুন্দর সুন্দর ভিডিও দেখতে আইডিটা ফলো দিয়ে রাখুন এবং প্রোফাইলে WhatsApp লিংক আছে, চ্যানেলে যুক্ত হয়ে যান";
+function build(){
+ if(document.getElementById("freeEditor"))return;
+ var host=document.getElementById("newPage"); if(!host)return;
+ var sec=document.createElement("section");
+ sec.className="fe-card fe-editor"; sec.id="freeEditor";
+ sec.innerHTML=
+ '<h3>🎬 ফটো ও ভিডিও এডিট করুন ফ্রীতে</h3>'+
+ '<p>নিজের ভিডিও + মেয়ের ভিডিও দিয়ে ডুয়েট টেমপ্লেট বানান, আর ছবি দিয়ে DP বানান — সব ফ্রি, ফোনেই হবে, ডাউনলোডও ফোনেই।</p>'+
+ '<p class="fe-note">সত্যি কথা: অ্যাপের ভিতরে AI দিয়ে নতুন ছবি বানানো যায় না। আপনি যে <b>প্রম্পট</b> লিখবেন, সেটা সোনালি ব্যানার/DP ডিজাইনের লেখা হিসেবে বসবে, আর ছবি/ভিডিও আপনার দেওয়াটাই থাকবে — চেহারা একদম অরিজিনাল।</p>'+
+ '<h3 style="margin-top:18px">🎥 ডুয়েট ভিডিও টেমপ্লেট</h3>'+
+ '<label>⬆️ উপরের ব্যানারের প্রম্পট</label><textarea class="fe-ta" id="feTop">'+esc(DEF_TOP)+'</textarea>'+
+ '<label>⬇️ নিচের ব্যানারের প্রম্পট</label><textarea class="fe-ta" id="feBot">'+esc(DEF_BOT)+'</textarea>'+
+ '<label>📜 চলমান লেখা (নোটিশ) — নিজের মতো বদলে লিখুন</label><textarea class="fe-ta" id="feTick">'+esc(DEF_TICK)+'</textarea>'+
+ '<label>👤 আপনার ভিডিও</label><input type="file" accept="video/*" class="fe-in" id="feOwn">'+
+ '<label>💃 মেয়ের ভিডিও</label><input type="file" accept="video/*" class="fe-in" id="feGirl">'+
+ '<label>⏱️ ভিডিওর দৈর্ঘ্য</label><select class="fe-sel" id="feDur"><option value="7">৭ সেকেন্ড</option><option value="10">১০ সেকেন্ড</option><option value="15" selected>১৫ সেকেন্ড</option><option value="30">৩০ সেকেন্ড</option></select>'+
+ '<canvas class="fe-canvas" id="feCanvas" width="540" height="960"></canvas>'+
+ '<div class="fe-prog" id="feProg"><i></i></div>'+
+ '<div class="fe-row"><button class="fe-btn ghost" id="fePreview" type="button">▶ প্রিভিউ দেখুন</button>'+
+ '<button class="fe-btn" id="feMake" type="button">🎬 ভিডিও বানিয়ে ডাউনলোড</button></div>'+
+ '<p class="fe-msg" id="feMsg"></p>'+
+ '<h3 style="margin-top:22px">🖼️ DP বানানোর টেমপ্লেট</h3>'+
+ '<label>✍️ DP-র প্রম্পট / লেখা</label><textarea class="fe-ta" id="feDpPrompt" placeholder="যেমন: Rasel Fan\'s Group · Sumon The Legend 👑"></textarea>'+
+ '<label>👤 আপনার নাম</label><input class="fe-in" id="feDpName" placeholder="যেমন: Sumon The Legend">'+
+ '<label>🎨 DP স্টাইল</label><select class="fe-sel" id="feDpStyle"><option value="round">⭕ গোল সোনালি রিং</option><option value="royal">👑 রয়্যাল স্কয়ার</option><option value="glow">✨ গ্লো ফ্রেম</option></select>'+
+ '<label>📷 আপনার ছবি</label><input type="file" accept="image/*" class="fe-in" id="feDpFile">'+
+ '<canvas class="fe-canvas fe-dp" id="feDpCanvas" width="720" height="720"></canvas>'+
+ '<div class="fe-row"><button class="fe-btn" id="feDpDl" type="button">⬇️ DP ডাউনলোড</button></div>'+
+ '<p class="fe-msg" id="feDpMsg"></p>';
+ var modern=document.getElementById("modernPack");
+ if(modern&&modern.parentNode===host)host.insertBefore(sec,modern);else host.appendChild(sec);
+ init();
+}
+function wrap(ctx,text,x,y,maxW,lh,maxLines){
+ var words=String(text||"").split(/\s+/),line="",lines=[];
+ words.forEach(function(w){var t=line?line+" "+w:w;
+  if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w}else line=t;});
+ if(line)lines.push(line);
+ lines.slice(0,maxLines||3).forEach(function(l,i){ctx.fillText(l,x,y+i*lh)});
+ return Math.min(lines.length,maxLines||3);
+}
+function cover(ctx,media,dx,dy,dw,dh){
+ var vw=media.videoWidth||media.naturalWidth||dw,vh=media.videoHeight||media.naturalHeight||dh;
+ if(!vw||!vh)return;
+ var s=Math.max(dw/vw,dh/vh),sw=dw/s,sh=dh/s;
+ ctx.drawImage(media,(vw-sw)/2,(vh-sh)/2,sw,sh,dx,dy,dw,dh);
+}
+function banner(ctx,text,y,h,big){
+ var g=ctx.createLinearGradient(0,y,540,y+h);
+ g.addColorStop(0,"#1a1206");g.addColorStop(.5,"#4a3208");g.addColorStop(1,"#120c04");
+ ctx.fillStyle=g;ctx.fillRect(0,y,540,h);
+ ctx.strokeStyle="#ffd76a";ctx.lineWidth=3;ctx.strokeRect(4,y+4,532,h-8);
+ ctx.fillStyle="#ffd76a";ctx.textAlign="center";
+ ctx.font="34px sans-serif";ctx.fillText("👑",270,y+42);
+ ctx.font="bold "+(big?27:24)+"px sans-serif";ctx.fillStyle="#ffe9a8";
+ ctx.shadowColor="#d4a017";ctx.shadowBlur=12;
+ wrap(ctx,text,270,y+82,500,32,2);ctx.shadowBlur=0;
+}
+function init(){
+ var cv=$("#feCanvas"),ctx=cv.getContext("2d");
+ var own=document.createElement("video"),girl=document.createElement("video");
+ [own,girl].forEach(function(v){v.muted=true;v.playsInline=true;v.loop=true;v.preload="auto"});
+ var haveOwn=false,haveGirl=false,raf=null,startT=0;
+ function load(input,video,cb){input.addEventListener("change",function(){
+   var f=input.files&&input.files[0];if(!f)return;
+   video.src=URL.createObjectURL(f);video.load();
+   video.onloadeddata=function(){cb();draw(0)};});}
+ load($("#feOwn"),own,function(){haveOwn=true;msg("আপনার ভিডিও নেওয়া হয়েছে ✅")});
+ load($("#feGirl"),girl,function(){haveGirl=true;msg("মেয়ের ভিডিও নেওয়া হয়েছে ✅")});
+ function msg(t){$("#feMsg").textContent=t}
+ function draw(t){
+  ctx.fillStyle="#000";ctx.fillRect(0,0,540,960);
+  banner(ctx,$("#feTop").value,0,150,true);
+  /* dance split 150..770, thick black border */
+  ctx.save();ctx.beginPath();ctx.rect(0,150,266,620);ctx.clip();
+  if(haveOwn)cover(ctx,own,0,150,266,620);else{ctx.fillStyle="#241a08";ctx.fillRect(0,150,266,620);ctx.fillStyle="#ffd76a";ctx.font="bold 22px sans-serif";ctx.textAlign="center";ctx.fillText("আপনার ভিডিও",133,470)}
+  ctx.restore();
+  ctx.save();ctx.beginPath();ctx.rect(274,150,266,620);ctx.clip();
+  if(haveGirl)cover(ctx,girl,274,150,266,620);else{ctx.fillStyle="#2a0f1e";ctx.fillRect(274,150,266,620);ctx.fillStyle="#ffd76a";ctx.font="bold 22px sans-serif";ctx.textAlign="center";ctx.fillText("মেয়ের ভিডিও",407,470)}
+  ctx.restore();
+  ctx.fillStyle="#000";ctx.fillRect(266,150,8,620);ctx.fillRect(0,150,540,6);ctx.fillRect(0,764,540,6);
+  /* watermark */
+  ctx.font="bold 20px sans-serif";ctx.textAlign="center";
+  ctx.fillStyle="rgba(255,215,106,.55)";ctx.fillText("Sumon The Legend",270,462);
+  /* scrolling ticker */
+  var tick=$("#feTick").value||"";
+  ctx.fillStyle="#000";ctx.fillRect(0,486,540,44);
+  ctx.strokeStyle="#ffd76a";ctx.lineWidth=2;ctx.strokeRect(0,486,540,44);
+  ctx.font="bold 24px sans-serif";ctx.fillStyle="#fff";ctx.textAlign="left";
+  var w=Math.max(ctx.measureText(tick).width,1),span=w+560;
+  var x=540-(((t/1000)*130)%span);
+  ctx.fillText(tick,x,517);ctx.fillText(tick,x+span,517);
+  banner(ctx,$("#feBot").value,770,190,false);
+ }
+ draw(0);
+ ["feTop","feBot","feTick"].forEach(function(id){$("#"+id).addEventListener("input",function(){draw(performance.now()-startT)})});
+ function playBoth(){[own,girl].forEach(function(v){try{v.currentTime=0;v.play()}catch(e){}})}
+ function stopAll(){if(raf)cancelAnimationFrame(raf);raf=null;[own,girl].forEach(function(v){v.pause()})}
+ $("#fePreview").onclick=function(){
+  if(!haveOwn||!haveGirl){msg("আগে দুইটা ভিডিওই দিন ভাই 🙏");return}
+  stopAll();playBoth();startT=performance.now();
+  (function loop(){draw(performance.now()-startT);raf=requestAnimationFrame(loop)})();
+  msg("▶ প্রিভিউ চলছে — চলমান লেখা ডান থেকে বামে যাচ্ছে");
+  setTimeout(function(){if(!recording)stopAll()},16000);
+ };
+ var recording=false;
+ $("#feMake").onclick=function(){
+  if(recording)return;
+  if(!haveOwn||!haveGirl){msg("আগে দুইটা ভিডিওই দিন ভাই 🙏");return}
+  if(!window.MediaRecorder||!cv.captureStream){msg("এই ফোনের ব্রাউজারে ভিডিও বানানো যাচ্ছে না — Chrome দিয়ে চেষ্টা করুন।");return}
+  var dur=Math.min(parseInt($("#feDur").value,10)||15,30);
+  var stream=cv.captureStream(30);
+  try{ /* girl video sound, if the browser allows */
+   girl.muted=false;
+   var gs=girl.captureStream?girl.captureStream():(girl.mozCaptureStream?girl.mozCaptureStream():null);
+   if(gs)gs.getAudioTracks().forEach(function(tr){stream.addTrack(tr)});
+  }catch(e){}
+  var mime=["video/mp4","video/webm;codecs=vp9,opus","video/webm"].filter(function(m){try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}})[0]||"";
+  var rec;try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6000000}:undefined)}catch(e){msg("ভিডিও বানানো শুরু করা যায়নি: "+e.message);return}
+  var chunks=[];rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=function(){
+   recording=false;stopAll();girl.muted=true;
+   $("#feProg").style.display="none";$("#feMake").disabled=false;
+   var type=rec.mimeType||mime||"video/webm";
+   var blob=new Blob(chunks,{type:type});
+   var a=document.createElement("a");
+   a.href=URL.createObjectURL(blob);
+   a.download="raseljoy-duet."+(type.indexOf("mp4")>=0?"mp4":"webm");
+   document.body.appendChild(a);a.click();a.remove();
+   msg("✅ ভিডিও তৈরি! ডাউনলোড হয়েছে ("+(blob.size/1048576).toFixed(1)+" MB) — TikTok/Facebook-এ আপলোড করুন।");
+  };
+  recording=true;$("#feMake").disabled=true;
+  $("#feProg").style.display="block";
+  stopAll();playBoth();startT=performance.now();rec.start(250);
+  msg("🎬 ভিডিও বানানো হচ্ছে… "+dur+" সেকেন্ড অপেক্ষা করুন, পেজ বন্ধ করবেন না।");
+  (function loop(){
+    var el=(performance.now()-startT)/1000;
+    draw(performance.now()-startT);
+    $("#feProg").firstElementChild.style.width=Math.min(100,el/dur*100)+"%";
+    if(el<dur&&recording)raf=requestAnimationFrame(loop);
+    else if(recording){try{rec.stop()}catch(e){}}
+  })();
+ };
+ /* ---------- DP template ---------- */
+ var dpc=$("#feDpCanvas"),dctx=dpc.getContext("2d"),dpImg=null;
+ function drawDp(){
+  var style=$("#feDpStyle").value;
+  var g=dctx.createRadialGradient(360,320,80,360,360,520);
+  g.addColorStop(0,"#4a3208");g.addColorStop(1,"#0d0903");
+  dctx.fillStyle=g;dctx.fillRect(0,0,720,720);
+  dctx.save();
+  if(style==="round"){dctx.beginPath();dctx.arc(360,330,250,0,7);dctx.clip()}
+  else{dctx.beginPath();dctx.rect(70,50,580,560);dctx.clip()}
+  if(dpImg)cover(dctx,dpImg,style==="round"?110:70,style==="round"?80:50,style==="round"?500:580,style==="round"?500:560);
+  else{dctx.fillStyle="#241a08";dctx.fillRect(0,0,720,720);dctx.fillStyle="#ffd76a";dctx.font="bold 34px sans-serif";dctx.textAlign="center";dctx.fillText("আপনার ছবি দিন 📷",360,350)}
+  dctx.restore();
+  dctx.strokeStyle="#ffd76a";dctx.lineWidth=style==="glow"?16:9;
+  dctx.shadowColor="#d4a017";dctx.shadowBlur=style==="glow"?42:16;
+  if(style==="round"){dctx.beginPath();dctx.arc(360,330,254,0,7);dctx.stroke();
+    dctx.lineWidth=3;dctx.beginPath();dctx.arc(360,330,272,0,7);dctx.stroke();}
+  else dctx.strokeRect(66,46,588,568);
+  dctx.shadowBlur=0;dctx.textAlign="center";
+  dctx.font="44px sans-serif";dctx.fillText("👑",360,style==="round"?108:96);
+  var name=$("#feDpName").value.trim();
+  if(name){dctx.font="bold 42px sans-serif";dctx.fillStyle="#ffe9a8";
+    dctx.shadowColor="#000";dctx.shadowBlur=10;dctx.fillText(name,360,652);dctx.shadowBlur=0;}
+  var prompt=$("#feDpPrompt").value.trim();
+  if(prompt){dctx.font="bold 27px sans-serif";dctx.fillStyle="#ffd76a";
+    wrap(dctx,prompt,360,name?692:662,640,32,1);}
+ }
+ drawDp();
+ $("#feDpFile").addEventListener("change",function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  var img=new Image();img.onload=function(){dpImg=img;drawDp();$("#feDpMsg").textContent="ছবি বসানো হয়েছে ✅ এবার ডাউনলোড করুন।"};
+  img.src=URL.createObjectURL(f);
+ });
+ ["feDpPrompt","feDpName","feDpStyle"].forEach(function(id){
+  $("#"+id).addEventListener("input",drawDp);$("#"+id).addEventListener("change",drawDp);});
+ $("#feDpDl").onclick=function(){
+  if(!dpImg){$("#feDpMsg").textContent="আগে আপনার ছবি দিন ভাই 🙏";return}
+  drawDp();
+  var a=document.createElement("a");a.href=dpc.toDataURL("image/png");
+  a.download="raseljoy-dp.png";document.body.appendChild(a);a.click();a.remove();
+  $("#feDpMsg").textContent="✅ DP ডাউনলোড হয়েছে!";
+ };
+}
+var tries=0;(function wait(){
+ if(document.getElementById("newPage")){build();return}
+ if(tries++<30)setTimeout(wait,300);
+})();
+})();
