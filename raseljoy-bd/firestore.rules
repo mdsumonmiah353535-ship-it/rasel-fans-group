@@ -109,5 +109,25 @@ service cloud.firestore {
         && request.resource.data.folderId == resource.data.folderId;
       allow delete: if signedIn() && isFolderAdmin(resource.data.folderId);
     }
+
+    // App stats (free): devices record themselves, logins record own uid.
+    // Reading the numbers is Super Admin only.
+    match /appStatsDevices/{id} {
+      allow read: if isSuper();
+      allow create, update: if request.resource.data.keys().hasOnly(['installed','visits','lastSeenAt','platform'])
+        && request.resource.data.installed is bool
+        && request.resource.data.visits is int
+        && request.resource.data.platform is string && request.resource.data.platform.size() <= 40;
+      allow delete: if isSuper();
+    }
+    match /appStatsLogins/{uid} {
+      allow read: if isSuper();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.keys().hasOnly(['uid','name','email','photo','loginCount','lastLoginAt'])
+        && request.resource.data.loginCount is int;
+      allow delete: if isSuper();
+    }
   }
 }
