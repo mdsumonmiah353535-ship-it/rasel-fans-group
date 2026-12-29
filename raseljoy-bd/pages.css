@@ -17,3 +17,8 @@
 .wa-feedback{border-color:#25d366}
 .wa-rules{margin:10px 0;padding:12px 14px;border:1px solid #d4af37;border-radius:14px;background:#171208;color:#f3e5bb}
 .wa-rules summary{cursor:pointer;font-weight:700;color:#ffd966}.wa-rules ol{margin:12px 0 4px;padding-left:22px;line-height:1.7;font-size:14px}
+
+.wa-help-sub{text-align:center;color:#e8d9a0;margin:-6px 0 12px;font-size:13px}
+.wa-help-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.wa-help-grid .wa-help-btn{margin:0}
+@media(min-width:560px){.wa-help-grid{grid-template-columns:1fr 1fr 1fr}.wa-help-grid .wa-help-btn{flex-direction:column;text-align:center}.wa-help-grid .wa-help-btn i{display:none}}
