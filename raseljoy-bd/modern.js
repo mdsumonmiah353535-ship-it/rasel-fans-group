@@ -140,7 +140,7 @@ function init(){
  if(navigator.getBattery)navigator.getBattery().then(function(b){function u(){$('#mfBattery').textContent=bn(Math.round(b.level*100))+'%'+(b.charging?' ⚡':'')}u();b.onlevelchange=u;b.onchargingchange=u}).catch(function(){$('#mfBattery').textContent='জানা যায়নি'});
  else $('#mfBattery').textContent='জানা যায়নি';
  /* flash */
- $('#mfFlashBtn').onclick=function(){var d=document.createElement('div');d.className='mf-flash';d.innerHTML='<button class="mf-btn">বন্ধ করুন ✕</button>';d.onclick=function(){d.remove()};document.body.appendChild(d)};
+ $('#mfFlashBtn').onclick=function(){if(document.getElementById('mfFlashOverlay'))return;var d=document.createElement('div');d.id='mfFlashOverlay';d.className='mf-flash-overlay';d.innerHTML='<button class="mf-btn" type="button">বন্ধ করুন ✕</button>';d.onclick=function(){d.remove()};document.body.appendChild(d)};
  /* share */
  var url='https://mdsumonmiah353535-ship-it.github.io/rasel-fans-group/';
  $('#mfShareBtn').onclick=function(){if(navigator.share)navigator.share({title:'Raseljoy BD',text:'♛ Raseljoy BD — Rasel Fan\'s Group অ্যাপ ❤️',url:url}).catch(function(){});else $('#mfShareMsg').textContent=url};

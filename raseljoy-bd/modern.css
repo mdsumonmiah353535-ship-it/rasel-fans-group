@@ -29,5 +29,29 @@
 .mf-canvas{max-width:100%;border-radius:14px;border:1px solid rgba(255,215,106,.5)}
 .mf-game{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;margin:10px auto}
 .mf-game button{font-size:1.6rem;padding:16px 0;border-radius:12px;border:1px solid rgba(255,215,106,.5);background:rgba(0,0,0,.4);cursor:pointer}
-.mf-flash{position:fixed;inset:0;background:#fff;z-index:999;display:flex;align-items:flex-end;justify-content:center;padding:30px}
+/* Screen-light overlay: ONLY the element created by the আলো জ্বালান button.
+   The feature card also uses class mf-flash, so the overlay must not share it. */
+.mf-card.mf-flash{position:static;background:linear-gradient(160deg,rgba(255,215,106,.10),rgba(255,255,255,.03))}
+.mf-flash-overlay{position:fixed;inset:0;background:#fff;z-index:10001;display:flex;align-items:flex-end;justify-content:center;padding:30px;box-sizing:border-box}
+/* Header: full app name always visible on one line, nothing covering it */
+header.top .brand{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
+header.top .menu-btn{width:38px;height:38px;flex:0 0 38px;font-size:19px}
+header.top .brand img,header.top #appLogo{width:48px;height:48px;flex:0 0 48px}
+header.top .brand-copy{flex:1 1 auto;min-width:0}
+header.top .brand-title{font-size:clamp(18px,5.4vw,28px)!important;white-space:nowrap;overflow:visible;line-height:1.15}
+header.top .install-btn{flex:0 0 auto;margin-left:0;padding:7px 8px;font-size:11px;white-space:nowrap}
+header.top .icon-btn{flex:0 0 auto;margin-left:0;font-size:22px;padding:2px}
+/* Sidebar brand: name on one line, fully visible */
+.sidebar-brand>div{min-width:0;flex:1 1 auto}
+.sidebar-brand b{white-space:nowrap;font-size:clamp(17px,5vw,21px)}
+.sidebar-brand img{flex:0 0 auto}
+.sidebar-close{flex:0 0 auto}
+@media (max-width:380px){
+ header.top .brand{gap:6px}
+ header.top .menu-btn{width:34px;height:34px;flex-basis:34px}
+ header.top .brand img,header.top #appLogo{width:42px;height:42px;flex-basis:42px}
+ header.top .brand-title{font-size:clamp(16px,5vw,20px)!important}
+ header.top .install-btn{padding:6px 7px;font-size:10px}
+ header.top .icon-btn{font-size:19px}
+}
 @media (prefers-reduced-motion:reduce){.mf-logo3d img{animation:none}}
