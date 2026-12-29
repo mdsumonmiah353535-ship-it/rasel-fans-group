@@ -44,6 +44,11 @@ function isSuper(){return currentRole==="superAdmin"}
 async function auditAction(action,target="",folderId="",details={}){if(!currentUser)return;try{await addDoc(collection(db,"adminAudit"),{actorUid:currentUser.uid,actorEmail:currentUser.email||"",actorName:currentUser.displayName||"",actorRole:currentRole,action,target:String(target),folderId:String(folderId||""),details,createdAt:Date.now()});}catch(e){console.error("Admin audit log failed:",e);throw new Error("কাজটি হয়েছে, কিন্তু অডিট রেকর্ড সংরক্ষণ হয়নি: "+e.message);}}
 async function renderAuditLog(){if(!isSuper())return;try{const snap=await getDocs(query(collection(db,"adminAudit"),orderBy("createdAt","desc")));const rows=[];snap.forEach(d=>rows.push(d.data()));showPanel("অ্যাডমিন কাজের হিসাব",rows.slice(0,100).map(x=>`<article class="member-card" style="display:block"><b>${clean(x.action||"কাজ")}</b><p>${clean(x.actorName||x.actorEmail)} (${clean(x.actorRole)})</p><small>${clean(x.target)} ${x.folderId?"• ফোল্ডার "+clean(x.folderId):""}<br>${new Date(x.createdAt||0).toLocaleString("bn-BD")}</small></article>`).join("")||"এখনো কোনো অ্যাডমিন কাজের রেকর্ড নেই।");}catch(e){showPanel("অ্যাডমিন কাজের হিসাব","রেকর্ড দেখা যায়নি: "+clean(e.message));}}
 function isFolderAdmin(id){return isSuper()||(currentRole==="folderAdmin" && String(window.myFolderId)===String(id))}
+// Permissions (owner rule): app content/settings changes & additions = Super Admin only.
+// Sole exception: member add/edit/delete inside a member folder = Super Admin or that folder's Admin.
+function canManageMembers(id){return isFolderAdmin(id)}
+function requireSuper(){if(isSuper())return true;alert("এই কাজ শুধু Super Admin করতে পারবেন।");return false}
+function requireMemberManager(id){if(canManageMembers(id))return true;alert("সদস্য যোগ/সম্পাদনা/মুছে ফেলা শুধু Super Admin ও এই ফোল্ডারের Admin করতে পারবেন।");return false}
 async function groupTiles(){
   const defaults=["Rasel Fan's Group","গ্রুপ ফোল্ডার ২","গ্রুপ ফোল্ডার ৩","গ্রুপ ফোল্ডার ৪","গ্রুপ ফোল্ডার ৫","গ্রুপ ফোল্ডার ৬","গ্রুপ ফোল্ডার ৭","গ্রুপ ফোল্ডার ৮"];
   let folders=[];
@@ -81,7 +86,7 @@ async function renderFolderManagement(){
       const visibilityButton=!f.deleted?(f.hidden?`<button class="small-btn" data-unhide-folder="${clean(f.id)}">Unhide — সবাই দেখবে</button>`:`<button class="small-btn" data-hide-folder="${clean(f.id)}">Hide — শুধু Super Admin</button>`):"";
       return `<div class="member-card"><div style="flex:1"><b>${clean(f.name)}</b><br><small>সদস্য: ${count} • ফোল্ডার অ্যাডমিন: ${admins} • ID: ${clean(f.id)} • ${f.deleted?"মুছে রাখা":f.hidden?"লুকানো":"সবার জন্য দৃশ্যমান"}</small></div>${visibilityButton}${f.deleted?`<button class="small-btn" data-restore-folder="${clean(f.id)}">আবার চালু</button>`:canDelete?`<button class="small-btn" data-delete-folder="${clean(f.id)}" data-custom-folder="${f.custom?"yes":"no"}">ফোল্ডার ডিলিট</button>`:`<small>${f.id==="1"?"মূল ফোল্ডার সুরক্ষিত":"সদস্য/অ্যাডমিন থাকায় ডিলিট বন্ধ"}</small>`}</div>`;
     }).join("")||"কোনো ফোল্ডার নেই।";
-    host.querySelectorAll("[data-delete-folder]").forEach(btn=>btn.onclick=async()=>{
+    host.querySelectorAll("[data-delete-folder]").forEach(btn=>btn.onclick=async()=>{if(!requireSuper())return;
       const id=btn.dataset.deleteFolder;
       if(!confirm("এই খালি ফোল্ডারটি মুছবেন? ফোল্ডারের সদস্য ও অ্যাডমিন না থাকলেই শুধু মুছতে পারবেন।"))return;
       try{
@@ -99,7 +104,7 @@ async function renderFolderManagement(){
       try{await setDoc(doc(db,"folders",id),{hidden,updatedAt:Date.now()},{merge:true});await auditAction(hidden?"সদস্য ফোল্ডার Hide":"সদস্য ফোল্ডার Unhide",id,id);await groupTiles();await renderFolderManagement();}
       catch(e){alert("ফোল্ডারের দৃশ্যমানতা পরিবর্তন হয়নি: "+e.message);btn.disabled=false;}
     });
-    host.querySelectorAll("[data-restore-folder]").forEach(btn=>btn.onclick=async()=>{
+    host.querySelectorAll("[data-restore-folder]").forEach(btn=>btn.onclick=async()=>{if(!requireSuper())return;
       try{await setDoc(doc(db,"folders",btn.dataset.restoreFolder),{deleted:false,updatedAt:Date.now()},{merge:true});await auditAction("সদস্য ফোল্ডার পুনরায় চালু",btn.dataset.restoreFolder,btn.dataset.restoreFolder);await groupTiles();await renderFolderManagement();}catch(e){alert("ফোল্ডার চালু করা যায়নি: "+e.message);}
     });
   }catch(e){host.textContent="ফোল্ডার তালিকা লোড হয়নি: "+e.message;}
@@ -136,7 +141,7 @@ async function renderBannerManagement(){
       const b=d.data()||{},item=document.createElement("div"),img=document.createElement("img"),info=document.createElement("div"),del=document.createElement("button");
       item.className="member-card";img.src=b.imageUrl||b.image||b.url||b.bannerUrl||"";img.alt=b.title||"ব্যানার";img.style.cssText="width:76px;height:48px;object-fit:cover;border-radius:8px";
       info.style.flex="1";info.innerHTML=`<b>${clean(b.title||"ব্যানার")}</b><br><small>${new Date(b.createdAt||0).toLocaleString("bn-BD")}</small>`;
-      del.className="small-btn";del.textContent="ডিলিট";del.onclick=async()=>{
+      del.className="small-btn";del.textContent="ডিলিট";del.onclick=async()=>{if(!requireSuper())return;
         if(!confirm("এই ব্যানারটি মুছে ফেলবেন?"))return;
         del.disabled=true;try{await deleteDoc(doc(db,"banners",d.id));await auditAction("ব্যানার মুছে ফেলা",b.title||d.id);await renderBannerManagement();alert("ব্যানার মুছে ফেলা হয়েছে।");}catch(e){alert("ব্যানার মুছতে পারেননি: "+e.message);del.disabled=false;}
       };
@@ -165,7 +170,7 @@ async function openGroup(id){
   showPanel(folderName,head+'<div class="fan-members-grid">'+(cards||'<p>এখনো কোনো সদস্য যোগ করা হয়নি।</p>')+'</div>');
   if(isFolderAdmin(id)){
     $("panelBody").insertAdjacentHTML("beforeend",'<hr><h3>সদস্য যোগ করুন</h3><label>নাম<input id="mName" placeholder="সদস্যের নাম"></label><label>পদবী<input id="mRole" placeholder="যেমন: গ্রুপ সদস্য"></label><label>TikTok লিংক<input id="mTikTok" type="url" placeholder="https://www.tiktok.com/@username"></label><label>ছবির HTTPS লিংক (ঐচ্ছিক)<input id="mPhoto" type="url" placeholder="https://..."></label><button id="saveMember" class="gold-btn">সদস্য যোগ করুন</button>');
-    $("saveMember").addEventListener("click",async()=>{
+    $("saveMember").addEventListener("click",async()=>{if(!requireMemberManager(id))return;
       const name=$("mName").value.trim(),role=$("mRole").value.trim(),tiktok=$("mTikTok").value.trim(),photoUrl=$("mPhoto").value.trim(),button=$("saveMember");
       if(!name||!role)return alert("নাম ও পদবী লিখুন।");
       if(tiktok&&!/^https:\/\/(www\.)?tiktok\.com\//i.test(tiktok))return alert("সঠিক TikTok HTTPS লিংক দিন।");
@@ -173,14 +178,14 @@ async function openGroup(id){
       button.disabled=true;try{await addDoc(collection(db,"members"),{folderId:String(id),name,role,tiktok,photoUrl,createdAt:Date.now()});await auditAction("সদস্য যোগ",name,id);await openGroup(id);}catch(e){alert("সদস্য যোগ করা যায়নি: "+e.message);button.disabled=false;}
     });
   }
-  document.querySelectorAll("[data-edit-member]").forEach(b=>b.onclick=async()=>{
+  document.querySelectorAll("[data-edit-member]").forEach(b=>b.onclick=async()=>{if(!requireMemberManager(id))return;
     const name=prompt("সদস্যের নাম লিখুন:",b.dataset.name||"");if(name===null)return;if(!name.trim())return alert("নাম খালি রাখা যাবে না。");
     const role=prompt("সদস্যের পদবী লিখুন:",b.dataset.role||"");if(role===null)return;if(!role.trim())return alert("পদবী খালি রাখা যাবে না。");
     const tiktok=prompt("TikTok HTTPS লিংক লিখুন:",b.dataset.tiktok||"");if(tiktok===null)return;if(tiktok.trim()&&!/^https:\/\/(www\.)?tiktok\.com\//i.test(tiktok.trim()))return alert("সঠিক TikTok HTTPS লিংক দিন।");
     const photoUrl=prompt("ছবির HTTPS লিংক (না থাকলে ফাঁকা রাখুন):",b.dataset.photo||"");if(photoUrl===null)return;if(photoUrl.trim()&&!/^https:\/\//i.test(photoUrl.trim()))return alert("ছবির HTTPS লিংক দিন।");
     try{await updateDoc(doc(db,"members",b.dataset.editMember),{name:name.trim(),role:role.trim(),tiktok:tiktok.trim(),photoUrl:photoUrl.trim()});await auditAction("সদস্যের তথ্য সম্পাদনা",name.trim(),id);await openGroup(id);}catch(e){alert("সদস্যের তথ্য পরিবর্তন করা যায়নি: "+e.message);}
   });
-  document.querySelectorAll("[data-del-member]").forEach(b=>b.onclick=async()=>{if(!confirm("এই সদস্যকে ফোল্ডার থেকে মুছবেন?"))return;try{await deleteDoc(doc(db,"members",b.dataset.delMember));await auditAction("সদস্য মুছে ফেলা",b.dataset.delMember,id);await openGroup(id);}catch(e){alert("সদস্য মুছতে পারেননি: "+e.message);}});
+  document.querySelectorAll("[data-del-member]").forEach(b=>b.onclick=async()=>{if(!requireMemberManager(id))return;if(!confirm("এই সদস্যকে ফোল্ডার থেকে মুছবেন?"))return;try{await deleteDoc(doc(db,"members",b.dataset.delMember));await auditAction("সদস্য মুছে ফেলা",b.dataset.delMember,id);await openGroup(id);}catch(e){alert("সদস্য মুছতে পারেননি: "+e.message);}});
 }
 // Gifter ranking: rank 1 = biggest/top. Gifters without a saved rank keep the
 // legacy order (collection order reversed, as the ranking showed before).
@@ -201,7 +206,7 @@ async function openGifters(){
   const list=await loadGiftersRanked();let html="";
   list.forEach((g,i)=>{html+=`<div class="member-card"><img src="${clean(g.photoUrl||"")}" onerror="this.style.display='none'"><div><b>#${i+1} ${clean(g.name)}</b><br>${g.tiktokUrl?`<a target="_blank" rel="noopener" href="${clean(g.tiktokUrl)}">TikTok প্রোফাইল</a>`:""}${isSuper()?`<br><label>র‍্যাংক <input type="number" min="1" max="${list.length}" step="1" value="${i+1}" data-rank-input="${g.id}" style="width:64px"></label> <button class="small-btn" data-rank-gifter="${g.id}">র‍্যাংক সেভ</button>`:""}</div>${isSuper()?`<button class="small-btn" data-del-gifter="${g.id}">মুছুন</button>`:""}</div>`});
   showPanel("Raseljoy all Gifters",html||"এখনো কোনো গিফটার যোগ করা হয়নি।");
-  document.querySelectorAll("[data-rank-gifter]").forEach(b=>b.onclick=async()=>{
+  document.querySelectorAll("[data-rank-gifter]").forEach(b=>b.onclick=async()=>{if(!requireSuper())return;
     const input=document.querySelector(`[data-rank-input="${b.dataset.rankGifter}"]`);
     let target=parseInt(input?.value,10);
     if(!Number.isFinite(target)||target<1)return alert("সঠিক র‍্যাংক নম্বর দিন (১ বা তার বেশি)।");
@@ -211,7 +216,7 @@ async function openGifters(){
     try{await saveGifterRanks(list);await auditAction("গিফটার র‍্যাংক বদল",moved.name||moved.id,"",{rank:target});alert(`✅ ${moved.name||"গিফটার"} এখন #${target} র‍্যাংকে। বাকিরা অটোমেটিক সরে গেছে।`);openGifters();}
     catch(e){alert("র‍্যাংক সেভ হয়নি: "+e.message);openGifters();}
   });
-  document.querySelectorAll("[data-del-gifter]").forEach(b=>b.onclick=async()=>{await deleteDoc(doc(db,"gifters",b.dataset.delGifter));await auditAction("গিফটার মুছে ফেলা",b.dataset.delGifter);openGifters()});
+  document.querySelectorAll("[data-del-gifter]").forEach(b=>b.onclick=async()=>{if(!requireSuper())return;await deleteDoc(doc(db,"gifters",b.dataset.delGifter));await auditAction("গিফটার মুছে ফেলা",b.dataset.delGifter);openGifters()});
 }
 function subscribePublic(){
   unsubscribers.push(onSnapshot(doc(db,"settings","home"),snap=>{
@@ -272,7 +277,7 @@ async function renderFolderAdmins(){
       const u=userSnap.data(),item=document.createElement("div"),info=document.createElement("div"),btn=document.createElement("button");
       item.className="member-card";info.innerHTML=`<b>${clean(u.email||"ইমেইল নেই")}</b><br><small>গ্রুপ ফোল্ডার ${clean(u.folderId||"—")}</small>`;
       btn.className="small-btn";btn.textContent="অ্যাডমিন বাতিল";
-      btn.onclick=async()=>{if(!confirm(`${u.email||"এই সদস্য"}-এর ফোল্ডার অ্যাডমিন ক্ষমতা বাতিল করবেন?`))return;try{await updateDoc(doc(db,"users",userSnap.id),{role:"member",folderId:deleteField()});await auditAction("ফোল্ডার অ্যাডমিন বাতিল",u.email,u.folderId);await renderFolderAdmins();alert("ফোল্ডার অ্যাডমিন ক্ষমতা বাতিল হয়েছে।");}catch(e){alert("পরিবর্তন করা যায়নি: "+e.message);}};
+      btn.onclick=async()=>{if(!requireSuper())return;if(!confirm(`${u.email||"এই সদস্য"}-এর ফোল্ডার অ্যাডমিন ক্ষমতা বাতিল করবেন?`))return;try{await updateDoc(doc(db,"users",userSnap.id),{role:"member",folderId:deleteField()});await auditAction("ফোল্ডার অ্যাডমিন বাতিল",u.email,u.folderId);await renderFolderAdmins();alert("ফোল্ডার অ্যাডমিন ক্ষমতা বাতিল হয়েছে।");}catch(e){alert("পরিবর্তন করা যায়নি: "+e.message);}};
       item.append(info,btn);host.append(item);
     });
   }catch(e){host.textContent="তালিকা লোড করা যায়নি: "+e.message;}
@@ -344,7 +349,7 @@ async function openGallery(){
         const g={id:d.id,...d.data()},idx=shown++;
         const slide=document.createElement("section");
         slide.className="gallery-full-slide";slide.dataset.galleryIndex=String(idx);
-        slide.innerHTML='<img class="gallery-full-image" src="'+clean(g.imageUrl)+'" alt="'+clean(g.caption||"Gallery photo")+'" loading="'+(idx<2?"eager":"lazy")+'" draggable="false"><div class="gallery-full-shade"></div><div class="gallery-full-caption"><b>'+clean(g.caption||"ছবি")+'</b><small>'+clean(g.author||"সদস্য")+'</small></div><div class="gallery-full-actions"><button class="gallery-full-download" type="button" data-download-gallery="'+clean(g.imageUrl)+'" data-download-name="'+clean(g.caption||"Raseljoy-BD-photo")+'" aria-label="ছবি ডাউনলোড">↓</button>'+(((currentUser&&currentUser.uid===g.uid)||isSuper())?'<button class="gallery-full-delete" type="button" data-del-gallery="'+clean(g.id)+'" aria-label="ছবি মুছুন">মুছুন</button>':"")+'</div><div class="gallery-full-counter">'+(idx+1)+'</div>';
+        slide.innerHTML='<img class="gallery-full-image" src="'+clean(g.imageUrl)+'" alt="'+clean(g.caption||"Gallery photo")+'" loading="'+(idx<2?"eager":"lazy")+'" draggable="false"><div class="gallery-full-shade"></div><div class="gallery-full-caption"><b>'+clean(g.caption||"ছবি")+'</b><small>'+clean(g.author||"সদস্য")+'</small></div><div class="gallery-full-actions"><button class="gallery-full-download" type="button" data-download-gallery="'+clean(g.imageUrl)+'" data-download-name="'+clean(g.caption||"Raseljoy-BD-photo")+'" aria-label="ছবি ডাউনলোড">↓</button>'+(isSuper()?'<button class="gallery-full-delete" type="button" data-del-gallery="'+clean(g.id)+'" aria-label="ছবি মুছুন">মুছুন</button>':"")+'</div><div class="gallery-full-counter">'+(idx+1)+'</div>';
         scroll.appendChild(slide);
       });
       hasMore=docs.length===20;more.hidden=!hasMore;
@@ -357,6 +362,7 @@ async function openGallery(){
     const b=event.target.closest("[data-download-gallery],[data-del-gallery]");
     if(!b)return;
     if(b.hasAttribute("data-del-gallery")){
+      if(!requireSuper())return;
       if(!confirm("এই ছবিটি মুছে ফেলবেন?"))return;
       try{await deleteDoc(doc(db,"gallery",b.dataset.delGallery));if(isSuper())await auditAction("গ্যালারির ছবি মুছে ফেলা",b.dataset.delGallery);openGallery();}
       catch(e){alert("ছবি মুছতে পারেননি: "+e.message);}
@@ -411,7 +417,7 @@ async function openPosts(){
       snap.forEach(d=>{
         const p={id:d.id,...d.data()},card=document.createElement("article");
         card.className="member-card";card.style.cssText="display:block;padding:14px";
-        card.innerHTML='<b>'+clean(p.author||"সদস্য")+'</b><p style="white-space:pre-wrap">'+clean(p.text||"")+'</p><small>'+new Date(p.createdAt||Date.now()).toLocaleString("bn-BD")+'</small><div style="display:flex;gap:8px;margin-top:10px"><button class="small-btn" data-like-post="'+clean(p.id)+'">❤️ '+Number(p.likes||0)+'</button>'+(((currentUser&&currentUser.uid===p.uid)||isSuper())?'<button class="small-btn" data-del-post="'+clean(p.id)+'">মুছুন</button>':"")+'</div>';
+        card.innerHTML='<b>'+clean(p.author||"সদস্য")+'</b><p style="white-space:pre-wrap">'+clean(p.text||"")+'</p><small>'+new Date(p.createdAt||Date.now()).toLocaleString("bn-BD")+'</small><div style="display:flex;gap:8px;margin-top:10px"><button class="small-btn" data-like-post="'+clean(p.id)+'">❤️ '+Number(p.likes||0)+'</button>'+(isSuper()?'<button class="small-btn" data-del-post="'+clean(p.id)+'">মুছুন</button>':"")+'</div>';
         host.appendChild(card);rendered++;
       });
       hasMore=snap.docs.length===10;more.hidden=!hasMore;
@@ -427,6 +433,7 @@ async function openPosts(){
       try{await updateDoc(doc(db,"posts",like.dataset.likePost),{likes:increment(1)});const n=Number((like.textContent.match(/\d+/)||["0"])[0])+1;like.textContent="❤️ "+n;}
       catch(e){alert("লাইক দেওয়া যায়নি: "+e.message);like.disabled=false;}
     }else if(del){
+      if(!requireSuper())return;
       if(!confirm("এই পোস্টটি মুছে ফেলবেন?"))return;
       try{await deleteDoc(doc(db,"posts",del.dataset.delPost));if(isSuper())await auditAction("পোস্ট মুছে ফেলা",del.dataset.delPost);del.closest("article")?.remove();}
       catch(e){alert("পোস্ট মুছতে পারেননি: "+e.message);}
