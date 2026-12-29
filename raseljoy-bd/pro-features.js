@@ -61,9 +61,14 @@
       .then(function(j){
         var docs=(j.documents||[]).map(function(d){var f=d.fields||{};
           return{name:(f.name||{}).stringValue||'গিফটার',photo:(f.photoUrl||{}).stringValue||'group-logo.jpg',
-                 tiktok:(f.tiktokUrl||{}).stringValue||'#',level:Number((f.level||{}).integerValue||0)};});
-        // Gifters are stored smallest-first; reverse so biggest is #1 (level, if set, wins)
-        if(docs.some(function(g){return g.level>0;}))docs.sort(function(a,b){return b.level-a.level;});
+                 tiktok:(f.tiktokUrl||{}).stringValue||'#',level:Number((f.level||{}).integerValue||0),
+                 rank:Number((f.rank||{}).integerValue||0)};});
+        // Admin-set rank wins (#1 = biggest/top); unranked keep legacy order after ranked.
+        // With no ranks at all, legacy order reversed so biggest is #1 (level, if set, wins).
+        var legacy=docs.slice().reverse();
+        if(docs.some(function(g){return g.rank>0;}))
+          docs.sort(function(a,b){return ((a.rank>0?a.rank:1e9)-(b.rank>0?b.rank:1e9))||(legacy.indexOf(a)-legacy.indexOf(b));});
+        else if(docs.some(function(g){return g.level>0;}))docs.sort(function(a,b){return b.level-a.level;});
         else docs.reverse();
         if(!docs.length){box.innerHTML='<p>গিফটার তালিকা শীঘ্রই আসছে ❤️</p>';return;}
         var medals=['🥇','🥈','🥉'];

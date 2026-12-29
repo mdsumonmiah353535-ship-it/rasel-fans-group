@@ -1,4 +1,4 @@
-const CACHE_NAME = "raseljoy-bd-shell-v51";
+const CACHE_NAME = "raseljoy-bd-shell-v52";
 const APP_SHELL = [
   "./", "./index.html", "./style.css", "./app.js", "./member-data.js", "./firebase-config.js",
   "./logo.svg", "./banner.jpg", "./group-logo.jpg", "./manifest.webmanifest?v=36", "./icons/app-icon.svg", "./enhancements.css?v=20261212-2", "./enhancements.js", "./royal-theme.css?v=1", "./community-hub.js", "./community-hub.css?v=1", "./pro-features.css?v=1", "./pro-features.js?v=2", "./pk-match.css?v=1", "./pk-match.js?v=1", "./pro-theme.css?v=2"

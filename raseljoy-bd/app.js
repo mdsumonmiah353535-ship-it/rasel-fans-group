@@ -182,10 +182,35 @@ async function openGroup(id){
   });
   document.querySelectorAll("[data-del-member]").forEach(b=>b.onclick=async()=>{if(!confirm("এই সদস্যকে ফোল্ডার থেকে মুছবেন?"))return;try{await deleteDoc(doc(db,"members",b.dataset.delMember));await auditAction("সদস্য মুছে ফেলা",b.dataset.delMember,id);await openGroup(id);}catch(e){alert("সদস্য মুছতে পারেননি: "+e.message);}});
 }
+// Gifter ranking: rank 1 = biggest/top. Gifters without a saved rank keep the
+// legacy order (collection order reversed, as the ranking showed before).
+async function loadGiftersRanked(){
+  const s=await getDocs(collection(db,"gifters"));const list=[];
+  s.forEach(d=>list.push({id:d.id,...d.data()}));
+  const legacy=[...list].reverse();
+  if(list.some(g=>Number(g.rank)>0))
+    list.sort((a,b)=>((Number(a.rank)>0?Number(a.rank):1e9)-(Number(b.rank)>0?Number(b.rank):1e9))||(legacy.indexOf(a)-legacy.indexOf(b)));
+  else list.reverse();
+  return list;
+}
+async function saveGifterRanks(list){
+  for(let i=0;i<list.length;i++)
+    if(Number(list[i].rank)!==i+1){await updateDoc(doc(db,"gifters",list[i].id),{rank:i+1});list[i].rank=i+1;}
+}
 async function openGifters(){
-  const s=await getDocs(collection(db,"gifters"));let html="";
-  s.forEach(d=>{const g=d.data();html+=`<div class="member-card"><img src="${clean(g.photoUrl||"")}" onerror="this.style.display='none'"><div><b>${clean(g.name)}</b><br>${g.tiktokUrl?`<a target="_blank" rel="noopener" href="${clean(g.tiktokUrl)}">TikTok প্রোফাইল</a>`:""}</div>${isSuper()?`<button class="small-btn" data-del-gifter="${d.id}">মুছুন</button>`:""}</div>`});
+  const list=await loadGiftersRanked();let html="";
+  list.forEach((g,i)=>{html+=`<div class="member-card"><img src="${clean(g.photoUrl||"")}" onerror="this.style.display='none'"><div><b>#${i+1} ${clean(g.name)}</b><br>${g.tiktokUrl?`<a target="_blank" rel="noopener" href="${clean(g.tiktokUrl)}">TikTok প্রোফাইল</a>`:""}${isSuper()?`<br><label>র‍্যাংক <input type="number" min="1" max="${list.length}" step="1" value="${i+1}" data-rank-input="${g.id}" style="width:64px"></label> <button class="small-btn" data-rank-gifter="${g.id}">র‍্যাংক সেভ</button>`:""}</div>${isSuper()?`<button class="small-btn" data-del-gifter="${g.id}">মুছুন</button>`:""}</div>`});
   showPanel("Raseljoy all Gifters",html||"এখনো কোনো গিফটার যোগ করা হয়নি।");
+  document.querySelectorAll("[data-rank-gifter]").forEach(b=>b.onclick=async()=>{
+    const input=document.querySelector(`[data-rank-input="${b.dataset.rankGifter}"]`);
+    let target=parseInt(input?.value,10);
+    if(!Number.isFinite(target)||target<1)return alert("সঠিক র‍্যাংক নম্বর দিন (১ বা তার বেশি)।");
+    target=Math.min(target,list.length);
+    const from=list.findIndex(g=>g.id===b.dataset.rankGifter);if(from<0)return;
+    const [moved]=list.splice(from,1);list.splice(target-1,0,moved);
+    try{await saveGifterRanks(list);await auditAction("গিফটার র‍্যাংক বদল",moved.name||moved.id,"",{rank:target});alert(`✅ ${moved.name||"গিফটার"} এখন #${target} র‍্যাংকে। বাকিরা অটোমেটিক সরে গেছে।`);openGifters();}
+    catch(e){alert("র‍্যাংক সেভ হয়নি: "+e.message);openGifters();}
+  });
   document.querySelectorAll("[data-del-gifter]").forEach(b=>b.onclick=async()=>{await deleteDoc(doc(db,"gifters",b.dataset.delGifter));await auditAction("গিফটার মুছে ফেলা",b.dataset.delGifter);openGifters()});
 }
 function subscribePublic(){
@@ -477,7 +502,17 @@ $("giftersButton").onclick=openGifters;
 $("closePanel").onclick=()=>$("contentPanel").classList.add("hidden");
 $("saveNotice").onclick=async()=>{if(!isSuper())return;await setDoc(doc(db,"settings","home"),{notice:$("noticeInput").value},{merge:true});await auditAction("নোটিশ পরিবর্তন","হোম নোটিশ","",{notice:$("noticeInput").value});alert("নোটিশ সংরক্ষণ হয়েছে।")};
 $("addBanner").onclick=async()=>{if(!isSuper())return;const file=$("bannerFile").files?.[0],title=$("bannerTitle").value.trim(),btn=$("addBanner");if(!file)return alert("ফোনের গ্যালারি থেকে ব্যানার ছবি নির্বাচন করুন।");btn.disabled=true;btn.textContent="আপলোড হচ্ছে...";try{const imageUrl=await compressImageForFirestore(file);await addDoc(collection(db,"banners"),{imageUrl,title,createdAt:Date.now(),uid:currentUser.uid});await auditAction("ব্যানার আপলোড",title);$("bannerFile").value="";$("bannerTitle").value="";await renderBannerManagement();alert("ব্যানার আপলোড হয়েছে।");}catch(e){alert("ব্যানার আপলোড হয়নি: "+e.message);}finally{btn.disabled=false;btn.textContent="ব্যানার আপলোড করুন";}};
-$("addGifter").onclick=async()=>{if(!isSuper())return;await addDoc(collection(db,"gifters"),{name:$("gifterName").value,photoUrl:$("gifterPhoto").value,tiktokUrl:$("gifterTikTok").value,createdAt:Date.now()});await auditAction("গিফটার যোগ",$("gifterName").value);$("gifterName").value=$("gifterPhoto").value=$("gifterTikTok").value="";alert("গিফটার যোগ হয়েছে।")};
+$("addGifter").onclick=async()=>{if(!isSuper())return;const btn=$("addGifter");btn.disabled=true;try{
+  const list=await loadGiftersRanked();
+  const rankText=$("gifterRank").value.trim();let target=list.length+1;
+  if(rankText){target=parseInt(rankText,10);if(!Number.isFinite(target)||target<1)return alert("সঠিক র‍্যাংক নম্বর দিন (১ বা তার বেশি), অথবা ফাঁকা রাখুন।");target=Math.min(target,list.length+1);}
+  const ref=await addDoc(collection(db,"gifters"),{name:$("gifterName").value,photoUrl:$("gifterPhoto").value,tiktokUrl:$("gifterTikTok").value,rank:target,createdAt:Date.now()});
+  list.splice(target-1,0,{id:ref.id,name:$("gifterName").value,rank:target});
+  await saveGifterRanks(list);
+  await auditAction("গিফটার যোগ",$("gifterName").value,"",{rank:target});
+  const addedName=$("gifterName").value;$("gifterName").value=$("gifterPhoto").value=$("gifterTikTok").value=$("gifterRank").value="";
+  alert(`✅ গিফটার যোগ হয়েছে — ${addedName} এখন #${target} র‍্যাংকে। বাকিরা অটোমেটিক সরে গেছে।`);
+}catch(e){alert("গিফটার যোগ হয়নি: "+e.message);}finally{btn.disabled=false;}};
 $("addFolderBtn").onclick=async()=>{if(!isSuper())return;const name=$("newFolderName").value.trim(),btn=$("addFolderBtn");if(!name)return alert("ফোল্ডারের নাম লিখুন।");btn.disabled=true;try{const ref=await addDoc(collection(db,"folders"),{name,custom:true,deleted:false,hidden:false,createdAt:Date.now(),createdBy:currentUser.uid});await auditAction("নতুন সদস্য ফোল্ডার যোগ",name,ref.id);$("newFolderName").value="";await groupTiles();await renderFolderManagement();alert("নতুন সদস্য ফোল্ডার যোগ হয়েছে।");}catch(e){alert("ফোল্ডার যোগ করা যায়নি: "+e.message);}finally{btn.disabled=false;}};
 $("assignFolderAdminBtn").onclick=assignFolderAdmin;
 document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".bottom-nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");const tab=b.dataset.tab;if(tab==="home"){ $("contentPanel").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});}else if(tab==="members")openMembers();else if(tab==="gallery")openGallery();else if(tab==="posts")openPosts();else if(tab==="more")openMore();});
