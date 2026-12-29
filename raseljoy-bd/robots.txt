@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mdsumonmiah353535-ship-it.github.io/rasel-fans-group/sitemap.xml
