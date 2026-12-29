@@ -1,0 +1,52 @@
+/* Royal Plus: animated logo, online counter, themes, slideshow, badges (additive) */
+/* --- Animated logo --- */
+#appLogo{animation:rpLogoPulse 2.6s ease-in-out infinite;border-radius:50%}
+@keyframes rpLogoPulse{0%,100%{transform:scale(1) rotate(0deg);filter:drop-shadow(0 0 4px rgba(255,201,60,.55))}50%{transform:scale(1.09) rotate(4deg);filter:drop-shadow(0 0 14px rgba(255,201,60,.95))}}
+#splashScreen img{animation:rpSplash 1.8s ease-in-out infinite}
+@keyframes rpSplash{0%,100%{transform:scale(1);filter:drop-shadow(0 0 8px rgba(255,201,60,.6))}50%{transform:scale(1.08);filter:drop-shadow(0 0 26px rgba(255,201,60,1))}}
+.brand-title{animation:rpTitleGlow 3s ease-in-out infinite}
+@keyframes rpTitleGlow{0%,100%{text-shadow:0 0 4px rgba(255,201,60,.35)}50%{text-shadow:0 0 16px rgba(255,201,60,.95)}}
+@media (prefers-reduced-motion:reduce){#appLogo,#splashScreen img,.brand-title{animation:none}}
+/* --- Royal bar: online counter, greeting, theme, share --- */
+.royal-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:10px 0;padding:10px 12px;border:1px solid rgba(255,201,60,.45);border-radius:16px;background:linear-gradient(135deg,rgba(255,201,60,.14),rgba(255,255,255,.03))}
+.royal-online{font-weight:800;color:#7CFC9A}
+.royal-online i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2ee66b;margin-right:6px;animation:rpBlink 1.4s infinite}
+@keyframes rpBlink{0%,100%{opacity:1}50%{opacity:.25}}
+.royal-greet{font-weight:700;opacity:.92}
+.royal-themes{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.royal-themes span{font-size:.85em;opacity:.85}
+.royal-theme-btn{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}
+.royal-theme-btn.active{border-color:#fff;box-shadow:0 0 0 2px rgba(255,201,60,.8),0 0 12px rgba(255,201,60,.8)}
+.royal-share-btn{border:1px solid rgba(255,201,60,.6);background:rgba(255,201,60,.16);color:inherit;border-radius:999px;padding:7px 13px;font-weight:800;cursor:pointer}
+/* --- Themes (quick change, saved on device) --- */
+html[data-royal-theme="blue"] .gold-btn,html[data-royal-theme="blue"] .new-page-btn{background:linear-gradient(90deg,#1e6fd9,#55b9f5)!important;color:#fff!important}
+html[data-royal-theme="green"] .gold-btn,html[data-royal-theme="green"] .new-page-btn{background:linear-gradient(90deg,#12805c,#2ee66b)!important;color:#fff!important}
+html[data-royal-theme="purple"] .gold-btn,html[data-royal-theme="purple"] .new-page-btn{background:linear-gradient(90deg,#6d28d9,#c084fc)!important;color:#fff!important}
+html[data-royal-theme="rose"] .gold-btn,html[data-royal-theme="rose"] .new-page-btn{background:linear-gradient(90deg,#be123c,#fb7185)!important;color:#fff!important}
+html[data-royal-theme="light"] body{background:#f6f1e3!important;color:#231a05!important}
+html[data-royal-theme="light"] .royal-bar,html[data-royal-theme="light"] .royal-slide-card,html[data-royal-theme="light"] .royal-daily{background:#fff8e6;color:#231a05}
+/* --- Slideshow --- */
+.royal-slide-card{margin:12px 0;padding:12px;border:1px solid rgba(255,201,60,.45);border-radius:18px;background:rgba(255,255,255,.03)}
+.royal-slide-card h2{margin:0 0 8px;font-size:1.05rem}
+.royal-slide-wrap{position:relative;overflow:hidden;border-radius:14px}
+.royal-slide-wrap img{width:100%;height:210px;object-fit:cover;display:block;transition:opacity .5s}
+.royal-slide-nav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,201,60,.7);background:rgba(0,0,0,.55);color:#ffe9a8;font-size:18px;cursor:pointer}
+.royal-slide-prev{left:8px}.royal-slide-next{right:8px}
+.royal-slide-dots{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.royal-slide-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35)}
+.royal-slide-dots i.on{background:#ffc93c;box-shadow:0 0 8px #ffc93c}
+/* --- Member badges --- */
+.royal-badge{display:inline-block;margin-top:4px;margin-right:4px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800;color:#201600;background:linear-gradient(90deg,#f5c542,#ffe9a8);border:1px solid #b8860b}
+.royal-badge.b-leader{background:linear-gradient(90deg,#ffdf6b,#f5a623);box-shadow:0 0 10px rgba(245,197,66,.8)}
+.royal-badge.b-editor{background:linear-gradient(90deg,#d7d7d7,#ffffff)}
+.royal-badge.b-admin{background:linear-gradient(90deg,#93c5fd,#dbeafe)}
+.royal-badge.b-gifter{background:linear-gradient(90deg,#fda4af,#ffe4e6)}
+/* --- Daily message, live toggle, misc --- */
+.royal-daily{margin:10px 0;padding:10px 14px;border-radius:16px;border:1px dashed rgba(255,201,60,.55);background:rgba(255,201,60,.08);font-weight:700;text-align:center}
+#liveBanner.rp-live-on{box-shadow:0 0 18px rgba(255,45,45,.75);border:1px solid #ff4d4d}
+.rp-live-toggle{margin:8px 0;padding:12px;border:1px solid rgba(255,77,77,.6);border-radius:14px}
+.rp-live-toggle button{width:100%;padding:12px;border-radius:12px;border:0;font-weight:900;cursor:pointer;background:linear-gradient(90deg,#dc2626,#f97316);color:#fff}
+.rp-live-toggle button.off{background:linear-gradient(90deg,#374151,#6b7280)}
+#rpTopBtn{position:fixed;right:14px;bottom:86px;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,201,60,.8);background:rgba(20,16,4,.88);color:#ffe9a8;font-size:20px;cursor:pointer;display:none}
+#rpProgress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,#ffc93c,#ff7a18);z-index:999}
+.rp-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:80;background:rgba(20,16,4,.94);color:#ffe9a8;border:1px solid rgba(255,201,60,.7);border-radius:999px;padding:9px 16px;font-weight:800;display:none}

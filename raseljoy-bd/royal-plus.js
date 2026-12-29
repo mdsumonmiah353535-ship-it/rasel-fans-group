@@ -1,0 +1,211 @@
+// Royal Plus (additive, preserves all data):
+// animated logo (CSS), live online counter (Firestore presence heartbeat),
+// member badges, quick theme change, home slideshow, Super Admin live toggle
+// (settings/liveStatus — existing rules already allow Super Admin write +
+// public read), daily message, share/copy link, back-to-top, scroll progress,
+// offline/online toast. Presence needs the updated firestore.rules published
+// once; until then the counter shows "—" and nothing else breaks.
+import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, setDoc, onSnapshot, collection, query, where, Timestamp, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const db = getFirestore(getApp());
+const $ = s => document.querySelector(s);
+const SUPER_EMAILS = ["abkrim343434@gmail.com","abkarim343434@gmail.com","mdsumonmiah353535@gmail.com"];
+const bn = n => Number(n).toLocaleString("bn-BD");
+
+// ---------- Royal bar: greeting + online counter + themes + share ----------
+const bar = document.createElement("section");
+bar.className = "royal-bar";
+const hour = new Date().getHours();
+const greet = hour < 12 ? "🌅 শুভ সকাল" : hour < 17 ? "☀️ শুভ দুপুর" : hour < 20 ? "🌇 শুভ সন্ধ্যা" : "🌙 শুভ রাত্রি";
+bar.innerHTML = `
+  <span class="royal-greet">${greet} ❤️</span>
+  <span class="royal-online" id="rpOnline"><i></i>এখন অনলাইন: — জন</span>
+  <span class="royal-themes"><span>🎨 থিম:</span>
+    ${[["gold","#f5c542","সোনালি"],["blue","#55b9f5","নীল"],["green","#2ee66b","সবুজ"],["purple","#c084fc","বেগুনি"],["rose","#fb7185","গোলাপি"],["light","#fff8e6","লাইট"]]
+      .map(([k,c,t]) => `<button type="button" class="royal-theme-btn" data-rp-theme="${k}" title="${t}" aria-label="থিম ${t}" style="background:${c}"></button>`).join("")}
+  </span>
+  <button type="button" class="royal-share-btn" id="rpShare">📤 অ্যাপ শেয়ার / লিংক কপি</button>`;
+const notice = $(".notice");
+if (notice) notice.after(bar); else $("main.app")?.prepend(bar);
+
+function applyTheme(k) {
+  document.documentElement.dataset.royalTheme = k;
+  try { localStorage.setItem("raselRoyalTheme", k); } catch {}
+  document.querySelectorAll("[data-rp-theme]").forEach(b => b.classList.toggle("active", b.dataset.rpTheme === k));
+}
+applyTheme(localStorage.getItem("raselRoyalTheme") || "gold");
+bar.querySelectorAll("[data-rp-theme]").forEach(b => b.onclick = () => applyTheme(b.dataset.rpTheme));
+
+$("#rpShare").onclick = async () => {
+  const url = "https://mdsumonmiah353535-ship-it.github.io/rasel-fans-group/";
+  try {
+    if (navigator.share) await navigator.share({ title: "Raseljoy BD 👑", text: "Raseljoy BD — Rasel Fan's Group অ্যাপ ❤️", url });
+    else { await navigator.clipboard.writeText(url); toast("✅ লিংক কপি হয়েছে"); }
+  } catch {}
+};
+
+// ---------- Daily message (changes every day, local) ----------
+const dailyMsgs = [
+  "❤️ আজকের বার্তা: সবাইকে ভালোবাসা ও সম্মান দিন, গ্রুপটাই আমাদের পরিবার।",
+  "🔥 ১৩ জানুয়ারি বিগ PK ম্যাচ — সবাই তৈরি তো? Raseljoy-এর পাশে থাকুন!",
+  "👑 Rasel Fan's Group মানেই একতা, ভালোবাসা আর সম্মান।",
+  "🎬 প্রতিদিন নতুন ভিডিও দেখতে WhatsApp চ্যানেলে যুক্ত থাকুন।",
+  "⭐ কুইজ খেলে পয়েন্ট জিতুন, ব্যাজ অর্জন করুন!",
+  "🤝 নতুন সদস্যকে স্বাগত জানান, সবাই মিলে এগিয়ে যাই।",
+  "🦁 10 Lion পানিশমেন্টের ম্যাচে সবাই লাইভে আসুন ইনশাআল্লাহ।"
+];
+const daily = document.createElement("section");
+daily.className = "royal-daily";
+daily.textContent = dailyMsgs[Math.floor(Date.now() / 86400000) % dailyMsgs.length];
+bar.after(daily);
+
+// ---------- Home slideshow (auto + manual; includes uploaded banners) ----------
+const slideCard = document.createElement("section");
+slideCard.className = "royal-slide-card";
+slideCard.innerHTML = `<h2>🖼️ Raseljoy BD স্লাইডশো</h2>
+  <div class="royal-slide-wrap"><img id="rpSlideImg" src="banner.jpg" alt="Raseljoy BD slideshow">
+  <button type="button" class="royal-slide-nav royal-slide-prev" id="rpPrev" aria-label="আগের ছবি">◀</button>
+  <button type="button" class="royal-slide-nav royal-slide-next" id="rpNext" aria-label="পরের ছবি">▶</button></div>
+  <div class="royal-slide-dots" id="rpDots"></div>`;
+const bannerArea = $("#bannerArea");
+if (bannerArea) bannerArea.after(slideCard); else daily.after(slideCard);
+let slides = ["banner.jpg", "group-logo.jpg", "logo.jpg"], si = 0, slideTimer = null;
+function collectSlides() {
+  const imgs = [...document.querySelectorAll("#bannerSlides img")].map(i => i.src).filter(Boolean);
+  const merged = [...new Set([...imgs, "banner.jpg", "group-logo.jpg", "logo.jpg"])];
+  if (merged.join() !== slides.join()) { slides = merged; renderDots(); }
+}
+function renderDots() { $("#rpDots").innerHTML = slides.map((_, i) => `<i class="${i === si ? "on" : ""}"></i>`).join(""); }
+function showSlide(n) {
+  si = (n + slides.length) % slides.length;
+  const img = $("#rpSlideImg"); img.style.opacity = 0;
+  setTimeout(() => { img.src = slides[si]; img.onload = () => img.style.opacity = 1; setTimeout(() => img.style.opacity = 1, 350); }, 180);
+  renderDots();
+}
+function autoSlide() { clearInterval(slideTimer); slideTimer = setInterval(() => { collectSlides(); showSlide(si + 1); }, 3500); }
+$("#rpNext").onclick = () => { showSlide(si + 1); autoSlide(); };
+$("#rpPrev").onclick = () => { showSlide(si - 1); autoSlide(); };
+slideCard.addEventListener("touchstart", () => clearInterval(slideTimer), { passive: true });
+slideCard.addEventListener("touchend", autoSlide, { passive: true });
+collectSlides(); renderDots(); autoSlide();
+
+// ---------- Member badges (role-based, additive chips) ----------
+function badgeFor(text) {
+  const t = (text || "").toLowerCase();
+  if (/লিডার|leader|👑/.test(t)) return ["👑 লিডার", "b-leader"];
+  if (/এডিটর|editor/.test(t)) return ["✂️ এডিটর", "b-editor"];
+  if (/অ্যাডমিন|এডমিন|admin/.test(t)) return ["🛡️ অ্যাডমিন", "b-admin"];
+  if (/গিফটার|gifter/.test(t)) return ["🎁 গিফটার", "b-gifter"];
+  if (/সহকারী/.test(t)) return ["⭐ সহকারী", "b-admin"];
+  return ["❤️ সদস্য", ""];
+}
+function addBadges() {
+  document.querySelectorAll(".fan-member:not([data-rp-badge])").forEach(card => {
+    card.dataset.rpBadge = "1";
+    const info = card.querySelector(".fan-info") || card;
+    const [label, cls] = badgeFor(info.textContent);
+    const s = document.createElement("span");
+    s.className = "royal-badge " + cls; s.textContent = label;
+    info.appendChild(s);
+  });
+}
+addBadges();
+new MutationObserver(addBadges).observe(document.body, { childList: true, subtree: true });
+
+// ---------- Live online counter (presence heartbeat) ----------
+function deviceId() {
+  try {
+    let id = localStorage.getItem("raselDeviceId");
+    if (!id) { id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); localStorage.setItem("raselDeviceId", id); }
+    return id;
+  } catch { return null; }
+}
+const myDevice = deviceId();
+async function heartbeat() {
+  if (!myDevice || document.hidden) return;
+  try {
+    await setDoc(doc(db, "appPresence", myDevice), {
+      lastSeenAt: serverTimestamp(),
+      platform: String(navigator.platform || "").slice(0, 40)
+    }, { merge: true });
+  } catch (e) { /* rules not published yet — counter stays "—" */ }
+}
+heartbeat();
+setInterval(heartbeat, 30000);
+document.addEventListener("visibilitychange", heartbeat);
+let unsubPresence = null;
+function watchPresence() {
+  if (unsubPresence) unsubPresence();
+  const since = Timestamp.fromMillis(Date.now() - 100000); // active in last ~100s
+  unsubPresence = onSnapshot(query(collection(db, "appPresence"), where("lastSeenAt", ">", since)),
+    snap => { const el = $("#rpOnline"); if (el) el.innerHTML = `<i></i>এখন অনলাইন: ${bn(Math.max(1, snap.size))} জন`; },
+    () => { const el = $("#rpOnline"); if (el) el.innerHTML = `<i></i>এখন অনলাইন: — জন`; });
+}
+watchPresence();
+setInterval(watchPresence, 60000); // refresh the time window
+
+// ---------- Raseljoy LIVE toggle (Super Admin) + live banner ----------
+let isLiveNow = false;
+onSnapshot(doc(db, "settings", "liveStatus"), snap => {
+  const d = snap.exists() ? snap.data() : {};
+  isLiveNow = !!d.isLive;
+  const banner = $("#liveBanner");
+  if (banner) {
+    banner.style.display = isLiveNow ? "" : "none";
+    banner.classList.toggle("rp-live-on", isLiveNow);
+    const txt = banner.querySelector("span:nth-child(2)");
+    if (txt && isLiveNow) txt.innerHTML = "<b>LIVE 🔴</b> Raseljoy এখন লাইভে আছেন! সবাই আসুন ❤️";
+  }
+  const btn = $("#rpLiveToggleBtn");
+  if (btn) { btn.textContent = isLiveNow ? "🔴 লাইভ বন্ধ করুন (এখন লাইভ চলছে)" : "🔴 Raseljoy লাইভে এলে এখানে চাপুন — লাইভ চালু করুন"; btn.classList.toggle("off", isLiveNow); }
+  // Local notification while app is open (honest: not a push when closed)
+  if (isLiveNow && d.updatedAt) {
+    try {
+      const seen = localStorage.getItem("rpLiveNotified");
+      if (seen !== String(d.updatedAt) && "Notification" in window && Notification.permission === "granted") {
+        new Notification("Raseljoy BD 🔴", { body: "Raseljoy এখন লাইভে আছেন! সবাই আসুন ❤️", icon: "./logo.jpg" });
+        localStorage.setItem("rpLiveNotified", String(d.updatedAt));
+      }
+    } catch {}
+  }
+}, () => {});
+
+onAuthStateChanged(getAuth(getApp()), user => {
+  const isSuper = user && SUPER_EMAILS.includes((user.email || "").toLowerCase());
+  const panel = $("#adminPanel");
+  if (!isSuper || !panel || $("#rpLiveToggle")) return;
+  const box = document.createElement("div");
+  box.className = "rp-live-toggle"; box.id = "rpLiveToggle";
+  box.innerHTML = `<h3>🔴 Raseljoy লাইভ ব্যানার</h3>
+    <p class="hint">Raseljoy লাইভে এলেই বাটন চাপুন — সবার অ্যাপে লাইভ ব্যানার দেখাবে। লাইভ শেষ হলে আবার চাপুন।</p>
+    <button type="button" id="rpLiveToggleBtn">🔴 লাইভ চালু করুন</button>`;
+  panel.prepend(box);
+  $("#rpLiveToggleBtn").onclick = async e => {
+    e.target.disabled = true;
+    try {
+      await setDoc(doc(db, "settings", "liveStatus"),
+        { isLive: !isLiveNow, updatedAt: Date.now(), by: user.email || "" }, { merge: true });
+      toast(!isLiveNow ? "🔴 লাইভ ব্যানার চালু হয়েছে" : "লাইভ ব্যানার বন্ধ হয়েছে");
+    } catch (err) { alert("লাইভ ব্যানার বদলানো যায়নি: " + err.message); }
+    e.target.disabled = false;
+  };
+});
+
+// ---------- Back-to-top, scroll progress, offline toast ----------
+const topBtn = document.createElement("button");
+topBtn.id = "rpTopBtn"; topBtn.type = "button"; topBtn.textContent = "⬆"; topBtn.setAttribute("aria-label", "উপরে যান");
+topBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+document.body.appendChild(topBtn);
+const prog = document.createElement("div"); prog.id = "rpProgress"; document.body.appendChild(prog);
+addEventListener("scroll", () => {
+  topBtn.style.display = scrollY > 600 ? "block" : "none";
+  const h = document.documentElement.scrollHeight - innerHeight;
+  prog.style.width = (h > 0 ? (scrollY / h) * 100 : 0) + "%";
+}, { passive: true });
+const toastEl = document.createElement("div"); toastEl.className = "rp-toast"; document.body.appendChild(toastEl);
+let toastTimer;
+function toast(msg) { toastEl.textContent = msg; toastEl.style.display = "block"; clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.style.display = "none", 2600); }
+addEventListener("offline", () => toast("📴 ইন্টারনেট নেই — অফলাইন মোড"));
+addEventListener("online", () => toast("✅ ইন্টারনেট ফিরে এসেছে"));
