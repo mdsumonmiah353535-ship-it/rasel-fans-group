@@ -162,7 +162,7 @@ function showSubPopup(){
 document.addEventListener("click",e=>{
   if(!e.target.closest)return;
   if(e.target.closest("#subPopup"))return;
-  let t=e.target.closest("#ccExport,#ccDl,#feMake");
+  let t=e.target.closest("#ccExport,#ccDl,#feMake,[data-song-dl]");
   if(!t){
     const el=e.target.closest("#editorPage a, #editorPage button");
     if(el&&!el.closest("#editorSubscription")){

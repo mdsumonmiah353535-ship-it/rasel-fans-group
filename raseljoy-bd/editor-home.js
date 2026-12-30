@@ -28,6 +28,7 @@ var TOOLS=[
  {id:"sticker",ico:"🏷️",label:"নামের স্টিকার",sel:".mt-sticker"},
  {id:"poster",ico:"👑",label:"গ্রুপ পোস্টার",sel:".cb-groupposter"},
  {id:"levelup",ico:"🏆",label:"লেভেল আপ পোস্টার",custom:"levelup"},
+ {id:"groupsong",ico:"🎵",label:"গ্রুপের গান",sel:".cb-groupsongs",note:"গান শোনা সবার জন্য ফ্রি 🎵 ডাউনলোড করতে সাবস্ক্রিপশন লাগবে।"},
  {id:"sub",ico:"💳",label:"সাবস্ক্রিপশন",sel:"#editorSubscription"}
 ];
 var CSS=
