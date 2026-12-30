@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, collection, addDoc, deleteDoc, onSnapshot, query, orderBy, getDocs, where, updateDoc, deleteField, limit, startAfter, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { raselFans } from "./member-data.js";
@@ -8,23 +8,49 @@ import { openCommunityHub } from "./community-hub.js";
 const $ = id => document.getElementById(id);
 let deferredInstallPrompt = null;
 const installButton = $("installAppBtn");
+const isStandaloneApp = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+// Honest limit: browsers never install silently from a link; one tap on
+// "ইনস্টল করুন" is required by Chrome/Android security. So the install
+// banner pops up by itself as soon as the link opens, one tap finishes it.
+function showInstallBanner(iosHelp){
+  if (isStandaloneApp() || document.getElementById("autoInstallBanner")) return;
+  try{ if (localStorage.getItem("installBannerDismissed") === new Date().toDateString()) return; }catch(e){}
+  const bar=document.createElement("div"); bar.id="autoInstallBanner";
+  bar.style.cssText="position:fixed;left:10px;right:10px;bottom:78px;z-index:9999;background:linear-gradient(135deg,#3a0d12,#7a1020);border:2px solid #f5c542;border-radius:16px;padding:12px 14px;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.55);display:flex;gap:10px;align-items:center;font-family:inherit";
+  bar.innerHTML='<img src="group-logo.jpg" alt="" style="width:46px;height:46px;border-radius:12px;object-fit:cover"><div style="flex:1;min-width:0"><b style="font-size:16px">📲 Raseljoy BD অ্যাপ ইনস্টল করুন</b><div style="font-size:13px;opacity:.92">'+(iosHelp?"Safari-র Share বাটনে চাপ দিয়ে ‘Add to Home Screen’ দিন":"একবার চাপ দিলেই ফোনে ইনস্টল হয়ে যাবে, ফ্রি")+'</div></div>'+(iosHelp?"":'<button id="autoInstallBtn" type="button" style="background:#f5c542;color:#2a1500;border:0;border-radius:12px;padding:11px 14px;font-weight:800;font-size:15px">ইনস্টল করুন</button>')+'<button id="autoInstallClose" type="button" aria-label="বন্ধ করুন" style="background:transparent;color:#fff;border:0;font-size:18px;padding:4px">✕</button>';
+  document.body.appendChild(bar);
+  const close=bar.querySelector("#autoInstallClose");
+  if(close)close.onclick=()=>{try{localStorage.setItem("installBannerDismissed",new Date().toDateString());}catch(e){} bar.remove();};
+  const go=bar.querySelector("#autoInstallBtn");
+  if(go)go.onclick=async()=>{ if(!deferredInstallPrompt)return; go.disabled=true; go.textContent="ইনস্টল হচ্ছে…"; deferredInstallPrompt.prompt(); const choice=await deferredInstallPrompt.userChoice; deferredInstallPrompt=null; if(choice&&choice.outcome==="accepted")bar.remove(); else {go.disabled=false; go.textContent="ইনস্টল করুন";} };
+}
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault(); deferredInstallPrompt = event;
   if (installButton) installButton.hidden = false;
+  showInstallBanner(false);
 });
 window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
+  document.getElementById("autoInstallBanner")?.remove();
   if (installButton) { installButton.hidden = true; installButton.textContent = "ইনস্টল হয়েছে ✓"; }
 });
 if (installButton) installButton.addEventListener("click", async () => {
+  if (isStandaloneApp()) { alert("অ্যাপটা ইতিমধ্যে ইনস্টল করা আছে ✅"); return; }
   if (!deferredInstallPrompt) { alert("Chrome-এর ⋮ মেনু খুলে ‘Add to Home screen’ অথবা ‘Install app’ নির্বাচন করুন।"); return; }
   deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice;
   deferredInstallPrompt = null; installButton.hidden = true;
 });
+// iPhone/iPad Safari has no install prompt event: show the steps by itself.
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !isStandaloneApp()) setTimeout(()=>showInstallBanner(true),1200);
 
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const provider = new GoogleAuthProvider();
-provider.setCustomParameters({ prompt: "select_account" });
+// One-tap login: no forced account chooser, so tapping the Gmail already
+// signed in on the phone logs straight in. Stay signed in on this device.
+// Honest limit: if no Gmail is signed in on the phone, or that Gmail has
+// 2-Step Verification, Google itself may still ask password/OTP — no app
+// can bypass Google's own security.
+setPersistence(auth, browserLocalPersistence).catch(()=>{});
 getRedirectResult(auth).then(result => {
   if (result?.user) console.info("Google redirect sign-in completed:", result.user.uid);
 }).catch(error => {
@@ -41,6 +67,7 @@ const roleRef = uid => doc(db,"users",uid);
 function stopListeners(){unsubscribers.forEach(fn=>fn());unsubscribers=[]}
 function showPanel(title,html){$("panelTitle").textContent=title;$("panelBody").innerHTML=html;$("contentPanel").classList.remove("hidden");$("contentPanel").scrollIntoView({behavior:"smooth",block:"start"})}
 function isSuper(){return currentRole==="superAdmin"}
+function roleLabel(){return currentRole==="superAdmin"?"👑 Super Admin":currentRole==="folderAdmin"?"🛡️ Admin":"❤️ সদস্য"}
 async function auditAction(action,target="",folderId="",details={}){if(!currentUser)return;try{await addDoc(collection(db,"adminAudit"),{actorUid:currentUser.uid,actorEmail:currentUser.email||"",actorName:currentUser.displayName||"",actorRole:currentRole,action,target:String(target),folderId:String(folderId||""),details,createdAt:Date.now()});}catch(e){console.error("Admin audit log failed:",e);throw new Error("কাজটি হয়েছে, কিন্তু অডিট রেকর্ড সংরক্ষণ হয়নি: "+e.message);}}
 async function renderAuditLog(){if(!isSuper())return;try{const snap=await getDocs(query(collection(db,"adminAudit"),orderBy("createdAt","desc")));const rows=[];snap.forEach(d=>rows.push(d.data()));showPanel("অ্যাডমিন কাজের হিসাব",rows.slice(0,100).map(x=>`<article class="member-card" style="display:block"><b>${clean(x.action||"কাজ")}</b><p>${clean(x.actorName||x.actorEmail)} (${clean(x.actorRole)})</p><small>${clean(x.target)} ${x.folderId?"• ফোল্ডার "+clean(x.folderId):""}<br>${new Date(x.createdAt||0).toLocaleString("bn-BD")}</small></article>`).join("")||"এখনো কোনো অ্যাডমিন কাজের রেকর্ড নেই।");}catch(e){showPanel("অ্যাডমিন কাজের হিসাব","রেকর্ড দেখা যায়নি: "+clean(e.message));}}
 function isFolderAdmin(id){return isSuper()||(currentRole==="folderAdmin" && String(window.myFolderId)===String(id))}
@@ -478,7 +505,7 @@ function openMore(){
     </section>`);
 }
 
-function adminVisibility(){$("adminPanel").classList.toggle("hidden",!isSuper());if(isSuper()){renderBannerManagement();renderFolderManagement();}if(isSuper()&&!$("auditLogBtn")){$("adminPanel").insertAdjacentHTML("afterbegin",`<button id="auditLogBtn" class="gold-btn">অ্যাডমিন কাজের হিসাব দেখুন</button>`);$("auditLogBtn").onclick=renderAuditLog;}$("authStatus").textContent=currentUser?`আপনি সফলভাবে লগইন করেছেন।`:"সদস্য হিসেবে প্রবেশ করতে Google দিয়ে লগইন করুন।";$("loginBtn").classList.toggle("hidden",!!currentUser);$("logoutBtn").classList.toggle("hidden",!currentUser);}
+function adminVisibility(){$("adminPanel").classList.toggle("hidden",!isSuper());if(isSuper()){renderBannerManagement();renderFolderManagement();}if(isSuper()&&!$("auditLogBtn")){$("adminPanel").insertAdjacentHTML("afterbegin",`<button id="auditLogBtn" class="gold-btn">অ্যাডমিন কাজের হিসাব দেখুন</button>`);$("auditLogBtn").onclick=renderAuditLog;}$("authStatus").textContent=currentUser?`✅ ${roleLabel()} — ${currentUser.displayName||currentUser.email||"সদস্য"} (লগইন করা আছে)`:"সদস্য হিসেবে প্রবেশ করতে এক ট্যাপে Google লগইন করুন — পাসওয়ার্ড লাগবে না।";const ln=$("loggedInName");if(ln)ln.textContent=currentUser?`${roleLabel()} — ${currentUser.displayName||currentUser.email||"সদস্য"}`:"";$("loginBtn").classList.toggle("hidden",!!currentUser);$("logoutBtn").classList.toggle("hidden",!currentUser);}
 $("loginBtn").dataset.authBound="yes";
 $("loginBtn").onclick=async()=>{
   const button=$("loginBtn"),status=$("authStatus");
@@ -499,7 +526,7 @@ $("loginBtn").onclick=async()=>{
   }catch(error){
     console.error("Google sign-in failed:",error);
     button.disabled=false;
-    button.textContent="Google দিয়ে লগইন";
+    button.textContent="এক ট্যাপে Google লগইন";
     status.textContent="লগইন হয়নি: "+(error.code||error.message);
     alert("Google লগইন সম্পন্ন হয়নি। ত্রুটি: "+(error.code||error.message));
   }

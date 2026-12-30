@@ -28,7 +28,7 @@ async function send(e) {
   sending = true;
   try {
     await addDoc(collection(getFirestore(getApp()), "chatMessages"), {
-      uid: user.uid, name: (user.displayName || "সদস্য").slice(0, 80),
+      uid: user.uid, name: ((role==="superAdmin"?"👑 Super Admin":role==="folderAdmin"?"🛡️ Admin":"❤️ সদস্য")+" — "+(user.displayName || "সদস্য")).slice(0, 80),
       photo: user.photoURL || "", text: text.slice(0, 500), createdAt: serverTimestamp()
     });
     input.value = "";
@@ -45,7 +45,7 @@ function render(docs) {
     const t = m.createdAt?.toDate ? m.createdAt.toDate().toLocaleString("bn-BD", {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "";
     return `<article class="chat-msg${mine ? " mine" : ""}">
       <img src="${esc(m.photo || "logo.jpg")}" alt="" loading="lazy" onerror="this.src='logo.jpg'">
-      <div class="chat-bubble"><b>${esc(m.name || "সদস্য")}${role === "superAdmin" && m.uid === user?.uid ? " 👑" : ""}</b>
+      <div class="chat-bubble"><b>${esc(m.name || "সদস্য")}</b>
       <p>${esc(m.text)}</p><small>${esc(t)}</small></div>
       ${canDelete ? `<button class="chat-del" data-del="${esc(d.id)}" title="মেসেজ মুছুন" aria-label="মেসেজ মুছুন">🗑</button>` : ""}
     </article>`;
