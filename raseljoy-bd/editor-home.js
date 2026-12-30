@@ -106,7 +106,7 @@ function openTool(tool){
  if(tool.note){
   var n=document.createElement("p"); n.className="ep-toolnote"; n.textContent=tool.note; panel.appendChild(n);
  }
- if(tool.custom==="bg"){ panel.appendChild(buildBgRemove()); }
+ if(tool.custom==="bg"){ panel.appendChild(window.RaselBgRemove?window.RaselBgRemove.build():buildBgRemove()); }
  else if(tool.custom==="levelup"){
   if(window.RaselLevelUpPoster)panel.appendChild(window.RaselLevelUpPoster.build());
   else panel.innerHTML+="<p>পোস্টার টেমপ্লেট লোড হচ্ছে, একটু পরে আবার চাপ দিন 🙏</p>";
