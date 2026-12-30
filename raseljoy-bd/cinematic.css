@@ -1,0 +1,60 @@
+/* Raseljoy BD — Cinematic Streaming design (pro design 3)
+   Design-only layer: loaded last, changes colours/shapes only.
+   No feature, data or behaviour is removed or altered. */
+:root{--cine-red:#ff2b1f;--cine-red2:#c40000;--cine-gold:#f5c542;--cine-gold2:#ffe9a8;--cine-bg:#0b0204;--cine-card:rgba(28,8,10,.86);--cine-line:rgba(255,80,60,.32)}
+html,body{background:#0b0204!important}
+body{background:
+ radial-gradient(120% 55% at 50% -8%,rgba(255,43,31,.42),transparent 60%),
+ radial-gradient(90% 40% at 100% 8%,rgba(245,197,66,.22),transparent 55%),
+ radial-gradient(90% 40% at 0% 18%,rgba(196,0,0,.30),transparent 55%),
+ linear-gradient(180deg,#17030a 0%,#0b0204 42%,#050102 100%)!important;
+ background-attachment:fixed!important;color:#fff7ea!important}
+.app{width:100%!important;max-width:100%!important;background:transparent!important}
+#splashScreen{background:radial-gradient(100% 60% at 50% 0%,rgba(255,43,31,.55),transparent 60%),linear-gradient(180deg,#1c040a,#050102)!important}
+#splashScreen h1{font-style:italic;color:#fff!important;text-shadow:0 0 26px rgba(255,43,31,.8),0 2px 0 rgba(245,197,66,.7)}
+header.top,.top{background:linear-gradient(180deg,rgba(20,2,6,.96),rgba(20,2,6,.82))!important;border-bottom:1px solid var(--cine-line)!important;box-shadow:0 10px 34px rgba(255,43,31,.22)!important;backdrop-filter:blur(14px)}
+.brand-title{font-style:italic!important;font-weight:900!important;letter-spacing:.2px;color:#fff!important;text-shadow:0 0 18px rgba(255,43,31,.75);white-space:nowrap}
+.brand img,#appLogo{filter:drop-shadow(0 0 10px rgba(255,90,40,.85))}
+.install-btn,.icon-btn{background:rgba(40,6,10,.9)!important;border:1px solid var(--cine-line)!important;color:var(--cine-gold2)!important;border-radius:999px!important}
+.tiktok-profile-panel,.notice,.live-banner,.section-head,.community,.feedback-card,.video-channel-card,.video-gallery,.wa-help-card,.auth-panel,.admin-panel,.top-gifters,.content-panel{
+ background:linear-gradient(160deg,rgba(46,8,12,.92),rgba(14,3,6,.94))!important;
+ border:1px solid var(--cine-line)!important;border-radius:20px!important;
+ box-shadow:0 14px 36px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,233,168,.14)!important}
+.notice .live,.live-banner b{background:linear-gradient(90deg,var(--cine-red),#ff6a00)!important;color:#fff!important;border-radius:999px;padding:2px 10px;box-shadow:0 0 16px rgba(255,43,31,.8)}
+.tiktok-profile-button{background:linear-gradient(90deg,#2a060c,#16030a)!important;border:1px solid rgba(245,197,66,.55)!important;color:#fff!important;border-radius:999px!important;box-shadow:0 6px 18px rgba(255,43,31,.28)}
+/* BIG PK hero — cinematic stage */
+.pk-match{position:relative;overflow:hidden;border-radius:24px!important;border:1px solid rgba(245,197,66,.55)!important;
+ background:
+  radial-gradient(90% 70% at 50% 0%,rgba(255,80,30,.55),transparent 62%),
+  radial-gradient(60% 50% at 0% 30%,rgba(255,43,31,.45),transparent 60%),
+  radial-gradient(60% 50% at 100% 30%,rgba(245,197,66,.38),transparent 60%),
+  linear-gradient(180deg,#2b040d,#0d0205 78%)!important;
+ box-shadow:0 22px 54px rgba(255,43,31,.32),inset 0 1px 0 rgba(255,233,168,.35)!important}
+.pk-match-body h2,#pkTitle{font-style:italic!important;font-weight:900!important;font-size:clamp(28px,8vw,44px)!important;color:#fff!important;letter-spacing:.5px;text-shadow:0 0 24px rgba(255,43,31,.9),0 3px 0 rgba(0,0,0,.55)}
+.pk-match-body p{color:#ffe9d6!important}
+.pk-count>div{background:rgba(10,1,4,.82)!important;border:1px solid rgba(245,197,66,.6)!important;border-radius:14px!important;box-shadow:0 0 18px rgba(255,43,31,.35)}
+.pk-count b{color:var(--cine-gold2)!important;font-style:italic}
+.pk-join,.gold-btn,.video-channel-button,.feedback-whatsapp,.feedback-tiktok{
+ background:linear-gradient(90deg,var(--cine-red2),var(--cine-red) 55%,#ff7a00)!important;color:#fff!important;
+ border:1px solid rgba(255,233,168,.65)!important;border-radius:999px!important;font-weight:900!important;
+ box-shadow:0 12px 30px rgba(255,43,31,.48)!important}
+.pk-actions button,.small-btn{background:rgba(18,3,7,.92)!important;border:1px solid rgba(245,197,66,.55)!important;color:#fff!important;border-radius:999px!important}
+.section-head{border-left:5px solid var(--cine-gold)!important}
+.section-head strong,.top-gifters h2,.video-gallery h2,.wa-help-card h2{font-style:italic;font-weight:900;color:#fff!important;text-shadow:0 0 14px rgba(255,43,31,.55)}
+.group-card,.video-card,.gifters-button{background:linear-gradient(165deg,rgba(52,10,14,.95),rgba(16,3,7,.96))!important;border:1px solid var(--cine-line)!important;border-radius:18px!important;box-shadow:0 12px 30px rgba(0,0,0,.5)!important;color:#fff!important}
+.group-card.featured-group{border-color:rgba(245,197,66,.8)!important;box-shadow:0 0 26px rgba(245,197,66,.35)!important}
+.video-thumb{border-radius:14px!important;overflow:hidden}
+.video-play span{background:rgba(10,1,4,.72)!important;border:2px solid rgba(255,255,255,.9)!important;box-shadow:0 0 22px rgba(255,43,31,.8)}
+.top-gifters>div>*,#topGiftersList>*{background:linear-gradient(90deg,rgba(58,14,8,.92),rgba(18,4,8,.94))!important;border:1px solid rgba(245,197,66,.38)!important;border-radius:16px!important}
+.banner-slide{border-radius:22px!important;border:1px solid rgba(245,197,66,.5)!important;box-shadow:0 18px 44px rgba(255,43,31,.3)!important;overflow:hidden}
+.banner-dots>*{background:rgba(255,255,255,.35)!important}
+.banner-dots>.active{background:var(--cine-red)!important;box-shadow:0 0 12px rgba(255,43,31,.9)}
+input,select,textarea{background:rgba(10,2,5,.92)!important;border:1px solid var(--cine-line)!important;color:#fff!important;border-radius:14px!important}
+a{color:var(--cine-gold2)}
+/* Sidebar + bottom navigation */
+.sidebar,#sidebar,.side-menu{background:linear-gradient(180deg,#1d040b,#070102)!important;border-right:1px solid var(--cine-line)!important}
+.bottom-nav{background:linear-gradient(180deg,rgba(26,4,9,.94),rgba(8,1,3,.98))!important;border-top:1px solid rgba(245,197,66,.45)!important;box-shadow:0 -14px 36px rgba(255,43,31,.3)!important;backdrop-filter:blur(16px);width:100%!important}
+.bottom-nav button{color:#ffd9c9!important;background:transparent!important}
+.bottom-nav button.active{color:var(--cine-gold2)!important;text-shadow:0 0 14px rgba(255,43,31,.9)}
+.bottom-nav button[data-tab="gallery"]{background:radial-gradient(circle at 50% 35%,#ff6a3d,var(--cine-red2) 72%)!important;border:2px solid rgba(255,233,168,.85)!important;border-radius:50%!important;box-shadow:0 0 26px rgba(255,43,31,.85)!important;color:#fff!important;transform:translateY(-10px)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
