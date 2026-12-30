@@ -74,7 +74,7 @@ function loadAI(){
    try{
     var seg=new window.SelfieSegmentation({locateFile:function(f){
      return "https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/"+f;}});
-    seg.setOptions({modelSelection:1});
+    seg.setOptions({modelSelection:0});
     resolve(seg);
    }catch(e){reject(e);}
   }
@@ -151,10 +151,87 @@ function refinePixels(px,w,h,mask,thr){
    for(var c2=0;c2<3;c2++){
     if(spill[c2]<=4)continue;
     var excess=Math.max(0,px[o+c2]-lum);
-    var cut=.55*ef*Math.min(excess,spill[c2]*1.3);
+    var cut=.85*ef*Math.min(excess,spill[c2]*1.3);
     px[o+c2]=Math.max(0,Math.round(px[o+c2]-cut));
    }
   }
+ }
+ return px;
+}
+
+/* Async chunked version: yields to the browser between row slices so
+   the phone screen never hangs, with edge-aware alpha (pixels whose
+   colour is close to the background colour near the edge fade out)
+   and stronger despill for the purple halo. token cancels stale runs. */
+function yieldNow(){return new Promise(function(r){setTimeout(r,0);});}
+async function refinePixelsAsync(px,w,h,mask,thr,token,onProg){
+ var n=w*h,i,x,y,soft=.08;
+ var a0=new Float32Array(n);
+ var br=0,bgc=0,bb=0,bn=0;
+ for(y=0;y<h;y++){
+  for(x=0;x<w;x++){i=y*w+x;var m=mask[i*4]/255;
+   var a=(m-(thr-soft))/(2*soft);if(a<0)a=0;if(a>1)a=1;
+   a0[i]=a*a*(3-2*a);
+   if(m<.08&&(i%5===0)){br+=px[i*4];bgc+=px[i*4+1];bb+=px[i*4+2];bn++;}}
+  if(y%64===63){if(token&&token.cancelled)return null;if(onProg)onProg(Math.round(20*y/h));await yieldNow();}
+ }
+ if(bn>0){br/=bn;bgc/=bn;bb/=bn;}else{br=bgc=bb=128;}
+ async function minFilter(src,r,base){
+  var tmp=new Float32Array(n),out=new Float32Array(n);
+  for(y=0;y<h;y++){for(x=0;x<w;x++){var mn=1;
+    for(var dx=-r;dx<=r;dx++){var xx=x+dx;if(xx<0)xx=0;if(xx>=w)xx=w-1;
+     var v=src[y*w+xx];if(v<mn)mn=v;}tmp[y*w+x]=mn;}
+   if(y%64===63){if(token&&token.cancelled)return null;await yieldNow();}}
+  for(y=0;y<h;y++){for(x=0;x<w;x++){var mn2=1;
+    for(var dy=-r;dy<=r;dy++){var yy=y+dy;if(yy<0)yy=0;if(yy>=h)yy=h-1;
+     var v2=tmp[yy*w+x];if(v2<mn2)mn2=v2;}out[y*w+x]=mn2;}
+   if(y%64===63){if(token&&token.cancelled)return null;if(onProg)onProg(base+Math.round(15*y/h));await yieldNow();}}
+  return out;
+ }
+ var erodeR=w>800?2:1;
+ var alpha=await minFilter(a0,erodeR,20); if(!alpha)return null;
+ var fe=new Float32Array(n);
+ for(y=0;y<h;y++){for(x=0;x<w;x++){var sum=0,cnt=0;
+   for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){
+    var xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;
+    sum+=alpha[yy*w+xx];cnt++;}
+   fe[y*w+x]=sum/cnt;}
+  if(y%64===63){if(token&&token.cancelled)return null;await yieldNow();}}
+ alpha=fe;
+ var near=await minFilter(alpha,erodeR+2,55); if(!near)return null;
+ var bgLum=.299*br+.587*bgc+.114*bb;
+ var spill=[Math.max(0,br-bgLum),Math.max(0,bgc-bgLum),Math.max(0,bb-bgLum)];
+ var bgCol=[br,bgc,bb];
+ for(y=0;y<h;y++){
+  for(x=0;x<w;x++){i=y*w+x;var a=alpha[i],o=i*4;
+   /* edge-aware: near-edge pixel coloured like background -> fade */
+   if(a>0&&near[i]<.99){
+    var dr=px[o]-br,dg=px[o+1]-bgc,db=px[o+2]-bb;
+    var dist=Math.sqrt(dr*dr+dg*dg+db*db);
+    if(dist<70)a*=Math.max(0,(dist-18)/52);
+   }
+   px[o+3]=Math.round(255*a);
+   if(a<=0)continue;
+   if(a<.99){
+    var s2=(1-a)*.95,den=Math.max(a,.15);
+    for(var c=0;c<3;c++){
+     var un=(px[o+c]-(1-a)*bgCol[c])/den;
+     if(un<0)un=0;if(un>255)un=255;
+     px[o+c]=Math.round(px[o+c]*(1-s2)+un*s2);
+    }
+   }
+   if(near[i]<.99){
+    var ef=Math.min(1,(1-near[i])*1.8+.35);
+    var lum=.299*px[o]+.587*px[o+1]+.114*px[o+2];
+    for(var c2=0;c2<3;c2++){
+     if(spill[c2]<=4)continue;
+     var excess=Math.max(0,px[o+c2]-lum);
+     var cut=.9*ef*Math.min(excess,spill[c2]*1.4);
+     px[o+c2]=Math.max(0,Math.round(px[o+c2]-cut));
+    }
+   }
+  }
+  if(y%48===47){if(token&&token.cancelled)return null;if(onProg)onProg(70+Math.round(30*y/h));await yieldNow();}
  }
  return px;
 }
@@ -171,11 +248,11 @@ function build(){
  '<canvas class="bgr-canvas" id="bgrCanvas" width="720" height="900"></canvas>'+
  '<p id="bgrMsg" style="color:#ffe9a8;font-weight:700"></p>'+
  '<button class="bgr-btn" id="bgrMake" type="button">🪄 AI দিয়ে ব্যাকগ্রাউন্ড মুছুন</button>'+
- '<label>🎚️ কিনারা ঠিক করুন (কম/বেশি হলে বদলান)</label><input type="range" id="bgrTol" min="25" max="80" value="50">'+
+ '<label>🎚️ কিনারা ঠিক করুন (কম/বেশি হলে বদলান)</label><input type="range" id="bgrTol" min="25" max="80" value="55">'+
  '<label>🌄 নতুন ব্যাকগ্রাউন্ড বেছে নিন (চাপ দিলেই বসবে)</label><div class="bgr-grid" id="bgrGrid"></div>'+
  '<label>🖼️ অথবা নিজের ব্যাকগ্রাউন্ড ছবি দিন</label><input type="file" accept="image/*" id="bgrOwnBg">'+
  '<a class="bgr-btn" id="bgrDl" download="raseljoy-bg-remove.png" style="display:none">⬇️ ডাউনলোড করুন</a>';
- var img=null,cutout=null,ownBg=null,currentBg="transparent",maskCanvas=null,srcCanvas=null;
+ var img=null,cutout=null,ownBg=null,currentBg="transparent",maskCanvas=null,srcCanvas=null,runToken=null,sliderTimer=null;
  function msg(t){card.querySelector("#bgrMsg").textContent=t;}
  var grid=card.querySelector("#bgrGrid");
  BGS.forEach(function(b){
@@ -216,22 +293,26 @@ function build(){
   }
   ctx.drawImage(cutout,0,0);
   var dl=card.querySelector("#bgrDl");
-  dl.href=cv.toDataURL("image/png");dl.style.display="block";
+  dl.style.display="block";
   dl.textContent=currentBg==="transparent"&&!ownBg?"⬇️ ব্যাকগ্রাউন্ড ছাড়া স্বচ্ছ ছবি ডাউনলোড করুন":"⬇️ এই ব্যাকগ্রাউন্ডসহ ডাউনলোড করুন";
  }
- function applyMask(){
+ async function applyMask(){
   if(!srcCanvas||!maskCanvas)return;
+  if(runToken)runToken.cancelled=true;
+  var token={cancelled:false};runToken=token;
   var w=srcCanvas.width,h=srcCanvas.height;
-  /* feathered mask */
   var mc=document.createElement("canvas");mc.width=w;mc.height=h;
   var mctx=mc.getContext("2d");
+  mctx.imageSmoothingEnabled=true;mctx.imageSmoothingQuality="high";
   try{mctx.filter="blur(1px)";}catch(e){}
   mctx.drawImage(maskCanvas,0,0,w,h);
-  var sctx=srcCanvas.getContext("2d");
-  var data=sctx.getImageData(0,0,w,h);
+  var data=srcCanvas.getContext("2d").getImageData(0,0,w,h);
   var mdata=mctx.getImageData(0,0,w,h).data;
   var thr=+card.querySelector("#bgrTol").value/100;
-  refinePixels(data.data,w,h,mdata,thr);
+  msg("⏳ কিনারা নিখুঁত করা হচ্ছে… 0%");
+  var out=await refinePixelsAsync(data.data,w,h,mdata,thr,token,function(p){
+   if(!token.cancelled)msg("⏳ কিনারা নিখুঁত করা হচ্ছে… "+p+"%");});
+  if(!out||token.cancelled)return;
   cutout=document.createElement("canvas");cutout.width=w;cutout.height=h;
   cutout.getContext("2d").putImageData(data,0,0);
   render();
@@ -255,7 +336,7 @@ function build(){
  }
  function make(){
   if(!img){msg("আগে আপনার ছবি বেছে নিন 📷");return;}
-  var max=1400,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+  var max=1024,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
   var w=Math.max(2,Math.round(img.naturalWidth*scale)),h=Math.max(2,Math.round(img.naturalHeight*scale));
   srcCanvas=document.createElement("canvas");srcCanvas.width=w;srcCanvas.height=h;
   srcCanvas.getContext("2d").drawImage(img,0,0,w,h);
@@ -279,8 +360,12 @@ function build(){
   var f=(e.target.files||[])[0];if(!f)return;
   var im=new Image();
   im.onload=function(){img=im;cutout=null;maskCanvas=null;
-   var cv=card.querySelector("#bgrCanvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;
-   cv.getContext("2d").drawImage(im,0,0);make();};
+   var sc=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight));
+   var pw=Math.max(2,Math.round(im.naturalWidth*sc)),ph=Math.max(2,Math.round(im.naturalHeight*sc));
+   var cv=card.querySelector("#bgrCanvas");cv.width=pw;cv.height=ph;
+   cv.getContext("2d").drawImage(im,0,0,pw,ph);
+   msg("⏳ ছবি তৈরি হচ্ছে…");
+   setTimeout(make,60);};
   im.onerror=function(){msg("ছবিটা পড়া যায়নি, অন্য ছবি দিন 🙏");};
   im.src=URL.createObjectURL(f);
  });
@@ -293,8 +378,23 @@ function build(){
   im.src=URL.createObjectURL(f);
  });
  card.querySelector("#bgrMake").addEventListener("click",make);
- card.querySelector("#bgrTol").addEventListener("input",function(){if(maskCanvas)applyMask();});
+ card.querySelector("#bgrDl").addEventListener("click",function(e){
+  e.preventDefault();
+  var cv=card.querySelector("#bgrCanvas");if(!cutout)return;
+  msg("⏳ ডাউনলোড তৈরি হচ্ছে…");
+  cv.toBlob(function(blob){
+   if(!blob){msg("ডাউনলোড তৈরি হয়নি, আবার চেষ্টা করুন 🙏");return;}
+   var a=document.createElement("a");
+   a.href=URL.createObjectURL(blob);a.download="raseljoy-bg-remove.png";
+   document.body.appendChild(a);a.click();a.remove();
+   setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+   msg("✅ ডাউনলোড হয়ে গেছে!");
+  },"image/png");
+ });
+ card.querySelector("#bgrTol").addEventListener("input",function(){
+  if(!maskCanvas)return;clearTimeout(sliderTimer);
+  sliderTimer=setTimeout(applyMask,280);});
  return card;
 }
-window.RaselBgRemove={build:build,_refine:refinePixels};
+window.RaselBgRemove={build:build,_refine:refinePixels,_refineAsync:refinePixelsAsync};
 })();
