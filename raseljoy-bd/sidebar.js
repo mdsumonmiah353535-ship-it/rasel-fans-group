@@ -12,6 +12,14 @@
     {id:'chat',ico:'💬',title:'Chat Room',sub:'সবার চ্যাট',page:'new',sel:'#chatRoom'},
     {id:'features',ico:'✨',title:'New Page',sub:'সব ফিচার একসাথে',page:'new',sel:'#newPagePlus'},
     {label:'ফোল্ডার · চাপ দিলে ভিতরের অপশন খুলবে'},
+    {group:'🎬 CapCut এডিটর',ico:'🎬',sub:'কাটা · জোড়া · স্লো · রঙ · গান — সবার উপরে',open:true,children:[
+      {id:'capcuteditor',ico:'🎬',title:'CapCut-এর মতো ফ্রি এডিটর',sub:'এডিট করে ডাউনলোড করুন',page:'new',sel:'.cc-editor'},
+      {id:'cctrimjoin',ico:'✂️',title:'ভিডিও কাটা ও জোড়া',sub:'অনেক ভিডিও পরপর জোড়া দিন',page:'new',sel:'.cc-editor'},
+      {id:'ccspeed',ico:'🐢',title:'স্লো মোশন ও স্পিড',sub:'0.5x স্লো থেকে 2x স্পিড',page:'new',sel:'.cc-editor'},
+      {id:'cccolor',ico:'🎨',title:'রঙ বদলানো',sub:'ঝকঝকে, সোনালি, সাদা-কালো',page:'new',sel:'.cc-editor'},
+      {id:'cctextmusic',ico:'🎵',title:'লেখা ও গান বসানো',sub:'ভিডিওতে লেখা + নিজের গান',page:'new',sel:'.cc-editor'},
+      {id:'ccphoto',ico:'🖼️',title:'ছবি থেকে ভিডিও',sub:'ছবিতে জুম ইফেক্টসহ ভিডিও',page:'new',sel:'.cc-editor'}
+    ]},
     {group:'✂️ এডিট ও ডিজাইন',ico:'✂️',sub:'এডিটের সবকিছু সবার উপরে',open:true,children:[
       {id:'freeeditor',ico:'🎬',title:'ফটো ও ভিডিও এডিট করুন ফ্রীতে',sub:'ডুয়েট টেমপ্লেট ও DP বানান',page:'new',sel:'.fe-editor'},
       {id:'captionmaker',ico:'✍️',title:'ভিডিও ক্যাপশন তৈরি',sub:'ক্যাপশন বানিয়ে কপি',page:'new',sel:'.cb-caption'},
