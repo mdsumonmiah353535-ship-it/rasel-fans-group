@@ -13,6 +13,7 @@ import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateD
 const SUPER_EMAILS=["abkrim343434@gmail.com","abkarim343434@gmail.com","mdsumonmiah353535@gmail.com"];
 const PAY_NUMBER="01768590323";
 const PLANS={1:200,2:300};
+const WA_LINK="https://wa.me/96877042461?text="+encodeURIComponent("আসসালামু আলাইকুম, আমি Raseljoy BD অ্যাপে এডিটর সাবস্ক্রিপশনের পেমেন্ট করেছি, ১২ ঘণ্টা হয়ে গেছে কিন্তু একটিভ হয়নি। দয়া করে একটিভ করে দিন।");
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let user=null, role="member", subExpiry=0, db=null;
@@ -69,7 +70,7 @@ async function submitRequest(){
       months,amount:PLANS[months]||200,method,senderNumber:sender,trxId:trx,
       screenshot,status:"pending",createdAt:serverTimestamp()
     });
-    msg("✅ পেমেন্টের তথ্য পাঠানো হয়েছে। Super Admin যাচাই করে অনুমোদন করলেই সাবস্ক্রিপশন চালু হবে, এখানেই দেখতে পাবেন।");
+    msg("✅ পেমেন্টের তথ্য পাঠানো হয়েছে। Super Admin যাচাই করে অনুমোদন করলেই সাবস্ক্রিপশন চালু হবে, এখানেই দেখতে পাবেন। ১২ ঘণ্টার মধ্যে একটিভ না হলে নিচের WhatsApp বাটনে যোগাযোগ করুন।");
     $("#subTrx").value=""; $("#subShot").value="";
   }catch(e){
     msg("পাঠানো যায়নি — Super Admin-কে Firebase Rules একবার Publish করতে হবে, তারপর এটা কাজ করবে।");
@@ -121,17 +122,58 @@ async function reject(id){
   }catch(e){ msg("বাতিল হয়নি — আবার চেষ্টা করুন।"); }
 }
 
-/* Lock editor video download for non-subscribers (preview stays free). */
-const LOCK_IDS=["ccExport","ccDl","feMake"];
+/* All editor work is free; only DOWNLOAD needs a subscription
+   (owner 2026-12-30). Clicking any download inside the editor page
+   (or the known editor download buttons anywhere) shows a popup:
+   "ডাউনলোড করতে সাবস্ক্রিপশন নিন" with a button below it,
+   "সাবস্ক্রিপশন নিতে এখানে ক্লিক করুন", which opens the
+   subscription page. Super Admin / active subscribers download
+   normally. Preview and every other tool stay free. */
+function openSubscription(){
+  const bb=document.querySelector('#editorPage .ep-bb[data-tool="sub"]');
+  const page=document.getElementById("editorPage");
+  if(bb&&page&&page.classList.contains("open")){ bb.click(); return; }
+  const card=$("#editorSubscription");
+  if(card){ card.scrollIntoView({behavior:"smooth",block:"start"}); }
+}
+function showSubPopup(){
+  let pop=document.getElementById("subPopup");
+  if(!pop){
+    pop=document.createElement("div"); pop.id="subPopup";
+    pop.setAttribute("role","dialog"); pop.setAttribute("aria-modal","true");
+    pop.innerHTML=
+    "<style>#subPopup{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:18px;box-sizing:border-box}"+
+    "#subPopup.open{display:flex}.sub-pop-box{background:linear-gradient(160deg,#1a1205,#3a2a08);border:2px solid #f5c542;border-radius:20px;padding:24px 20px;max-width:380px;width:100%;text-align:center;color:#fff3cf;box-shadow:0 18px 50px rgba(0,0,0,.6)}"+
+    ".sub-pop-box .sub-pop-ico{font-size:46px}.sub-pop-box h3{margin:8px 0;color:#ffd76a;font-size:23px;line-height:1.4}"+
+    ".sub-pop-box p{margin:6px 0 14px;line-height:1.6}.sub-pop-go{display:block;width:100%;padding:15px;border:0;border-radius:14px;background:linear-gradient(90deg,#c8102e,#e8a317);color:#fff;font-weight:900;font-size:18px;cursor:pointer}"+
+    ".sub-pop-close{margin-top:10px;background:transparent;border:1px solid rgba(245,197,66,.6);color:#ffd76a;border-radius:12px;padding:9px 18px;font-weight:700;cursor:pointer}</style>"+
+    "<div class='sub-pop-box'><div class='sub-pop-ico'>🔒</div>"+
+    "<h3>ডাউনলোড করতে সাবস্ক্রিপশন নিন</h3>"+
+    "<p>সব এডিটের কাজ ফ্রি, শুধু ডাউনলোডের জন্য সাবস্ক্রিপশন লাগবে।<br>📌 ১ মাস — ২০০ টাকা · ২ মাস — ৩০০ টাকা</p>"+
+    "<button class='sub-pop-go' id='subPopupGo' type='button'>💳 সাবস্ক্রিপশন নিতে এখানে ক্লিক করুন</button>"+
+    "<button class='sub-pop-close' id='subPopupClose' type='button'>পরে নেব</button></div>";
+    document.body.appendChild(pop);
+    pop.querySelector("#subPopupClose").onclick=()=>pop.classList.remove("open");
+    pop.addEventListener("click",e=>{ if(e.target===pop)pop.classList.remove("open"); });
+    pop.querySelector("#subPopupGo").onclick=()=>{ pop.classList.remove("open"); openSubscription(); };
+  }
+  pop.classList.add("open");
+}
 document.addEventListener("click",e=>{
-  const t=e.target.closest?e.target.closest("#ccExport,#ccDl,#feMake"):null;
+  if(!e.target.closest)return;
+  if(e.target.closest("#subPopup"))return;
+  let t=e.target.closest("#ccExport,#ccDl,#feMake");
+  if(!t){
+    const el=e.target.closest("#editorPage a, #editorPage button");
+    if(el&&!el.closest("#editorSubscription")){
+      const txt=(el.textContent||"");
+      if(el.hasAttribute("download")||txt.includes("ডাউনলোড"))t=el;
+    }
+  }
   if(!t)return;
   if(hasSub())return;
   e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-  const card=$("#editorSubscription");
-  if(card){ card.scrollIntoView({behavior:"smooth",block:"start"}); }
-  msg(user?"🔒 ডাউনলোডের জন্য সাবস্ক্রিপশন লাগবে — ১ মাস ২০০ টাকা / ২ মাস ৩০০ টাকা। বিকাশ/নগদে Send Money করে TrxID বা স্ক্রিনশট পাঠান।"
-          :"🔒 ডাউনলোডের জন্য আগে Google দিয়ে লগইন করুন, তারপর সাবস্ক্রিপশন নিন (১ মাস ২০০ টাকা / ২ মাস ৩০০ টাকা)।");
+  showSubPopup();
 },true);
 
 function build(){
@@ -147,7 +189,7 @@ function build(){
   ".sub-btn-red{background:#7a1f1f;color:#fff}.sub-card select,.sub-card input{width:100%;padding:10px;margin:5px 0;border-radius:10px;border:1px solid #f5c542;background:#120c02;color:#fff3cf}"+
   ".sub-num{font-size:26px;font-weight:900;letter-spacing:1px;color:#ffd76a}.sub-req{border:1px solid rgba(245,197,66,.5);border-radius:12px;padding:10px;margin:8px 0}</style>"+
   "<h3>💳 এডিটর সাবস্ক্রিপশন</h3>"+
-  "<p>এডিট করে <b>ডাউনলোড</b> করতে সাবস্ক্রিপশন লাগবে। প্রিভিউ সবার জন্য ফ্রি।</p>"+
+  "<p>সব এডিটের কাজ <b>ফ্রি</b> — শুধু এডিট করে <b>ডাউনলোড</b> করতে সাবস্ক্রিপশন লাগবে।</p>"+
   "<p>📌 <b>১ মাস — ২০০ টাকা</b> &nbsp;·&nbsp; <b>২ মাস — ৩০০ টাকা</b></p>"+
   "<p>বিকাশ / নগদ (পার্সোনাল) — শুধু <b>Send Money</b> করুন এই নম্বরে:</p>"+
   "<div class='sub-num'>"+PAY_NUMBER+"</div>"+
@@ -161,6 +203,8 @@ function build(){
   "<div class='sub-row'><button class='sub-btn' id='subSubmit' type='button'>✅ পেমেন্টের তথ্য পাঠান</button></div>"+
   "<p id='subMsg' class='sub-note'></p>"+
   "<p class='sub-note'>সত্যি কথা: পেমেন্ট যাচাই করে Super Admin অনুমোদন করলেই সাবস্ক্রিপশন চালু হবে, অটোমেটিক চালু হয় না। ভুল নম্বরে টাকা পাঠালে অ্যাপ থেকে ফেরত দেওয়া যাবে না।</p>"+
+  "<p class='sub-note'>⏰ পেমেন্টের তথ্য পাঠানোর <b>১২ ঘণ্টার মধ্যে একটিভ না হলে</b> WhatsApp-এ যোগাযোগ করুন:</p>"+
+  "<div class='sub-row'><a class='sub-btn' style='display:inline-block;text-decoration:none;background:linear-gradient(90deg,#128c4a,#25d366);color:#fff' href='"+WA_LINK+"' target='_blank' rel='noopener noreferrer'>💬 WhatsApp-এ যোগাযোগ করুন</a></div>"+
   "<div id='subPending'></div>";
   const cc=document.querySelector(".cc-editor");
   if(cc&&cc.parentNode===host)host.insertBefore(wrap,cc); else host.insertBefore(wrap,host.firstChild);
