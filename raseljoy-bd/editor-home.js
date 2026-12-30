@@ -28,6 +28,7 @@ var TOOLS=[
  {id:"sticker",ico:"🏷️",label:"নামের স্টিকার",sel:".mt-sticker"},
  {id:"poster",ico:"👑",label:"গ্রুপ পোস্টার",sel:".cb-groupposter"},
  {id:"levelup",ico:"🏆",label:"লেভেল আপ পোস্টার",custom:"levelup"},
+ {id:"congrats",ico:"🎉",label:"ফলোয়ার ও লাইক ডান পোস্টার",custom:"congrats"},
  {id:"groupsong",ico:"🎵",label:"গ্রুপের গান",sel:".cb-groupsongs",note:"গান শোনা সবার জন্য ফ্রি 🎵 ডাউনলোড করতে সাবস্ক্রিপশন লাগবে।"},
  {id:"sub",ico:"💳",label:"সাবস্ক্রিপশন",sel:"#editorSubscription"}
 ];
@@ -108,6 +109,10 @@ function openTool(tool){
   var n=document.createElement("p"); n.className="ep-toolnote"; n.textContent=tool.note; panel.appendChild(n);
  }
  if(tool.custom==="bg"){ panel.appendChild(window.RaselBgRemove?window.RaselBgRemove.build():buildBgRemove()); }
+ else if(tool.custom==="congrats"){
+  if(window.RaselCongratsPoster)panel.appendChild(window.RaselCongratsPoster.build());
+  else panel.innerHTML+="<p>পোস্টার টেমপ্লেট লোড হচ্ছে, একটু পরে আবার চাপ দিন 🙏</p>";
+ }
  else if(tool.custom==="levelup"){
   if(window.RaselLevelUpPoster)panel.appendChild(window.RaselLevelUpPoster.build());
   else panel.innerHTML+="<p>পোস্টার টেমপ্লেট লোড হচ্ছে, একটু পরে আবার চাপ দিন 🙏</p>";
