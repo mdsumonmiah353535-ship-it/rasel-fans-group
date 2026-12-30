@@ -17,9 +17,9 @@
   if(remind)remind.onclick=function(){
     var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Raseljoy BD//PK//BN','BEGIN:VEVENT',
       'UID:pk-jan13-2027@raseljoy-bd','DTSTAMP:20261229T160000Z',
-      'DTSTART:20270112T180000Z','DTEND:20270112T200000Z',
+      'DTSTART:20270113T180000Z','DTEND:20270113T200000Z',
       'SUMMARY:🔥 বিগ PK ম্যাচ — Raseljoy বনাম Rovi Chand Takuri (10 Lion)',
-      'DESCRIPTION:বাংলাদেশ ১৩ জানুয়ারি রাত ১২টা · ওমান ১২ জানুয়ারি রাত ১০টা। লাইভ: https://www.tiktok.com/@raseljoy_3',
+      'DESCRIPTION:বাংলাদেশ ১৪ জানুয়ারি রাত ১২টা · ওমান ১৩ জানুয়ারি রাত ১০টা · দুবাই ১৩ জানুয়ারি রাত ১০টা · সৌদি ১৩ জানুয়ারি রাত ৯টা। লাইভ: https://www.tiktok.com/@raseljoy_3',
       'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:PK ম্যাচ ৩০ মিনিট পর!','END:VALARM',
       'END:VEVENT','END:VCALENDAR'].join('\r\n');
     var a=document.createElement('a');
@@ -29,7 +29,7 @@
   };
   var share=document.getElementById('shareAppBtn');
   if(share)share.onclick=function(){
-    var data={title:'Raseljoy BD',text:'♛ Raseljoy BD — ১৩ জানুয়ারি বিগ PK ম্যাচ! Raseljoy বনাম Rovi Chand Takuri 🔥 সবাই আসুন ❤️',url:location.href};
+    var data={title:'Raseljoy BD',text:'♛ Raseljoy BD — বাংলাদেশ ১৪ জানুয়ারি রাত ১২টা · ওমান/দুবাই ১৩ জানুয়ারি রাত ১০টা · সৌদি রাত ৯টা বিগ PK ম্যাচ! Raseljoy বনাম Rovi Chand Takuri 🔥 সবাই আসুন ❤️',url:location.href};
     if(navigator.share)navigator.share(data).catch(function(){});
     else if(navigator.clipboard)navigator.clipboard.writeText(data.text+' '+data.url).then(function(){share.textContent='✅ লিংক কপি হয়েছে';});
   };
