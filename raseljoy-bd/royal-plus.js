@@ -327,13 +327,19 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
   function render(ids) {
     feedEl.innerHTML = ids.map(id =>
       `<div class="rp-feed-item" data-rp-item="${id}">
-        <video class="rp-feed-video" data-rp-video="${id}" muted loop playsinline preload="none" disablepictureinpicture></video>
+        <div class="rp-feed-bg"></div>
+        <video class="rp-feed-video" data-rp-video="${id}" muted loop playsinline preload="metadata" disablepictureinpicture></video>
+        <div class="rp-feed-loading2"><span class="rp-feed-spin"></span> ভিডিও লোড হচ্ছে…</div>
         <button type="button" class="rp-feed-sound" aria-label="সাউন্ড">🔊 সাউন্ড চালু</button>
       </div>`).join("");
+    ensureEndItem();
     const videos = [...feedEl.querySelectorAll(".rp-feed-video")];
     videos.forEach(v => {
       const id = v.dataset.rpVideo;
-      if (BAKED_THUMBS[id]) v.poster = BAKED_THUMBS[id];
+      if (BAKED_THUMBS[id]) { v.poster = BAKED_THUMBS[id]; const bg = v.closest(".rp-feed-item")?.querySelector(".rp-feed-bg"); if (bg) bg.style.backgroundImage = `url(${BAKED_THUMBS[id]})`; }
+      const hideLoad = () => v.closest(".rp-feed-item")?.classList.add("rp-ready");
+      v.addEventListener("playing", hideLoad); v.addEventListener("canplay", hideLoad);
+      v.addEventListener("waiting", () => v.closest(".rp-feed-item")?.classList.remove("rp-ready"));
       v.addEventListener("click", () => {
         soundOn = !soundOn;
         videos.forEach(x => { x.muted = !soundOn; });
@@ -406,7 +412,7 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
   addEventListener("pagehide", stopAllFeed);
   document.addEventListener("click", e => {
     const t = e.target.closest && e.target.closest(".bottom-nav button, #backHomeBtn, .sidebar a, .sidebar button, [data-tab]");
-    if (t && !(t.dataset && t.dataset.tab === "gallery")) stopAllFeed();
+    if (t && !(t.dataset && t.dataset.tab === "gallery")) { if (window.__rpCloseFsFeed) window.__rpCloseFsFeed(); stopAllFeed(); }
   }, true);
   // Feed is the main view again: the auto-latest profile embed sits BELOW
   // the feed and only loads when the member scrolls down to it, so it can
@@ -418,6 +424,60 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
   if (latestBox) new IntersectionObserver(entries => entries.forEach(en => {
     if (en.isIntersecting) loadLatest(false);
   }), { threshold: 0.1 }).observe(latestBox);
+  // FULLSCREEN feed: Gallery click opens immediately fullscreen, plays
+  // with sound attempt (the click is the user gesture browsers require),
+  // scroll one-by-one, TikTok profile at the very end. No black bars:
+  // blurred poster/gradient fills behind the full video.
+  let fsOverlay = null, fsOpen = false;
+  function ensureEndItem() {
+    if (!fsOpen || feedEl.querySelector(".rp-feed-end")) return;
+    const end = document.createElement("div");
+    end.className = "rp-feed-item rp-feed-end";
+    end.innerHTML = `<div class="rp-end-inner"><h3>👑 Sumon The Legend</h3>
+      <p>TikTok প্রোফাইল — সর্বশেষ ভিডিও অটোমেটিক</p><div class="rp-end-slot"></div>
+      <button type="button" class="rp-end-btn" id="rpEndPhotos">📷 আপলোড করা ছবি দেখুন</button>
+      <a class="rp-end-btn" href="https://www.tiktok.com/@sumon879371" target="_blank" rel="noopener">🎵 TikTok প্রোফাইলে যান</a></div>`;
+    feedEl.appendChild(end);
+    if (latestBox) end.querySelector(".rp-end-slot").appendChild(latestBox);
+    loadLatest(false);
+    end.querySelector("#rpEndPhotos").onclick = () => { closeFs(); document.getElementById("rpOpenPhotos")?.click(); };
+  }
+  function openFs() {
+    if (fsOpen) return; fsOpen = true;
+    if (!fsOverlay) {
+      fsOverlay = document.createElement("div"); fsOverlay.id = "rpFsFeed";
+      fsOverlay.innerHTML = `<button type="button" id="rpFsClose" aria-label="বন্ধ করুন">✕</button>`;
+      document.body.appendChild(fsOverlay);
+      fsOverlay.querySelector("#rpFsClose").onclick = closeFs;
+    }
+    fsOverlay.appendChild(sec); sec.classList.add("rp-fs");
+    fsOverlay.style.display = "block"; document.body.style.overflow = "hidden";
+    ensureEndItem(); feedEl.scrollTop = 0;
+    soundOn = true;
+    const v = feedEl.querySelector(".rp-feed-video");
+    if (v) {
+      const tryPlay = () => { v.muted = false; v.play().catch(() => { soundOn = false; v.muted = true; feedEl.querySelectorAll(".rp-feed-sound").forEach(b => b.textContent = "🔇 সাউন্ডের জন্য ট্যাপ করুন"); v.play().catch(()=>{}); }); };
+      if (v.src) tryPlay(); else loadFeedData().then(d => { if (d[v.dataset.rpVideo] && !v.src) v.src = d[v.dataset.rpVideo]; tryPlay(); });
+    }
+    try { const fp = fsOverlay.requestFullscreen && fsOverlay.requestFullscreen(); if (fp && fp.catch) fp.catch(()=>{}); } catch(e) {}
+  }
+  function closeFs() {
+    if (!fsOpen) return; fsOpen = false;
+    stopAllFeed();
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch(e) {}
+    sec.classList.remove("rp-fs");
+    const slot = document.getElementById("rpGalleryFeedSlot");
+    const gallery = document.querySelector(".video-gallery");
+    if (slot) slot.appendChild(sec); else if (gallery) gallery.prepend(sec);
+    const end = feedEl.querySelector(".rp-feed-end");
+    if (end) { if (latestBox) sec.appendChild(latestBox); end.remove(); }
+    if (fsOverlay) fsOverlay.style.display = "none";
+    document.body.style.overflow = "";
+  }
+  window.__rpOpenFsFeed = openFs; window.__rpCloseFsFeed = closeFs;
+  // Preload first video data while idle so Gallery click plays instantly.
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
+  idle(() => loadFeedData().then(d => { const v = feedEl.querySelector(".rp-feed-video"); if (v && !v.src && d[v.dataset.rpVideo]) { v.src = d[v.dataset.rpVideo]; v.preload = "auto"; } }));
   render(seed);
   onSnapshot(doc(db, "settings", "tiktokFeed"), snap => {
     const ids = snap.exists() && Array.isArray(snap.data().ids) ? snap.data().ids.filter(x => /^\d{10,}$/.test(String(x))) : [];
@@ -513,6 +573,6 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
       if (typeof originalGallery === "function") originalGallery.call(btn);
     };
     panel.classList.remove("hidden");
-    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (window.__rpOpenFsFeed) window.__rpOpenFsFeed();
   };
 })();
