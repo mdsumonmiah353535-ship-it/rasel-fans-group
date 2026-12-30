@@ -1,0 +1,12 @@
+.mt-card{background:linear-gradient(160deg,rgba(58,42,8,.55),rgba(18,12,2,.85));border:1px solid rgba(245,197,66,.55);border-radius:18px;padding:18px;margin:16px 0;color:#fff3cf;width:100%;box-sizing:border-box}
+.mt-card h3{margin:0 0 8px;color:#ffd76a;font-size:22px}
+.mt-card label{display:block;margin:12px 0 5px;font-weight:700;color:#ffe9a8}
+.mt-in{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid rgba(245,197,66,.5);background:rgba(0,0,0,.45);color:#fff;font-size:16px}
+.mt-canvas{width:100%;height:auto;display:block;margin:14px 0;border-radius:14px;background:repeating-conic-gradient(#2a210e 0 25%,#1c1507 0 50%) 0 0/28px 28px}
+.mt-square{max-width:420px;margin-left:auto;margin-right:auto}
+.mt-row{display:flex;gap:10px;flex-wrap:wrap}
+.mt-btn{flex:1;min-width:150px;text-align:center;padding:13px 10px;border-radius:14px;border:0;background:linear-gradient(180deg,#ffd76a,#d99a16);color:#241a02;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none}
+.mt-btn.ghost{background:rgba(0,0,0,.5);color:#ffd76a;border:1px solid rgba(245,197,66,.7)}
+.mt-msg{min-height:22px;color:#ffe9a8;font-weight:600}
+.mt-note{color:#e8d9a8}
+.mt-feed-dl{position:absolute;right:12px;bottom:96px;z-index:6;padding:10px 14px;border-radius:999px;border:1px solid rgba(245,197,66,.8);background:rgba(18,12,2,.82);color:#ffd76a;font-weight:800;font-size:15px;cursor:pointer}
