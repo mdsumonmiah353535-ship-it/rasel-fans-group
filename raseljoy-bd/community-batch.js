@@ -84,7 +84,7 @@ async function renderSongs(){
     const songs=await fetchList("groupSongs",40);
     box.innerHTML=songs.length?songs.map(s=>`<div class="cb-item"><b>🎵 ${esc(s.title||"গ্রুপের গান")}</b><small>আপলোড: ${esc(s.by||"Admin")}${s.kind==="file"?" · 📁 ফাইল থেকে":""}</small>${s.kind==="file"
       ?`<audio controls preload="none" data-song-audio="${s.id}"></audio><button class="cb-mini" data-song-play="${s.id}" type="button">▶️ গান চালান</button>`
-      :`<audio controls preload="none" src="${esc(s.url)}"></audio>`}${(isSuper()||(user&&s.uid===user.uid))?`<button class="cb-mini" data-song-del="${s.id}" type="button">🗑️ মুছুন</button>`:""}</div>`).join("")
+      :`<audio controls preload="none" src="${esc(s.url)}"></audio>`}<button class="cb-mini" data-song-dl="${s.id}" type="button">⬇️ ডাউনলোড করুন</button>${(isSuper()||(user&&s.uid===user.uid))?`<button class="cb-mini" data-song-del="${s.id}" type="button">🗑️ মুছুন</button>`:""}</div>`).join("")
       :'<p class="cb-note">এখনো কোনো গান যোগ হয়নি। Super Admin ও Admin গান যোগ করলে এখানে শুনতে পারবেন 🎵</p>';
     box.querySelectorAll("[data-song-play]").forEach(b=>b.onclick=async()=>{
       const s=songs.find(x=>x.id===b.dataset.songPlay);if(!s)return;
@@ -92,6 +92,22 @@ async function renderSongs(){
       b.textContent="⏳ গান লোড হচ্ছে…";b.disabled=true;
       try{audio.src=await loadFileSong(s);b.remove();audio.play().catch(()=>{});}
       catch(e){b.disabled=false;b.textContent="▶️ আবার চেষ্টা করুন";rulesHint($("#cbSongMsg"));}
+    });
+    box.querySelectorAll("[data-song-dl]").forEach(b=>b.onclick=async()=>{
+      const s=songs.find(x=>x.id===b.dataset.songDl);if(!s)return;
+      const ext=s.kind==="file"?((s.mime||"").includes("mp4")||(s.mime||"").includes("m4a")?"m4a":(s.mime||"").includes("ogg")?"ogg":(s.mime||"").includes("wav")?"wav":"mp3")
+        :(((s.url||"").split("?")[0].match(/\.(mp3|m4a|ogg|wav)$/i)||[])[1]||"mp3").toLowerCase();
+      const name=((s.title||"Raseljoy BD song").replace(/[\\/:*?"<>|]+/g," ").trim()||"Raseljoy BD song")+"."+ext;
+      b.disabled=true;const oldText=b.textContent;b.textContent="⏳ ডাউনলোড হচ্ছে…";
+      try{
+        if(s.kind==="file"){ dl(await loadFileSong(s),name); }
+        else{
+          try{ const r=await fetch(s.url); if(!r.ok)throw new Error("fetch"); const u=URL.createObjectURL(await r.blob()); dl(u,name); setTimeout(()=>URL.revokeObjectURL(u),4000); }
+          catch(e){ dl(s.url,name); const m=$("#cbSongMsg"); if(m)m.textContent="গানটা নতুন পেজে খুললে সেখান থেকে সেভ/ডাউনলোড করুন 🎵"; }
+        }
+        const m=$("#cbSongMsg"); if(m&&!m.textContent)m.textContent="ডাউনলোড শুরু হয়েছে ✅ ফোনের Download ফোল্ডারে পাবেন।";
+      }catch(e){ rulesHint($("#cbSongMsg")); }
+      b.disabled=false;b.textContent=oldText;
     });
     box.querySelectorAll("[data-song-del]").forEach(b=>b.onclick=async()=>{
       if(!confirm("গানটা মুছে ফেলবেন?"))return;
@@ -145,7 +161,7 @@ function updateSongForm(){
   const f=$("#cbSongForm"); if(!f)return;
   f.style.display=isAdmin()?"":"none";
   const note=$("#cbSongAdminNote");
-  if(note)note.textContent=isAdmin()?"আপনি Super Admin/Admin — গান যোগ করতে পারবেন ✅":"গান শুধু Super Admin ও Admin আপলোড করতে পারবেন। সবাই শুনতে পারবেন 🎵";
+  if(note)note.textContent=isAdmin()?"আপনি Super Admin/Admin — গান যোগ করতে পারবেন ✅":"গান শুধু Super Admin ও Admin আপলোড করতে পারবেন। সবাই শুনতে ও ডাউনলোড করতে পারবেন 🎵⬇️";
 }
 
 /* ---------- calendar ---------- */
@@ -259,7 +275,7 @@ function build(){
     <p class="cb-msg" id="cbPhotoMsg"></p><div id="cbPhotoGrid" class="cb-photos"></div></section>
 
   <section class="cb-card cb-groupsongs"><h3>🎵 গ্রুপের গান</h3>
-    <p id="cbSongAdminNote" class="cb-note">গান শুধু Super Admin ও Admin আপলোড করতে পারবেন। সবাই শুনতে পারবেন 🎵</p>
+    <p id="cbSongAdminNote" class="cb-note">গান শুধু Super Admin ও Admin আপলোড করতে পারবেন। সবাই শুনতে ও ডাউনলোড করতে পারবেন 🎵⬇️</p>
     <div id="cbSongForm" style="display:none">
       <label>🎵 গানের নাম (খালি রাখলে ফাইলের নাম)</label><input class="cb-in" id="cbSongTitle" placeholder="গানের নাম">
       <label>📁 গ্যালারি/ফোন থেকে গানের ফাইল</label><input type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav" class="cb-in" id="cbSongFile">
@@ -545,7 +561,7 @@ function build(){
     if(!title||!/^https:\/\//i.test(url)){msg.textContent="গ্যালারি থেকে গানের ফাইল বেছে নিন, অথবা গানের নাম আর https:// দিয়ে শুরু MP3 লিংক দিন।";return;}
     try{
       await addDoc(collection(db,"groupSongs"),{title,url,by:user.displayName||"Admin",uid:user.uid,createdAt:serverTimestamp()});
-      msg.textContent="গান যোগ হয়েছে ✅ সবাই শুনতে পারবেন 🎵";renderSongs();
+      msg.textContent="গান যোগ হয়েছে ✅ সবাই শুনতে ও ডাউনলোড করতে পারবেন 🎵⬇️";renderSongs();
     }catch(e){rulesHint(msg);}
   };
 
