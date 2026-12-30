@@ -145,12 +145,38 @@ service cloud.firestore {
     }
     match /groupSongs/{id} {
       allow read: if true;
+      // Either a link song (url) or a direct file song (kind/chunks/mime/size,
+      // audio itself lives in groupSongChunks). Super Admin + Admin only.
       allow create: if signedIn() && isAdminRole()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.title is string && request.resource.data.title.size() <= 120
-        && request.resource.data.url is string && request.resource.data.url.size() <= 600
-        && request.resource.data.url.matches('^https://.*')
-        && request.resource.data.keys().hasOnly(['title','url','by','uid','createdAt']);
+        && request.resource.data.by is string && request.resource.data.by.size() <= 80
+        && (
+          (request.resource.data.url is string && request.resource.data.url.size() <= 600
+            && request.resource.data.url.matches('^https://.*')
+            && request.resource.data.keys().hasOnly(['title','url','by','uid','createdAt']))
+          ||
+          (request.resource.data.kind == 'file'
+            && request.resource.data.mime is string && request.resource.data.mime.size() <= 60
+            && request.resource.data.chunks is int
+            && request.resource.data.chunks >= 1 && request.resource.data.chunks <= 8
+            && request.resource.data.size is int
+            && request.resource.data.size >= 1 && request.resource.data.size <= 4000000
+            && request.resource.data.keys().hasOnly(['title','kind','mime','chunks','size','by','uid','createdAt']))
+        );
+      allow update: if false;
+      allow delete: if isSuper() || (signedIn() && isAdminRole() && resource.data.uid == request.auth.uid);
+    }
+    // Direct file songs: base64 audio chunks (free tier has no file storage).
+    match /groupSongChunks/{id} {
+      allow read: if true;
+      allow create: if signedIn() && isAdminRole()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.songId is string && request.resource.data.songId.size() <= 60
+        && request.resource.data.idx is int
+        && request.resource.data.idx >= 0 && request.resource.data.idx <= 7
+        && request.resource.data.data is string && request.resource.data.data.size() <= 700000
+        && request.resource.data.keys().hasOnly(['songId','idx','data','uid','createdAt']);
       allow update: if false;
       allow delete: if isSuper() || (signedIn() && isAdminRole() && resource.data.uid == request.auth.uid);
     }

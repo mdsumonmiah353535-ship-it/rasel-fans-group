@@ -5,7 +5,7 @@
    Nothing previous is removed. */
 import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, deleteDoc, query, where, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const SUPER_EMAILS=["abkrim343434@gmail.com","abkarim343434@gmail.com","mdsumonmiah353535@gmail.com"];
 const $=s=>document.querySelector(s);
@@ -62,13 +62,48 @@ async function fetchList(col,n=60){
 function needLogin(msgEl){ if(msgEl)msgEl.textContent="আগে Google দিয়ে লগইন করুন, তারপর আবার চেষ্টা করুন।"; }
 function rulesHint(msgEl){ if(msgEl)msgEl.textContent="এখনো চালু হয়নি — Super Admin-কে Firebase Rules একবার Publish করতে হবে, তারপর এটা কাজ করবে।"; }
 
+/* Direct audio-file songs (free): the phone re-encodes the song small
+   (mono MP3 64kbps) and it is stored as base64 chunks in Firestore
+   (groupSongChunks), because free Firebase has no file storage here.
+   Playback downloads the chunks once and plays from a blob. */
+const songBlobCache={};
+async function loadFileSong(s){
+  if(songBlobCache[s.id])return songBlobCache[s.id];
+  const snap=await getDocs(query(collection(db,"groupSongChunks"),where("songId","==",s.id)));
+  const parts=snap.docs.map(d=>d.data()).sort((a,b)=>a.idx-b.idx);
+  if(!parts.length||parts.length!==Number(s.chunks))throw new Error("chunks missing");
+  const b64=parts.map(p=>p.data).join("");
+  const bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([bytes],{type:s.mime||"audio/mpeg"}));
+  songBlobCache[s.id]=url;return url;
+}
 async function renderSongs(){
   const box=$("#cbSongList");if(!box)return;
   try{
     const songs=await fetchList("groupSongs",40);
-    box.innerHTML=songs.length?songs.map(s=>`<div class="cb-item"><b>🎵 ${esc(s.title||"গ্রুপের গান")}</b><small>আপলোড: ${esc(s.by||"Admin")}</small><audio controls preload="none" src="${esc(s.url)}"></audio>${(isSuper()||(user&&s.uid===user.uid))?`<button class="cb-mini" data-song-del="${s.id}" type="button">🗑️ মুছুন</button>`:""}</div>`).join("")
+    box.innerHTML=songs.length?songs.map(s=>`<div class="cb-item"><b>🎵 ${esc(s.title||"গ্রুপের গান")}</b><small>আপলোড: ${esc(s.by||"Admin")}${s.kind==="file"?" · 📁 ফাইল থেকে":""}</small>${s.kind==="file"
+      ?`<audio controls preload="none" data-song-audio="${s.id}"></audio><button class="cb-mini" data-song-play="${s.id}" type="button">▶️ গান চালান</button>`
+      :`<audio controls preload="none" src="${esc(s.url)}"></audio>`}${(isSuper()||(user&&s.uid===user.uid))?`<button class="cb-mini" data-song-del="${s.id}" type="button">🗑️ মুছুন</button>`:""}</div>`).join("")
       :'<p class="cb-note">এখনো কোনো গান যোগ হয়নি। Super Admin ও Admin গান যোগ করলে এখানে শুনতে পারবেন 🎵</p>';
-    box.querySelectorAll("[data-song-del]").forEach(b=>b.onclick=async()=>{if(!confirm("গানটা মুছে ফেলবেন?"))return;try{await deleteDoc(doc(db,"groupSongs",b.dataset.songDel));renderSongs();}catch(e){rulesHint($("#cbSongMsg"));}});
+    box.querySelectorAll("[data-song-play]").forEach(b=>b.onclick=async()=>{
+      const s=songs.find(x=>x.id===b.dataset.songPlay);if(!s)return;
+      const audio=box.querySelector(`[data-song-audio="${s.id}"]`);
+      b.textContent="⏳ গান লোড হচ্ছে…";b.disabled=true;
+      try{audio.src=await loadFileSong(s);b.remove();audio.play().catch(()=>{});}
+      catch(e){b.disabled=false;b.textContent="▶️ আবার চেষ্টা করুন";rulesHint($("#cbSongMsg"));}
+    });
+    box.querySelectorAll("[data-song-del]").forEach(b=>b.onclick=async()=>{
+      if(!confirm("গানটা মুছে ফেলবেন?"))return;
+      try{
+        const s=songs.find(x=>x.id===b.dataset.songDel);
+        if(s&&s.kind==="file"){
+          const snap=await getDocs(query(collection(db,"groupSongChunks"),where("songId","==",s.id)));
+          for(const d of snap.docs)await deleteDoc(d.ref);
+        }
+        await deleteDoc(doc(db,"groupSongs",b.dataset.songDel));renderSongs();
+      }catch(e){rulesHint($("#cbSongMsg"));}
+    });
   }catch(e){ box.innerHTML='<p class="cb-note">গানের তালিকা এখন লোড হচ্ছে না। Super Admin Firebase Rules Publish করলেই চালু হবে।</p>'; }
 }
 async function renderPhotos(){
@@ -226,10 +261,11 @@ function build(){
   <section class="cb-card cb-groupsongs"><h3>🎵 গ্রুপের গান</h3>
     <p id="cbSongAdminNote" class="cb-note">গান শুধু Super Admin ও Admin আপলোড করতে পারবেন। সবাই শুনতে পারবেন 🎵</p>
     <div id="cbSongForm" style="display:none">
-      <label>🎵 গানের নাম</label><input class="cb-in" id="cbSongTitle" placeholder="গানের নাম">
-      <label>🔗 গানের লিংক (MP3 লিংক)</label><input class="cb-in" id="cbSongUrl" placeholder="https://.../song.mp3">
-      <p class="cb-note">গানের ফাইল সরাসরি রাখা যায় না (ফ্রি লিমিট) — MP3 লিংক দিলে সবাই অ্যাপেই শুনতে পারবেন।</p>
-      <div class="cb-row"><button class="cb-btn" id="cbSongAdd" type="button">🎵 গান যোগ করুন</button></div>
+      <label>🎵 গানের নাম (খালি রাখলে ফাইলের নাম)</label><input class="cb-in" id="cbSongTitle" placeholder="গানের নাম">
+      <label>📁 গ্যালারি/ফোন থেকে গানের ফাইল</label><input type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav" class="cb-in" id="cbSongFile">
+      <p class="cb-note">ফোন থেকে সরাসরি গান আপলোড হবে ✅ ফ্রি রাখতে গানটা ফোনেই ছোট করে (64kbps) সেভ হয়, তাই শুনতে একটু হালকা কোয়ালিটি হবে। সবচেয়ে বেশি ৮ মিনিটের গান। আপলোডে কিছুক্ষণ সময় লাগতে পারে, পেজ বন্ধ করবেন না।</p>
+      <label>🔗 অথবা গানের লিংক (MP3 লিংক)</label><input class="cb-in" id="cbSongUrl" placeholder="https://.../song.mp3">
+      <div class="cb-row"><button class="cb-btn" id="cbSongAdd" type="button">🎵 গান আপলোড করুন</button></div>
     </div>
     <p class="cb-msg" id="cbSongMsg"></p><div id="cbSongList"></div></section>
 
@@ -422,12 +458,91 @@ function build(){
     }catch(e){rulesHint(msg);}
   };
 
+  /* Re-encode on the phone to mono MP3 64kbps so free storage holds it.
+     Falls back to the original file only if it is already small. */
+  async function shrinkSong(file,msg){
+    try{
+      msg.textContent="🎵 গান ছোট করা হচ্ছে… একটু অপেক্ষা করুন।";
+      const buf=await file.arrayBuffer();
+      const AC=window.AudioContext||window.webkitAudioContext;
+      const ctx=new AC();
+      const decoded=await ctx.decodeAudioData(buf.slice(0));
+      if(decoded.duration>8*60)throw new Error("too long");
+      const rate=22050;
+      const off=new OfflineAudioContext(1,Math.ceil(decoded.duration*rate),rate);
+      const src=off.createBufferSource();src.buffer=decoded;src.connect(off.destination);src.start();
+      const rendered=await off.startRendering();
+      const samples=rendered.getChannelData(0);
+      if(!window.lamejs){
+        await new Promise((res,rej)=>{const s=document.createElement("script");
+          s.src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js";
+          s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+      }
+      const enc=new window.lamejs.Mp3Encoder(1,rate,64);
+      const out=[];
+      for(let i=0;i<samples.length;i+=1152){
+        const block=new Int16Array(Math.min(1152,samples.length-i));
+        for(let j=0;j<block.length;j++){const v=Math.max(-1,Math.min(1,samples[i+j]));block[j]=v<0?v*32768:v*32767;}
+        const d=enc.encodeBuffer(block);if(d.length)out.push(new Uint8Array(d));
+        if(i%(1152*200)===0)msg.textContent="🎵 গান ছোট করা হচ্ছে… "+Math.round(i/samples.length*100)+"%";
+      }
+      const end=enc.flush();if(end.length)out.push(new Uint8Array(end));
+      const total=out.reduce((a,c)=>a+c.length,0);
+      const bytes=new Uint8Array(total);let p=0;
+      for(const c of out){bytes.set(c,p);p+=c.length;}
+      return {bytes,mime:"audio/mpeg"};
+    }catch(e){
+      if(e&&e.message==="too long")throw e;
+      if(file.size<=2500000)return {bytes:new Uint8Array(await file.arrayBuffer()),mime:file.type||"audio/mpeg"};
+      throw new Error("shrink failed");
+    }
+  }
+  function bytesToB64(bytes){
+    let s="";const step=32768;
+    for(let i=0;i<bytes.length;i+=step)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+step));
+    return btoa(s);
+  }
   $("#cbSongAdd").onclick=async()=>{
     const msg=$("#cbSongMsg");
     if(!user)return needLogin(msg);
     if(!isAdmin()){msg.textContent="গান শুধু Super Admin ও Admin আপলোড করতে পারবেন।";return;}
-    const title=$("#cbSongTitle").value.trim(),url=$("#cbSongUrl").value.trim();
-    if(!title||!/^https:\/\//i.test(url)){msg.textContent="গানের নাম আর https:// দিয়ে শুরু MP3 লিংক দিন।";return;}
+    const file=$("#cbSongFile").files[0];
+    const url=$("#cbSongUrl").value.trim();
+    let title=$("#cbSongTitle").value.trim();
+    if(file){
+      if(!title)title=file.name.replace(/\.[^.]+$/,"").slice(0,120);
+      const btn=$("#cbSongAdd");btn.disabled=true;
+      try{
+        const {bytes,mime}=await shrinkSong(file,msg);
+        const b64=bytesToB64(bytes);
+        const CH=650000,chunks=Math.ceil(b64.length/CH);
+        if(chunks>8)throw new Error("too big");
+        msg.textContent="⬆️ আপলোড হচ্ছে… ০/"+bn(chunks);
+        const ref=await addDoc(collection(db,"groupSongs"),
+          {title,kind:"file",mime,chunks,size:bytes.length,by:user.displayName||"Admin",uid:user.uid,createdAt:serverTimestamp()});
+        try{
+          for(let i=0;i<chunks;i++){
+            await addDoc(collection(db,"groupSongChunks"),
+              {songId:ref.id,idx:i,data:b64.slice(i*CH,(i+1)*CH),uid:user.uid,createdAt:serverTimestamp()});
+            msg.textContent="⬆️ আপলোড হচ্ছে… "+bn(i+1)+"/"+bn(chunks);
+          }
+        }catch(e){
+          /* never leave a broken half song in the list */
+          try{await deleteDoc(ref);}catch(_){}
+          throw e;
+        }
+        msg.textContent="গান আপলোড হয়েছে ✅ সবাই অ্যাপেই শুনতে পারবেন 🎵";
+        $("#cbSongFile").value="";$("#cbSongTitle").value="";
+        renderSongs();
+      }catch(e){
+        if(e&&e.message==="too long")msg.textContent="গানটা ৮ মিনিটের বেশি লম্বা — ছোট গান দিন, অথবা MP3 লিংক দিন।";
+        else if(e&&e.message==="too big")msg.textContent="গানটা ফ্রি জায়গার জন্য বেশি বড় — ছোট গান দিন, অথবা MP3 লিংক দিন।";
+        else if(e&&e.message==="shrink failed")msg.textContent="এই ফাইলটা এই ফোনে ছোট করা গেল না — MP3 ফাইল দিন, অথবা MP3 লিংক দিন।";
+        else rulesHint(msg);
+      }finally{btn.disabled=false;}
+      return;
+    }
+    if(!title||!/^https:\/\//i.test(url)){msg.textContent="গ্যালারি থেকে গানের ফাইল বেছে নিন, অথবা গানের নাম আর https:// দিয়ে শুরু MP3 লিংক দিন।";return;}
     try{
       await addDoc(collection(db,"groupSongs"),{title,url,by:user.displayName||"Admin",uid:user.uid,createdAt:serverTimestamp()});
       msg.textContent="গান যোগ হয়েছে ✅ সবাই শুনতে পারবেন 🎵";renderSongs();
