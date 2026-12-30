@@ -14,3 +14,7 @@
 .fe-msg{min-height:1.4em;color:#ffe9a8;font-weight:700}
 .fe-prog{height:10px;background:#2a2110;border-radius:99px;overflow:hidden;display:none}
 .fe-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d4a017,#ffe9a8)}
+
+.fe-banner-box{border:2px solid #ffd76a;border-radius:14px;padding:12px;margin:14px 0;background:rgba(255,215,106,.06)}
+.fe-banner-box h4{color:#ffd76a;margin:0 0 8px}
+.fe-row a.fe-btn{text-decoration:none;text-align:center}

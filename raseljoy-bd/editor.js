@@ -6,8 +6,8 @@
 "use strict";
 function $(s){return document.querySelector(s)}
 function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-var DEF_TOP="Raseljoy — সিনেমাটিক ব্যানার, সবার ভালোবাসা ও সাপোর্ট চাই";
-var DEF_BOT="Editor — Sumon The Legend · Rasel Fan's Group";
+var DEF_TOP="সবার ভালোবাসা ও সাপোর্ট চাই";
+var DEF_BOT="সবার ভালোবাসা ও সাপোর্ট চাই";
 var DEF_TICK="এরকম সুন্দর সুন্দর ভিডিও দেখতে আইডিটা ফলো দিয়ে রাখুন এবং প্রোফাইলে WhatsApp লিংক আছে, চ্যানেলে যুক্ত হয়ে যান";
 function build(){
  if(document.getElementById("freeEditor"))return;
@@ -21,6 +21,16 @@ function build(){
  '<h3 style="margin-top:18px">🎥 ডুয়েট ভিডিও টেমপ্লেট</h3>'+
  '<label>⬆️ উপরের ব্যানারের প্রম্পট</label><textarea class="fe-ta" id="feTop">'+esc(DEF_TOP)+'</textarea>'+
  '<label>⬇️ নিচের ব্যানারের প্রম্পট</label><textarea class="fe-ta" id="feBot">'+esc(DEF_BOT)+'</textarea>'+
+ '<div class="fe-banner-box"><h4>🖼️ ব্যানার বসান — দুইটা অপশন</h4>'+
+ '<p class="fe-note">1️⃣ <b>এখানে আপনার ব্যানার দিন</b> — তৈরি ব্যানার ছবি থাকলে উপরে/নিচে বসান।<br>2️⃣ <b>AI লিংকে চাপ দিন</b> — প্রম্পট কপি করে Muse / ChatGPT / Gemini-তে দুই ভিডিওর স্ক্রিনশট দিয়ে ব্যানার বানিয়ে ডাউনলোড করুন, তারপর এখানে বসান। সত্যি কথা: AI অটোমেটিক আপনার ভিডিও থেকে স্ক্রিনশট নিতে পারে না — স্ক্রিনশট আপনাকেই দিতে হবে (নিচের বাটনে ভিডিও থেকে স্ক্রিনশট ডাউনলোড করা যাবে)।</p>'+
+ '<label>⬆️ এখানে আপনার ব্যানার দিন (উপরের)</label><input type="file" accept="image/*" class="fe-in" id="feTopImg">'+
+ '<label>⬇️ এখানে আপনার ব্যানার দিন (নিচের)</label><input type="file" accept="image/*" class="fe-in" id="feBotImg">'+
+ '<div class="fe-row"><button class="fe-btn ghost" id="fePromptCopy" type="button">📋 ব্যানার প্রম্পট কপি করুন</button></div>'+
+ '<div class="fe-row"><a class="fe-btn" target="_blank" rel="noopener" href="https://muse.ai/join">🤖 Muse-এ ব্যানার বানান</a>'+
+ '<a class="fe-btn" target="_blank" rel="noopener" href="https://chatgpt.com/">🤖 ChatGPT-তে ব্যানার বানান</a>'+
+ '<a class="fe-btn" target="_blank" rel="noopener" href="https://gemini.google.com/">🤖 Gemini-তে ব্যানার বানান</a></div>'+
+ '<div class="fe-row"><button class="fe-btn ghost" id="feShotOwn" type="button">📸 আমার ভিডিওর স্ক্রিনশট</button>'+
+ '<button class="fe-btn ghost" id="feShotGirl" type="button">📸 মেয়ের ভিডিওর স্ক্রিনশট</button></div></div>'+
  '<label>📜 চলমান লেখা (নোটিশ) — নিজের মতো বদলে লিখুন</label><textarea class="fe-ta" id="feTick">'+esc(DEF_TICK)+'</textarea>'+
  '<label>👤 আপনার ভিডিও</label><input type="file" accept="video/*" class="fe-in" id="feOwn">'+
  '<label>💃 মেয়ের ভিডিও</label><input type="file" accept="video/*" class="fe-in" id="feGirl">'+
@@ -56,7 +66,8 @@ function cover(ctx,media,dx,dy,dw,dh){
  var s=Math.max(dw/vw,dh/vh),sw=dw/s,sh=dh/s;
  ctx.drawImage(media,(vw-sw)/2,(vh-sh)/2,sw,sh,dx,dy,dw,dh);
 }
-function banner(ctx,text,y,h,big){
+function banner(ctx,text,y,h,big,img){
+ if(img){cover(ctx,img,0,y,540,h);ctx.strokeStyle="#ffd76a";ctx.lineWidth=3;ctx.strokeRect(4,y+4,532,h-8);return}
  var g=ctx.createLinearGradient(0,y,540,y+h);
  g.addColorStop(0,"#1a1206");g.addColorStop(.5,"#4a3208");g.addColorStop(1,"#120c04");
  ctx.fillStyle=g;ctx.fillRect(0,y,540,h);
@@ -66,12 +77,18 @@ function banner(ctx,text,y,h,big){
  ctx.font="bold "+(big?27:24)+"px sans-serif";ctx.fillStyle="#ffe9a8";
  ctx.shadowColor="#d4a017";ctx.shadowBlur=12;
  wrap(ctx,text,270,y+82,500,32,2);ctx.shadowBlur=0;
+ /* social pills, no names */
+ ctx.font="bold 17px sans-serif";
+ [["♪ TikTok",92],["f Facebook",270],["▶ YouTube",448]].forEach(function(pl){
+  ctx.fillStyle="rgba(0,0,0,.55)";ctx.beginPath();ctx.roundRect(pl[1]-78,y+h-46,156,34,17);ctx.fill();
+  ctx.strokeStyle="#ffd76a";ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle="#ffe9a8";ctx.fillText(pl[0],pl[1],y+h-23);});
 }
 function init(){
  var cv=$("#feCanvas"),ctx=cv.getContext("2d");
  var own=document.createElement("video"),girl=document.createElement("video");
  [own,girl].forEach(function(v){v.muted=true;v.playsInline=true;v.loop=true;v.preload="auto"});
- var haveOwn=false,haveGirl=false,raf=null,startT=0;
+ var haveOwn=false,haveGirl=false,raf=null,startT=0,topImg=null,botImg=null;
  function load(input,video,cb){input.addEventListener("change",function(){
    var f=input.files&&input.files[0];if(!f)return;
    video.src=URL.createObjectURL(f);video.load();
@@ -81,28 +98,44 @@ function init(){
  function msg(t){$("#feMsg").textContent=t}
  function draw(t){
   ctx.fillStyle="#000";ctx.fillRect(0,0,540,960);
-  banner(ctx,$("#feTop").value,0,150,true);
+  banner(ctx,$("#feTop").value,0,150,true,topImg);
   /* dance split 150..770, thick black border */
-  ctx.save();ctx.beginPath();ctx.rect(0,150,266,620);ctx.clip();
-  if(haveOwn)cover(ctx,own,0,150,266,620);else{ctx.fillStyle="#241a08";ctx.fillRect(0,150,266,620);ctx.fillStyle="#ffd76a";ctx.font="bold 22px sans-serif";ctx.textAlign="center";ctx.fillText("আপনার ভিডিও",133,470)}
+  ctx.save();ctx.beginPath();ctx.rect(0,150,266,576);ctx.clip();
+  if(haveOwn)cover(ctx,own,0,150,266,576);else{ctx.fillStyle="#241a08";ctx.fillRect(0,150,266,576);ctx.fillStyle="#ffd76a";ctx.font="bold 22px sans-serif";ctx.textAlign="center";ctx.fillText("আপনার ভিডিও",133,470)}
   ctx.restore();
-  ctx.save();ctx.beginPath();ctx.rect(274,150,266,620);ctx.clip();
-  if(haveGirl)cover(ctx,girl,274,150,266,620);else{ctx.fillStyle="#2a0f1e";ctx.fillRect(274,150,266,620);ctx.fillStyle="#ffd76a";ctx.font="bold 22px sans-serif";ctx.textAlign="center";ctx.fillText("মেয়ের ভিডিও",407,470)}
+  ctx.save();ctx.beginPath();ctx.rect(274,150,266,576);ctx.clip();
+  if(haveGirl)cover(ctx,girl,274,150,266,576);else{ctx.fillStyle="#2a0f1e";ctx.fillRect(274,150,266,576);ctx.fillStyle="#ffd76a";ctx.font="bold 22px sans-serif";ctx.textAlign="center";ctx.fillText("মেয়ের ভিডিও",407,470)}
   ctx.restore();
-  ctx.fillStyle="#000";ctx.fillRect(266,150,8,620);ctx.fillRect(0,150,540,6);ctx.fillRect(0,764,540,6);
+  ctx.fillStyle="#000";ctx.fillRect(266,150,8,576);ctx.fillRect(0,150,540,6);ctx.fillRect(0,720,540,6);
   /* watermark */
   ctx.font="bold 20px sans-serif";ctx.textAlign="center";
-  ctx.fillStyle="rgba(255,215,106,.55)";ctx.fillText("Sumon The Legend",270,462);
+  ctx.fillStyle="rgba(255,215,106,.55)";ctx.fillText("Sumon The Legend",270,438);
   /* scrolling ticker */
   var tick=$("#feTick").value||"";
-  ctx.fillStyle="#000";ctx.fillRect(0,486,540,44);
-  ctx.strokeStyle="#ffd76a";ctx.lineWidth=2;ctx.strokeRect(0,486,540,44);
+  ctx.fillStyle="#000";ctx.fillRect(0,726,540,44);
+  ctx.strokeStyle="#ffd76a";ctx.lineWidth=2;ctx.strokeRect(0,726,540,44);
   ctx.font="bold 24px sans-serif";ctx.fillStyle="#fff";ctx.textAlign="left";
   var w=Math.max(ctx.measureText(tick).width,1),span=w+560;
   var x=540-(((t/1000)*130)%span);
-  ctx.fillText(tick,x,517);ctx.fillText(tick,x+span,517);
-  banner(ctx,$("#feBot").value,770,190,false);
+  ctx.fillText(tick,x,757);ctx.fillText(tick,x+span,757);
+  banner(ctx,$("#feBot").value,770,190,false,botImg);
  }
+ function loadImg(id,cb){var el=$(id);if(!el)return;el.addEventListener("change",function(){var f=el.files&&el.files[0];if(!f)return;var im=new Image();im.onload=function(){cb(im);draw(0);msg("ব্যানার বসানো হয়েছে ✅")};im.src=URL.createObjectURL(f)})}
+ loadImg("#feTopImg",function(im){topImg=im});
+ loadImg("#feBotImg",function(im){botImg=im});
+ var BANNER_PROMPT="এই দুইটা স্ক্রিনশট দিয়ে সিনেমাটিক স্টাইলে একটি Facebook কভার ব্যানার বানিয়ে দিন। সাইজ 1640x690। দুজনের চেহারা একদম অরিজিনাল থাকবে, কোনো পরিবর্তন হবে না। ছবি দুইটা আলাদা যেন বোঝা না যায়, হাই কোয়ালিটি হবে। মাঝে সোনালি মুকুটসহ বড় সোনালি ডিজাইন, TikTok / Facebook / YouTube পিল থাকবে কিন্তু কারো নাম থাকবে না। নিচে লেখা থাকবে: সবার ভালোবাসা ও সাপোর্ট চাই। উপরের ব্যানার আর নিচের ব্যানার — দুইটা আলাদা স্টাইলে বানিয়ে দিন।";
+ var pc=$("#fePromptCopy");if(pc)pc.onclick=function(){
+   function done(){msg("✅ প্রম্পট কপি হয়েছে — এখন Muse / ChatGPT / Gemini বাটনে চাপ দিয়ে স্ক্রিনশট দুইটা দিয়ে প্রম্পট পেস্ট করুন, ব্যানার ডাউনলোড করে এখানে বসান।")}
+   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(BANNER_PROMPT).then(done,function(){window.prompt("প্রম্পট কপি করুন:",BANNER_PROMPT)});
+   else window.prompt("প্রম্পট কপি করুন:",BANNER_PROMPT);};
+ function shot(video,name){if(!video.videoWidth){msg("আগে ভিডিও দিন, তারপর স্ক্রিনশট নিন 🙏");return}
+   var c=document.createElement("canvas");c.width=video.videoWidth;c.height=video.videoHeight;
+   c.getContext("2d").drawImage(video,0,0);
+   var a=document.createElement("a");a.href=c.toDataURL("image/png");a.download=name;
+   document.body.appendChild(a);a.click();a.remove();
+   msg("✅ স্ক্রিনশট ডাউনলোড হয়েছে — AI-তে এই ছবি দিয়ে ব্যানার বানান।")}
+ var so=$("#feShotOwn");if(so)so.onclick=function(){shot(own,"my-screenshot.png")};
+ var sg=$("#feShotGirl");if(sg)sg.onclick=function(){shot(girl,"girl-screenshot.png")};
  draw(0);
  ["feTop","feBot","feTick"].forEach(function(id){$("#"+id).addEventListener("input",function(){draw(performance.now()-startT)})});
  function playBoth(){[own,girl].forEach(function(v){try{v.currentTime=0;v.play()}catch(e){}})}
