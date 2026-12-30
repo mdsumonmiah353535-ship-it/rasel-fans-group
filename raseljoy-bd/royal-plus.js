@@ -271,9 +271,11 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
   const sec = document.createElement("section");
   sec.className = "rp-tt"; sec.id = "rpTikTokFeed";
   sec.innerHTML = `<h2>📺 অ্যাপেই ভিডিও দেখুন</h2>
-    <p class="rp-tt-note">TikTok-এ নতুন ভিডিও আপলোড হলেই উপরে অটোমেটিক সর্বশেষ ভিডিও দেখাবে ❤️ নিচে স্ক্রল করলেই পরের ভিডিও চলবে। সাউন্ড নিজে চালুর চেষ্টা হবে; ফোন/ব্রাউজার বাধা দিলে ভিডিওতে একবার ট্যাপ করুন 🔊</p>
-    <div id="rpLatestAuto" style="margin:10px 0"></div>
-    <div class="rp-feed" id="rpFeed"></div>`;
+    <p class="rp-tt-note">TikTok-এর মতোই ❤️ স্ক্রল করলেই ভিডিও নিজে চলবে, সাউন্ডের জন্য ভিডিওতে একবার ট্যাপ করুন 🔊</p>
+    <div class="rp-feed" id="rpFeed"></div>
+    <h3 style="margin:16px 0 6px">🎵 TikTok-এর সর্বশেষ ভিডিও (অটোমেটিক)</h3>
+    <p class="rp-tt-note">TikTok-এ নতুন ভিডিও আপলোড হলেই নিচে অটোমেটিক সর্বশেষ ভিডিও দেখাবে ❤️</p>
+    <div id="rpLatestAuto" style="margin:10px 0;min-height:120px"></div>`;
   const gridSec = document.getElementById("rpTikTokGrid");
   if (gridSec) gallery.insertBefore(sec, gridSec); else gallery.prepend(sec);
   const feedEl = sec.querySelector("#rpFeed");
@@ -406,9 +408,16 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
     const t = e.target.closest && e.target.closest(".bottom-nav button, #backHomeBtn, .sidebar a, .sidebar button, [data-tab]");
     if (t && !(t.dataset && t.dataset.tab === "gallery")) stopAllFeed();
   }, true);
+  // Feed is the main view again: the auto-latest profile embed sits BELOW
+  // the feed and only loads when the member scrolls down to it, so it can
+  // never cover/hide the autoplay scroll feed. Leaving the section still
+  // stops all sound/video.
   new IntersectionObserver(entries => entries.forEach(en => {
-    if (en.isIntersecting) loadLatest(false); else stopAllFeed();
+    if (!en.isIntersecting) stopAllFeed();
   }), { threshold: 0.05 }).observe(sec);
+  if (latestBox) new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) loadLatest(false);
+  }), { threshold: 0.1 }).observe(latestBox);
   render(seed);
   onSnapshot(doc(db, "settings", "tiktokFeed"), snap => {
     const ids = snap.exists() && Array.isArray(snap.data().ids) ? snap.data().ids.filter(x => /^\d{10,}$/.test(String(x))) : [];
