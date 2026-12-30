@@ -14,13 +14,69 @@
 (function(){
 "use strict";
 var W=1080,H=1920;
+/* 22 templates: 12 colour themes + 10 rich photo backgrounds
+   (owner-supplied images, two treatments each). Fixed in every
+   template: Congratulations brother / FOR LEVEL. Score screenshot
+   optional; group name + logo editable (other groups use it too). */
+var TEMPLATES=[
+ {name:"১. সবুজ-হলুদ",top:"#0a7a3d",bottom:"#e8c90e"},
+ {name:"২. রয়্যাল কালো-সোনালি",top:"#141414",bottom:"#3a2a05"},
+ {name:"৩. নিয়ন বেগুনি",top:"#2a0a4a",bottom:"#12002e"},
+ {name:"৪. লাল স্টেজ",top:"#7a0a1e",bottom:"#2e0208"},
+ {name:"৫. নীল ওশান",top:"#064a7a",bottom:"#021e3a"},
+ {name:"৬. এমারল্ড সবুজ",top:"#04503a",bottom:"#021f16"},
+ {name:"৭. গোলাপি",top:"#8f1d5a",bottom:"#38081f"},
+ {name:"৮. কমলা সূর্যাস্ত",top:"#a83c05",bottom:"#3a1202"},
+ {name:"৯. সিনেমাটিক ডার্ক",top:"#1a0505",bottom:"#000000"},
+ {name:"১০. সাদা-সোনালি",top:"#8a7a4a",bottom:"#f2e6c4"},
+ {name:"১১. গ্যালাক্সি",top:"#120a3a",bottom:"#050214"},
+ {name:"১২. টিল-সোনালি",top:"#045a5a",bottom:"#3a2f05"},
+ {name:"১৩. সোনালি গাড়ি",bg:1,dark:.42},
+ {name:"১৪. চাঁদ নিয়ন A",bg:2,dark:.30},
+ {name:"১৫. নিয়ন M",bg:3,dark:.30},
+ {name:"১৬. রঙিন সমুদ্র",bg:4,dark:.28},
+ {name:"১৭. সোনালি শহর",bg:5,dark:.40},
+ {name:"১৮. সোনালি গাড়ি ডার্ক",bg:1,dark:.62},
+ {name:"১৯. চাঁদ নিয়ন উজ্জ্বল",bg:2,dark:.12},
+ {name:"২০. নিয়ন M বেগুনি",bg:3,dark:.45,tint:"rgba(90,0,160,.35)"},
+ {name:"২১. সমুদ্র গোলাপি",bg:4,dark:.12,tint:"rgba(255,60,160,.22)"},
+ {name:"২২. সোনালি শহর ডার্ক",bg:5,dark:.62}
+];
+var bgCache={};
+var bgScriptLoading=null;
+function loadBg(n,cb){
+ if(bgCache[n]){cb(bgCache[n]);return;}
+ function use(){
+  var src=(window.RaselLevelUpBg||{})[n];
+  if(!src){cb(null);return;}
+  var im=new Image();
+  im.onload=function(){bgCache[n]=im;cb(im);};
+  im.onerror=function(){cb(null);};
+  im.src=src;
+ }
+ if(window.RaselLevelUpBg){use();return;}
+ if(!bgScriptLoading){
+  bgScriptLoading=[];
+  var sc=document.createElement("script");
+  sc.src="levelup-bg.js?v=1";
+  sc.onload=function(){var q=bgScriptLoading;bgScriptLoading=null;q.forEach(function(f){f();});};
+  sc.onerror=function(){var q=bgScriptLoading;bgScriptLoading=null;q.forEach(function(f){f();});};
+  document.head.appendChild(sc);
+ }
+ bgScriptLoading.push(use);
+}
 var CSS=
 ".lu-card{background:linear-gradient(160deg,#1c0510,#2b0714);border:2px solid rgba(245,197,66,.55);border-radius:18px;padding:16px;color:#fff}"+
 ".lu-card label{display:block;margin:12px 0 4px;font-weight:700}"+
 ".lu-card input[type=file],.lu-card input[type=text],.lu-card input[type=number]{width:100%;box-sizing:border-box;padding:11px;border-radius:12px;border:1px solid rgba(245,197,66,.5);background:#12030a;color:#fff;font-size:16px}"+
 ".lu-card input[type=range]{width:100%}"+
 ".lu-canvas{width:100%;max-width:400px;display:block;margin:12px auto;border-radius:14px;border:2px solid rgba(245,197,66,.6)}"+
-".lu-msg{color:#ffe9a8;font-weight:600;line-height:1.6}";
+".lu-msg{color:#ffe9a8;font-weight:600;line-height:1.6}"+
+".lu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}"+
+".lu-tpl{border:3px solid rgba(245,197,66,.35);border-radius:12px;overflow:hidden;background:#000;cursor:pointer;padding:0;color:#fff}"+
+".lu-tpl.sel{border-color:#ffd21c;box-shadow:0 0 14px rgba(255,210,28,.8)}"+
+".lu-tpl canvas{width:100%;display:block}"+
+".lu-tpl span{display:block;font-size:12px;font-weight:700;padding:5px 2px;background:rgba(0,0,0,.75)}";
 
 function roundRect(ctx,x,y,w,h,r){
  ctx.beginPath();
@@ -114,29 +170,38 @@ function drawShotBar(ctx,img,x,y,w,h,border,placeholder){
  ctx.restore();
 }
 function drawPoster(ctx,st){
- /* background: green top, yellow bottom, diagonal stripes */
- ctx.fillStyle="#0a7a3d"; ctx.fillRect(0,0,W,1060);
- var gg=ctx.createLinearGradient(0,0,0,1060);
- gg.addColorStop(0,"rgba(255,255,255,.14)"); gg.addColorStop(1,"rgba(0,0,0,.22)");
- ctx.fillStyle=gg; ctx.fillRect(0,0,W,1060);
- ctx.fillStyle="#e8c90e"; ctx.fillRect(0,1060,W,H-1060);
- var yg=ctx.createLinearGradient(0,1060,0,H);
- yg.addColorStop(0,"rgba(255,255,255,.10)"); yg.addColorStop(1,"rgba(120,80,0,.25)");
- ctx.fillStyle=yg; ctx.fillRect(0,1060,W,H-1060);
+ var tpl=TEMPLATES[st.tpl||0]||TEMPLATES[0];
+ if(tpl.bg&&st.bgImg){
+  coverDraw(ctx,st.bgImg,0,0,W,H);
+  ctx.fillStyle="rgba(0,0,0,"+(tpl.dark||.35)+")"; ctx.fillRect(0,0,W,H);
+  if(tpl.tint){ctx.fillStyle=tpl.tint;ctx.fillRect(0,0,W,H);}
+  var vg=ctx.createLinearGradient(0,0,0,H);
+  vg.addColorStop(0,"rgba(0,0,0,.25)"); vg.addColorStop(.5,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.45)");
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+ }else{
+  ctx.fillStyle=tpl.top; ctx.fillRect(0,0,W,1060);
+  var gg=ctx.createLinearGradient(0,0,0,1060);
+  gg.addColorStop(0,"rgba(255,255,255,.14)"); gg.addColorStop(1,"rgba(0,0,0,.22)");
+  ctx.fillStyle=gg; ctx.fillRect(0,0,W,1060);
+  ctx.fillStyle=tpl.bottom; ctx.fillRect(0,1060,W,H-1060);
+  var yg=ctx.createLinearGradient(0,1060,0,H);
+  yg.addColorStop(0,"rgba(255,255,255,.10)"); yg.addColorStop(1,"rgba(120,80,0,.25)");
+  ctx.fillStyle=yg; ctx.fillRect(0,1060,W,H-1060);
+ }
  /* texture dots */
  ctx.fillStyle="rgba(0,0,0,.07)";
  for(var i=0;i<900;i++){
   var dx=(i*137)%W,dy=(i*251)%H;
   ctx.fillRect(dx,dy,4,4);
  }
- /* diagonal orange/red stripes across the join */
- ctx.save(); ctx.translate(W/2,1010); ctx.rotate(-0.32);
+ /* diagonal stripes (colour themes only; photo bg stays clean) */
+ if(!tpl.bg){ctx.save(); ctx.translate(W/2,1010); ctx.rotate(-0.32);
  var cols=["#e64b12","#f07d12","#c8102e","#e64b12","#f5a312"];
  for(var k=0;k<cols.length;k++){
   ctx.fillStyle=cols[k];
   ctx.fillRect(-900,-120+k*52,1800,30);
  }
- ctx.restore();
+ ctx.restore();}
 
  /* DP circles */
  drawDpCircle(ctx,st.dp,st.tol,272,302,192,"#ff4fa3","#ffd75e","★");
@@ -195,7 +260,7 @@ function drawPoster(ctx,st){
 
  /* screenshots */
  drawShotBar(ctx,st.levelShot,56,1108,968,158,"#2e9e4f","⬆ reached gifter Lv."+st.level+" 💎");
- drawShotBar(ctx,st.scoreShot,28,1318,1024,158,"#19c8d8","স্কোরের স্ক্রিনশট এখানে আসবে");
+ if(st.scoreShot)drawShotBar(ctx,st.scoreShot,28,1318,1024,158,"#19c8d8","");
 
  /* bottom: group logo + name + editor pill */
  ctx.save();
@@ -215,7 +280,7 @@ function drawPoster(ctx,st){
 
  ctx.textAlign="left"; ctx.textBaseline="middle";
  ctx.font="900 86px 'Arial Black',Arial,sans-serif";
- var name="Rasel Fan's Group";
+ var name=st.group||"Rasel Fan's Group";
  var nw=ctx.measureText(name).width;
  var ns=Math.min(1,680/Math.max(nw,1));
  ctx.save(); ctx.translate(384,1648); ctx.scale(ns,ns);
@@ -251,23 +316,27 @@ function build(){
  card.innerHTML=
  '<style>'+CSS+'</style>'+
  '<p>নিচের তথ্যগুলো দিন — বাকি ডিজাইন <b>ঠিক এইভাবেই</b> থাকবে, পোস্টার হবে <b>1080×1920 (TikTok সাইজ)</b>। DP-র পেছনের এক রঙের ব্যাকগ্রাউন্ড নিজে নিজে মুছে সুন্দর করে গোল ফ্রেমে বসবে, চেহারা অরিজিনাল থাকবে।</p>'+
+ '<label>🎨 টেমপ্লেট বেছে নিন (২২টা ডিজাইন — যেটা দিয়ে বানাতে চান সেটায় চাপ দিন)</label><div class="lu-grid" id="luGrid"></div>'+
  '<p class="lu-msg">সত্যি কথা: ফ্রি ব্রাউজার অ্যাপে AI দিয়ে ব্যস্ত/রঙিন ব্যাকগ্রাউন্ড কাটা যায় না — এক রঙের ব্যাকগ্রাউন্ডের DP-তে সবচেয়ে সুন্দর হবে।</p>'+
  '<label>📷 ১. DP ছবি (বামের গোল ফ্রেমে)</label><input type="file" accept="image/*" id="luDp">'+
  '<label>📷 ২. যার লেভেল আপ, তার DP ছবি (ডানের গোল ফ্রেমে, না দিলে লেভেল নম্বর বসবে)</label><input type="file" accept="image/*" id="luDp2">'+
  '<label>🔢 ৩. লেভেল নম্বর</label><input type="number" id="luLevel" min="1" max="99" value="26">'+
  '<label>🖼️ ৪. লেভেল আপের স্ক্রিনশট (reached gifter লেখা বারটা)</label><input type="file" accept="image/*" id="luLevelShot">'+
- '<label>🖼️ ৫. স্কোরের স্ক্রিনশট (নাম ও স্কোরের বারটা)</label><input type="file" accept="image/*" id="luScoreShot">'+
+ '<label>🖼️ ৫. স্কোরের স্ক্রিনশট (অপশনাল — না দিলে ওই জায়গায় ব্যাকগ্রাউন্ডই দেখাবে)</label><input type="file" accept="image/*" id="luScoreShot">'+
+ '<label>👥 ৭. গ্রুপের নাম (অন্য গ্রুপ নিজেদের নাম বসাতে পারবে)</label><input type="text" id="luGroup" value="Rasel Fan\'s Group" maxlength="32">'+
+ '<label>🖼️ ৮. গ্রুপের লোগো (অপশনাল — না দিলে আগের লোগো থাকবে)</label><input type="file" accept="image/*" id="luLogo">'+
  '<label>✍️ ৬. এডিটরের নাম</label><input type="text" id="luEditor" value="RJF SUMON" maxlength="24">'+
  '<label>🎚️ DP ব্যাকগ্রাউন্ড কতটা মুছবে</label><input type="range" id="luTol" min="10" max="140" value="55">'+
  '<canvas class="lu-canvas" id="luCanvas" width="'+W+'" height="'+H+'"></canvas>'+
  '<p class="lu-msg" id="luMsg"></p>'+
  '<button class="ep-btn" id="luDl" type="button">⬇️ পোস্টার ডাউনলোড করুন (1080×1920)</button>';
- var st={dp:null,dp2:null,levelShot:null,scoreShot:null,logo:null,level:"26",editor:"RJF SUMON",tol:55};
+ var st={dp:null,dp2:null,levelShot:null,scoreShot:null,logo:null,level:"26",editor:"RJF SUMON",tol:55,tpl:0,bgImg:null,group:"Rasel Fan's Group"};
  var cv=card.querySelector("#luCanvas");
  function redraw(){
   st.level=card.querySelector("#luLevel").value||"";
   st.editor=card.querySelector("#luEditor").value.trim();
   st.tol=+card.querySelector("#luTol").value;
+  st.group=card.querySelector("#luGroup").value.trim();
   drawPoster(cv.getContext("2d"),st);
  }
  function bind(id,key){
@@ -276,9 +345,38 @@ function build(){
   });
  }
  bind("#luDp","dp"); bind("#luDp2","dp2");
- bind("#luLevelShot","levelShot"); bind("#luScoreShot","scoreShot");
- ["#luLevel","#luEditor","#luTol"].forEach(function(id){
+ bind("#luLevelShot","levelShot"); bind("#luScoreShot","scoreShot"); bind("#luLogo","logo");
+ ["#luLevel","#luEditor","#luTol","#luGroup"].forEach(function(id){
   card.querySelector(id).addEventListener("input",redraw);
+ });
+ /* template gallery thumbnails */
+ var grid=card.querySelector("#luGrid");
+ TEMPLATES.forEach(function(t,i){
+  var b=document.createElement("button"); b.type="button";
+  b.className="lu-tpl"+(i===0?" sel":"");
+  var tc=document.createElement("canvas"); tc.width=216; tc.height=384;
+  var tx=tc.getContext("2d");
+  function paint(img){
+   if(img)coverDraw(tx,img,0,0,216,384);
+   else{tx.fillStyle=t.top;tx.fillRect(0,0,216,212);tx.fillStyle=t.bottom;tx.fillRect(0,212,216,172);}
+   tx.fillStyle="rgba(0,0,0,.35)";tx.fillRect(0,120,216,90);
+   tx.fillStyle="#ffd21c";tx.textAlign="center";tx.font="900 25px Arial,sans-serif";
+   tx.fillText("Congratulations",108,158);
+   tx.fillStyle="#fff";tx.font="700 19px Arial,sans-serif";
+   tx.fillText("brother · Lv.26",108,188);
+  }
+  paint(null);
+  if(t.bg)loadBg(t.bg,function(img){if(img)paint(img);});
+  b.appendChild(tc);
+  var sp=document.createElement("span"); sp.textContent=t.name; b.appendChild(sp);
+  b.addEventListener("click",function(){
+   st.tpl=i; st.bgImg=null;
+   grid.querySelectorAll(".lu-tpl").forEach(function(x){x.classList.remove("sel");});
+   b.classList.add("sel");
+   if(t.bg)loadBg(t.bg,function(img){st.bgImg=img;redraw();});
+   redraw();
+  });
+  grid.appendChild(b);
  });
  var logo=new Image();
  logo.onload=function(){st.logo=logo;redraw();};
