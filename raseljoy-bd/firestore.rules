@@ -138,5 +138,57 @@ service cloud.firestore {
       allow delete: if isSuper();
     }
 
+    // Community batch (free): group songs (Super Admin + Admin upload),
+    // group photos, editor/DP entries and 5-star votes (signed-in members).
+    function isAdminRole(){
+      return isSuper() || (hasUserDoc() && userDoc().data.role == 'folderAdmin');
+    }
+    match /groupSongs/{id} {
+      allow read: if true;
+      allow create: if signedIn() && isAdminRole()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.url is string && request.resource.data.url.size() <= 600
+        && request.resource.data.url.matches('^https://.*')
+        && request.resource.data.keys().hasOnly(['title','url','by','uid','createdAt']);
+      allow update: if false;
+      allow delete: if isSuper() || (signedIn() && isAdminRole() && resource.data.uid == request.auth.uid);
+    }
+    match /groupPhotos/{id} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.imageUrl is string && request.resource.data.imageUrl.size() <= 300000
+        && request.resource.data.caption is string && request.resource.data.caption.size() <= 200
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.keys().hasOnly(['imageUrl','caption','name','uid','createdAt']);
+      allow update: if false;
+      allow delete: if isSuper() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+    match /editorEntries/{id} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.category in ['editor','dp']
+        && request.resource.data.imageUrl is string && request.resource.data.imageUrl.size() <= 300000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.keys().hasOnly(['category','name','title','imageUrl','uid','createdAt']);
+      allow update: if false;
+      allow delete: if isSuper() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+    match /starVotes/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && id == request.auth.uid + '_' + request.resource.data.entryId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.category in ['editor','dp']
+        && request.resource.data.stars is int
+        && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.keys().hasOnly(['entryId','category','uid','stars','createdAt']);
+      allow delete: if isSuper();
+    }
+
+
   }
 }
