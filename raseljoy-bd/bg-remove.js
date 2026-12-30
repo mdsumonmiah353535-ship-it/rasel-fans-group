@@ -87,6 +87,78 @@ function loadAI(){
  return segPromise;
 }
 
+
+/* Edge refinement + despill (owner 2026-12-30: purple halo on hair).
+   1) erode the soft AI mask a couple of px so background-coloured
+      fringe pixels are cut, then lightly feather;
+   2) estimate the background colour from low-mask pixels and
+      un-mix it from semi-transparent edge pixels;
+   3) suppress background-colour spill in a band just inside the
+      edge (e.g. purple light on black hair -> neutral dark).
+   Face/interior pixels (full alpha, away from edge) untouched. */
+function refinePixels(px,w,h,mask,thr){
+ var n=w*h,i,x,y;
+ var a0=new Float32Array(n),soft=.12;
+ var br=0,bgc=0,bb=0,bn=0;
+ for(i=0;i<n;i++){
+  var m=mask[i*4]/255;
+  var a=(m-(thr-soft))/(2*soft); if(a<0)a=0; if(a>1)a=1;
+  a0[i]=a*a*(3-2*a);
+  if(m<.08&&(i%7===0)){br+=px[i*4];bgc+=px[i*4+1];bb+=px[i*4+2];bn++;}
+ }
+ if(bn>0){br/=bn;bgc/=bn;bb/=bn;}else{br=bgc=bb=128;}
+ function minFilter(src,r){
+  var tmp=new Float32Array(n),out=new Float32Array(n);
+  for(y=0;y<h;y++)for(x=0;x<w;x++){
+   var mn=1;for(var dx=-r;dx<=r;dx++){var xx=x+dx;if(xx<0)xx=0;if(xx>=w)xx=w-1;
+    var v=src[y*w+xx];if(v<mn)mn=v;}tmp[y*w+x]=mn;}
+  for(y=0;y<h;y++)for(x=0;x<w;x++){
+   var mn2=1;for(var dy=-r;dy<=r;dy++){var yy=y+dy;if(yy<0)yy=0;if(yy>=h)yy=h-1;
+    var v2=tmp[yy*w+x];if(v2<mn2)mn2=v2;}out[y*w+x]=mn2;}
+  return out;
+ }
+ var erodeR=w>900?2:1;
+ var alpha=minFilter(a0,erodeR);
+ /* 1px feather */
+ var fe=new Float32Array(n);
+ for(y=0;y<h;y++)for(x=0;x<w;x++){
+  var sum=0,cnt=0;
+  for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){
+   var xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;
+   sum+=alpha[yy*w+xx];cnt++;}
+  fe[y*w+x]=sum/cnt;
+ }
+ alpha=fe;
+ var near=minFilter(alpha,erodeR+2);
+ var bgLum=.299*br+.587*bgc+.114*bb;
+ var spill=[Math.max(0,br-bgLum),Math.max(0,bgc-bgLum),Math.max(0,bb-bgLum)];
+ var bgCol=[br,bgc,bb];
+ for(i=0;i<n;i++){
+  var a=alpha[i],o=i*4;
+  px[o+3]=Math.round(255*a);
+  if(a<=0)continue;
+  if(a<.99){
+   var s=(1-a)*.9,den=Math.max(a,.18);
+   for(var c=0;c<3;c++){
+    var un=(px[o+c]-(1-a)*bgCol[c])/den;
+    if(un<0)un=0;if(un>255)un=255;
+    px[o+c]=Math.round(px[o+c]*(1-s)+un*s);
+   }
+  }
+  if(near[i]<.99){
+   var ef=Math.min(1,(1-near[i])*1.6+.25);
+   var lum=.299*px[o]+.587*px[o+1]+.114*px[o+2];
+   for(var c2=0;c2<3;c2++){
+    if(spill[c2]<=4)continue;
+    var excess=Math.max(0,px[o+c2]-lum);
+    var cut=.55*ef*Math.min(excess,spill[c2]*1.3);
+    px[o+c2]=Math.max(0,Math.round(px[o+c2]-cut));
+   }
+  }
+ }
+ return px;
+}
+
 function build(){
  if(!document.getElementById("bgrStyle")){
   var st=document.createElement("style");st.id="bgrStyle";st.textContent=CSS;document.head.appendChild(st);
@@ -153,18 +225,13 @@ function build(){
   /* feathered mask */
   var mc=document.createElement("canvas");mc.width=w;mc.height=h;
   var mctx=mc.getContext("2d");
-  try{mctx.filter="blur(2px)";}catch(e){}
+  try{mctx.filter="blur(1px)";}catch(e){}
   mctx.drawImage(maskCanvas,0,0,w,h);
   var sctx=srcCanvas.getContext("2d");
   var data=sctx.getImageData(0,0,w,h);
   var mdata=mctx.getImageData(0,0,w,h).data;
-  var px=data.data,thr=+card.querySelector("#bgrTol").value/100,soft=.18;
-  for(var i=0;i<px.length;i+=4){
-   var m=mdata[i]/255; /* white = person */
-   var a=(m-(thr-soft))/(2*soft); if(a<0)a=0; if(a>1)a=1;
-   a=a*a*(3-2*a);
-   px[i+3]=Math.round(255*a);
-  }
+  var thr=+card.querySelector("#bgrTol").value/100;
+  refinePixels(data.data,w,h,mdata,thr);
   cutout=document.createElement("canvas");cutout.width=w;cutout.height=h;
   cutout.getContext("2d").putImageData(data,0,0);
   render();
@@ -229,5 +296,5 @@ function build(){
  card.querySelector("#bgrTol").addEventListener("input",function(){if(maskCanvas)applyMask();});
  return card;
 }
-window.RaselBgRemove={build:build};
+window.RaselBgRemove={build:build,_refine:refinePixels};
 })();
