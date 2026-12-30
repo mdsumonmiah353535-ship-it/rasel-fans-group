@@ -13,6 +13,7 @@
     {id:'features',ico:'✨',title:'New Page',sub:'সব ফিচার একসাথে',page:'new',sel:'#newPagePlus'},
     {label:'ফোল্ডার · চাপ দিলে ভিতরের অপশন খুলবে'},
     {group:'🎬 CapCut এডিটর',ico:'🎬',sub:'কাটা · জোড়া · স্লো · রঙ · গান — সবার উপরে',open:true,children:[
+      {id:'editorsubscription',ico:'💳',title:'এডিটর সাবস্ক্রিপশন',sub:'১ মাস ২০০৳ · ২ মাস ৩০০৳ বিকাশ/নগদ',page:'new',sel:'#editorSubscription'},
       {id:'capcuteditor',ico:'🎬',title:'CapCut-এর মতো ফ্রি এডিটর',sub:'এডিট করে ডাউনলোড করুন',page:'new',sel:'.cc-editor'},
       {id:'cctrimjoin',ico:'✂️',title:'ভিডিও কাটা ও জোড়া',sub:'অনেক ভিডিও পরপর জোড়া দিন',page:'new',sel:'.cc-editor'},
       {id:'ccspeed',ico:'🐢',title:'স্লো মোশন ও স্পিড',sub:'0.5x স্লো থেকে 2x স্পিড',page:'new',sel:'.cc-editor'},

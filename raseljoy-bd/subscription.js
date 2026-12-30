@@ -1,0 +1,182 @@
+/* Raseljoy BD editor subscription (owner 2026-12-30):
+   bKash + Nagad personal Send Money only to 01768590323 (owner's public
+   payment number, given by owner for display in the app).
+   1 month = 200tk, 2 months = 300tk. Member pays, submits TrxID and/or
+   screenshot; Super Admin checks and approves; approval sets expiry.
+   Editor video download (CapCut editor + duet editor) is locked for
+   non-subscribers; preview stays free. Super Admin always allowed.
+   Nothing previous is removed. */
+import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, query, where, limit, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const SUPER_EMAILS=["abkrim343434@gmail.com","abkarim343434@gmail.com","mdsumonmiah353535@gmail.com"];
+const PAY_NUMBER="01768590323";
+const PLANS={1:200,2:300};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let user=null, role="member", subExpiry=0, db=null;
+try{ db=getFirestore(getApp()); }catch(e){}
+const isSuper=()=>role==="superAdmin";
+const hasSub=()=>isSuper()||subExpiry>Date.now();
+
+function fmtDate(ms){ try{return new Date(ms).toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"});}catch(e){return "";} }
+function msg(t){ const m=$("#subMsg"); if(m)m.textContent=t; }
+
+async function loadOwnSub(){
+  subExpiry=0;
+  if(user&&db&&!isSuper()){
+    try{ const s=await getDoc(doc(db,"editorSubscriptions",user.uid));
+      if(s.exists()){ const e=s.data().expiresAt; subExpiry=e&&e.toMillis?e.toMillis():(Number(e)||0); }
+    }catch(e){}
+  }
+  renderStatus();
+}
+function renderStatus(){
+  const box=$("#subStatus"); if(!box)return;
+  if(!user){ box.innerHTML="🔐 সাবস্ক্রিপশন নিতে আগে <b>Google দিয়ে লগইন</b> করুন।"; return; }
+  if(isSuper()){ box.innerHTML="👑 <b>Super Admin</b> — আপনার জন্য এডিটর সবসময় খোলা। নিচে পেমেন্ট অনুরোধ অনুমোদন করুন।"; return; }
+  if(hasSub()){ box.innerHTML="✅ <b>সাবস্ক্রিপশন চালু আছে</b> — মেয়াদ শেষ: <b>"+esc(fmtDate(subExpiry))+"</b>। এডিট করে ডাউনলোড করতে পারবেন।"; return; }
+  box.innerHTML="🔒 এখনো সাবস্ক্রিপশন নেই — প্রিভিউ ফ্রি দেখতে পারবেন, <b>ডাউনলোডের জন্য সাবস্ক্রিপশন লাগবে</b>।";
+}
+
+async function smallDataUrl(file){
+  if(!file)return "";
+  const img=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=URL.createObjectURL(file);});
+  if(!img)return "";
+  const s=Math.min(1,640/Math.max(img.width,img.height));
+  const c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  let url=c.toDataURL("image/jpeg",.7);
+  if(url.length>260000)url=c.toDataURL("image/jpeg",.45);
+  return url.length<=280000?url:"";
+}
+
+async function submitRequest(){
+  if(!user){ msg("আগে Google দিয়ে লগইন করুন, তারপর পেমেন্টের তথ্য পাঠান।"); return; }
+  if(!db){ msg("এখন পাঠানো যাচ্ছে না, একটু পরে আবার চেষ্টা করুন।"); return; }
+  const months=Number($("#subPlan").value)||1;
+  const method=$("#subMethod").value;
+  const sender=$("#subSender").value.trim();
+  const trx=$("#subTrx").value.trim();
+  const shotFile=$("#subShot").files[0];
+  if(!trx&&!shotFile){ msg("TrxID দিন অথবা পেমেন্টের স্ক্রিনশট দিন — যেকোনো একটা লাগবে।"); return; }
+  msg("পাঠানো হচ্ছে…");
+  try{
+    const screenshot=await smallDataUrl(shotFile);
+    await addDoc(collection(db,"subscriptionRequests"),{
+      uid:user.uid,name:user.displayName||"সদস্য",email:user.email||"",
+      months,amount:PLANS[months]||200,method,senderNumber:sender,trxId:trx,
+      screenshot,status:"pending",createdAt:serverTimestamp()
+    });
+    msg("✅ পেমেন্টের তথ্য পাঠানো হয়েছে। Super Admin যাচাই করে অনুমোদন করলেই সাবস্ক্রিপশন চালু হবে, এখানেই দেখতে পাবেন।");
+    $("#subTrx").value=""; $("#subShot").value="";
+  }catch(e){
+    msg("পাঠানো যায়নি — Super Admin-কে Firebase Rules একবার Publish করতে হবে, তারপর এটা কাজ করবে।");
+  }
+}
+
+async function loadPending(){
+  const box=$("#subPending"); if(!box)return;
+  if(!isSuper()||!db){ box.innerHTML=""; return; }
+  box.innerHTML="<p class='sub-note'>পেমেন্ট অনুরোধ লোড হচ্ছে…</p>";
+  try{
+    const snap=await getDocs(query(collection(db,"subscriptionRequests"),where("status","==","pending"),limit(50)));
+    if(snap.empty){ box.innerHTML="<p class='sub-note'>✅ কোনো পেন্ডিং পেমেন্ট অনুরোধ নেই।</p>"; return; }
+    box.innerHTML="<h4>💳 পেন্ডিং পেমেন্ট অনুরোধ ("+snap.size+"টি)</h4>"+snap.docs.map(d=>{
+      const r=d.data();
+      return "<div class='sub-req'><b>"+esc(r.name||"সদস্য")+"</b> <small>"+esc(r.email||"")+"</small>"+
+        "<div>"+(r.method==="nagad"?"নগদ":"বিকাশ")+" · "+esc(r.amount)+" টাকা · "+esc(r.months)+" মাস</div>"+
+        "<div>পাঠানো নম্বর: <b>"+esc(r.senderNumber||"-")+"</b> · TrxID: <b>"+esc(r.trxId||"-")+"</b></div>"+
+        (r.screenshot?"<img src='"+esc(r.screenshot)+"' alt='পেমেন্ট স্ক্রিনশট' style='max-width:220px;border-radius:10px;margin:6px 0'>":"")+
+        "<div class='sub-row'><button class='sub-btn' data-sub-approve='"+d.id+"' type='button'>✅ অনুমোদন করুন</button>"+
+        "<button class='sub-btn sub-btn-red' data-sub-reject='"+d.id+"' type='button'>❌ বাতিল</button></div></div>";
+    }).join("");
+    box.querySelectorAll("[data-sub-approve]").forEach(b=>b.onclick=()=>approve(b.dataset.subApprove,snap));
+    box.querySelectorAll("[data-sub-reject]").forEach(b=>b.onclick=()=>reject(b.dataset.subReject));
+  }catch(e){
+    box.innerHTML="<p class='sub-note'>অনুরোধ লোড হচ্ছে না — Firebase Rules Publish করা হয়েছে কিনা দেখুন।</p>";
+  }
+}
+async function approve(id,snap){
+  const d=snap.docs.find(x=>x.id===id); if(!d)return;
+  const r=d.data(); const months=Number(r.months)||1;
+  try{
+    let base=Date.now();
+    const cur=await getDoc(doc(db,"editorSubscriptions",r.uid));
+    if(cur.exists()){ const e=cur.data().expiresAt; const ms=e&&e.toMillis?e.toMillis():0; if(ms>base)base=ms; }
+    const expiry=base+months*30*24*60*60*1000;
+    await setDoc(doc(db,"editorSubscriptions",r.uid),{
+      uid:r.uid,name:r.name||"",email:r.email||"",months,amount:Number(r.amount)||PLANS[months]||200,
+      expiresAt:Timestamp.fromMillis(expiry),updatedAt:serverTimestamp()
+    });
+    await updateDoc(doc(db,"subscriptionRequests",id),{status:"approved",decidedAt:serverTimestamp()});
+    msg("✅ অনুমোদন হয়েছে — "+(r.name||"সদস্য")+"-এর সাবস্ক্রিপশন "+fmtDate(expiry)+" পর্যন্ত চালু।");
+    loadPending();
+  }catch(e){ msg("অনুমোদন হয়নি — Firebase Rules Publish করা হয়েছে কিনা দেখুন।"); }
+}
+async function reject(id){
+  try{ await updateDoc(doc(db,"subscriptionRequests",id),{status:"rejected",decidedAt:serverTimestamp()});
+    msg("অনুরোধ বাতিল করা হয়েছে।"); loadPending();
+  }catch(e){ msg("বাতিল হয়নি — আবার চেষ্টা করুন।"); }
+}
+
+/* Lock editor video download for non-subscribers (preview stays free). */
+const LOCK_IDS=["ccExport","ccDl","feMake"];
+document.addEventListener("click",e=>{
+  const t=e.target.closest?e.target.closest("#ccExport,#ccDl,#feMake"):null;
+  if(!t)return;
+  if(hasSub())return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  const card=$("#editorSubscription");
+  if(card){ card.scrollIntoView({behavior:"smooth",block:"start"}); }
+  msg(user?"🔒 ডাউনলোডের জন্য সাবস্ক্রিপশন লাগবে — ১ মাস ২০০ টাকা / ২ মাস ৩০০ টাকা। বিকাশ/নগদে Send Money করে TrxID বা স্ক্রিনশট পাঠান।"
+          :"🔒 ডাউনলোডের জন্য আগে Google দিয়ে লগইন করুন, তারপর সাবস্ক্রিপশন নিন (১ মাস ২০০ টাকা / ২ মাস ৩০০ টাকা)।");
+},true);
+
+function build(){
+  if(document.getElementById("editorSubscription"))return;
+  const host=document.getElementById("newPageBody")||document.getElementById("newPage");
+  if(!host)return;
+  const wrap=document.createElement("section");
+  wrap.id="editorSubscription"; wrap.className="sub-card";
+  wrap.innerHTML=
+  "<style>.sub-card{margin:14px;padding:16px;border:2px solid #f5c542;border-radius:18px;background:linear-gradient(160deg,#1a1205,#3a2a08);color:#fff3cf}"+
+  ".sub-card h3{margin:0 0 8px;color:#ffd76a}.sub-note{opacity:.9}.sub-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}"+
+  ".sub-btn{background:linear-gradient(90deg,#b8860b,#f5c542);color:#1a1205;border:0;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer}"+
+  ".sub-btn-red{background:#7a1f1f;color:#fff}.sub-card select,.sub-card input{width:100%;padding:10px;margin:5px 0;border-radius:10px;border:1px solid #f5c542;background:#120c02;color:#fff3cf}"+
+  ".sub-num{font-size:26px;font-weight:900;letter-spacing:1px;color:#ffd76a}.sub-req{border:1px solid rgba(245,197,66,.5);border-radius:12px;padding:10px;margin:8px 0}</style>"+
+  "<h3>💳 এডিটর সাবস্ক্রিপশন</h3>"+
+  "<p>এডিট করে <b>ডাউনলোড</b> করতে সাবস্ক্রিপশন লাগবে। প্রিভিউ সবার জন্য ফ্রি।</p>"+
+  "<p>📌 <b>১ মাস — ২০০ টাকা</b> &nbsp;·&nbsp; <b>২ মাস — ৩০০ টাকা</b></p>"+
+  "<p>বিকাশ / নগদ (পার্সোনাল) — শুধু <b>Send Money</b> করুন এই নম্বরে:</p>"+
+  "<div class='sub-num'>"+PAY_NUMBER+"</div>"+
+  "<div class='sub-row'><button class='sub-btn' id='subCopy' type='button'>📋 নম্বর কপি করুন</button></div>"+
+  "<div id='subStatus' class='sub-note'></div>"+
+  "<label>প্যাকেজ বাছুন<select id='subPlan'><option value='1'>১ মাস — ২০০ টাকা</option><option value='2'>২ মাস — ৩০০ টাকা</option></select></label>"+
+  "<label>কোথায় পাঠিয়েছেন<select id='subMethod'><option value='bkash'>বিকাশ</option><option value='nagad'>নগদ</option></select></label>"+
+  "<label>যে নম্বর থেকে পাঠিয়েছেন<input id='subSender' inputmode='tel' placeholder='01XXXXXXXXX'></label>"+
+  "<label>TrxID<input id='subTrx' placeholder='পেমেন্টের TrxID লিখুন'></label>"+
+  "<label>অথবা পেমেন্টের স্ক্রিনশট<input id='subShot' type='file' accept='image/*'></label>"+
+  "<div class='sub-row'><button class='sub-btn' id='subSubmit' type='button'>✅ পেমেন্টের তথ্য পাঠান</button></div>"+
+  "<p id='subMsg' class='sub-note'></p>"+
+  "<p class='sub-note'>সত্যি কথা: পেমেন্ট যাচাই করে Super Admin অনুমোদন করলেই সাবস্ক্রিপশন চালু হবে, অটোমেটিক চালু হয় না। ভুল নম্বরে টাকা পাঠালে অ্যাপ থেকে ফেরত দেওয়া যাবে না।</p>"+
+  "<div id='subPending'></div>";
+  const cc=document.querySelector(".cc-editor");
+  if(cc&&cc.parentNode===host)host.insertBefore(wrap,cc); else host.insertBefore(wrap,host.firstChild);
+  $("#subCopy").onclick=async()=>{ try{await navigator.clipboard.writeText(PAY_NUMBER);msg("নম্বর কপি হয়েছে ✅ বিকাশ/নগদে Send Money করুন।");}catch(e){msg("নম্বরটা চেপে ধরে কপি করুন: "+PAY_NUMBER);} };
+  $("#subSubmit").onclick=submitRequest;
+  renderStatus();
+  try{
+    onAuthStateChanged(getAuth(),async u=>{
+      user=u; role="member";
+      if(u){
+        if(SUPER_EMAILS.includes((u.email||"").toLowerCase()))role="superAdmin";
+        else if(db){ try{const s=await getDoc(doc(db,"users",u.uid)); if(s.exists())role=s.data().role||"member";}catch(e){} }
+      }
+      await loadOwnSub(); loadPending();
+    });
+  }catch(e){}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
+let tries=0;const iv=setInterval(()=>{tries++;if(document.getElementById("editorSubscription")||tries>24){clearInterval(iv);return;}build();},500);
