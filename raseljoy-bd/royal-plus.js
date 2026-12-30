@@ -316,7 +316,7 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
     if (window.RP_FEED_VIDEOS) return Promise.resolve(window.RP_FEED_VIDEOS);
     if (!feedDataPromise) feedDataPromise = new Promise(res => {
       const sc = document.createElement("script");
-      sc.src = "feed-videos.js?v=2"; const sc2=document.createElement("script"); sc2.src="feed-videos2.js?v=1"; document.head.appendChild(sc2);
+      sc.src = "feed-v0.js?v=1"; for(let n=1;n<10;n++){const s2=document.createElement("script");s2.src="feed-v"+n+".js?v=1";document.head.appendChild(s2);}
       sc.onload = () => res(window.RP_FEED_VIDEOS || {});
       sc.onerror = () => res({});
       document.head.appendChild(sc);
