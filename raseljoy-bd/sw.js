@@ -1,4 +1,4 @@
-const CACHE_NAME = "raseljoy-bd-shell-v80";
+const CACHE_NAME = "raseljoy-bd-shell-v81";
 const APP_SHELL = [
   "./", "./index.html", "./style.css", "./app.js", "./member-data.js", "./firebase-config.js",
   "./logo.svg", "./banner.jpg", "./group-logo.jpg", "./manifest.webmanifest?v=37", "./icons/app-icon.svg", "./enhancements.css?v=20261212-2", "./enhancements.js", "./royal-theme.css?v=1", "./community-hub.js", "./community-hub.css?v=1", "./pro-features.css?v=1", "./pro-features.js?v=3", "./pk-match.css?v=1", "./pk-match.js?v=2", "./pro-theme.css?v=2", "./mega-features.css?v=1", "./mega-features.js?v=1", "./chat-room.css?v=1", "./chat-room.js?v=1", "./notifications.css?v=2", "./notifications.js?v=2", "./pages.css?v=3", "./pages.js?v=1", "./sidebar.css?v=3", "./sidebar.js?v=4", "./profile.css?v=1", "./profile.js?v=1", "./admin-stats.css?v=1", "./admin-stats.js?v=1", "./royal-plus.css?v=7", "./royal-plus.js?v=7", "./newpage-plus.css?v=1", "./newpage-plus.js?v=1", "./modern.css?v=2", "./modern.js?v=2", "./editor.css?v=1", "./editor.js?v=1", "./muse-button.js?v=3"

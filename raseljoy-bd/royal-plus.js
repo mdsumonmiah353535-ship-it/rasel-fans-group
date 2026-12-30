@@ -267,11 +267,12 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
 (function tiktokFeed() {
   const gallery = document.querySelector(".video-gallery");
   if (!gallery || document.getElementById("rpTikTokFeed")) return;
-  const seed = ["7724772217434803463","7724760034072186164","7724741471773084936","7724728121148198152","7724709802571582727"];
+  const seed = ["7724958666339667208","7724940245078248711","7724819826648124680","7724803233784417543","7724794246041062657","7724772217434803463","7724760034072186164","7724741471773084936","7724728121148198152","7724709802571582727"];
   const sec = document.createElement("section");
   sec.className = "rp-tt"; sec.id = "rpTikTokFeed";
   sec.innerHTML = `<h2>📺 অ্যাপেই ভিডিও দেখুন</h2>
-    <p class="rp-tt-note">TikTok-এর মতোই ❤️ স্ক্রল করলেই ভিডিও নিজে চলবে, সাউন্ডের জন্য ভিডিওতে একবার ট্যাপ করুন 🔊</p>
+    <p class="rp-tt-note">TikTok-এ নতুন ভিডিও আপলোড হলেই উপরে অটোমেটিক সর্বশেষ ভিডিও দেখাবে ❤️ নিচে স্ক্রল করলেই পরের ভিডিও চলবে। সাউন্ড নিজে চালুর চেষ্টা হবে; ফোন/ব্রাউজার বাধা দিলে ভিডিওতে একবার ট্যাপ করুন 🔊</p>
+    <div id="rpLatestAuto" style="margin:10px 0"></div>
     <div class="rp-feed" id="rpFeed"></div>`;
   const gridSec = document.getElementById("rpTikTokGrid");
   if (gridSec) gallery.insertBefore(sec, gridSec); else gallery.prepend(sec);
@@ -320,12 +321,12 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
     });
     return feedDataPromise;
   }
-  let soundOn = false;
+  let soundOn = true; // try sound autoplay first; browser may block -> muted fallback + tap
   function render(ids) {
     feedEl.innerHTML = ids.map(id =>
       `<div class="rp-feed-item" data-rp-item="${id}">
         <video class="rp-feed-video" data-rp-video="${id}" muted loop playsinline preload="none" disablepictureinpicture></video>
-        <button type="button" class="rp-feed-sound" aria-label="সাউন্ড">🔇 সাউন্ডের জন্য ট্যাপ করুন</button>
+        <button type="button" class="rp-feed-sound" aria-label="সাউন্ড">🔊 সাউন্ড চালু</button>
       </div>`).join("");
     const videos = [...feedEl.querySelectorAll(".rp-feed-video")];
     videos.forEach(v => {
@@ -355,12 +356,12 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
               const f = document.createElement("iframe");
               f.className = "rp-feed-frame"; f.title = "TikTok video";
               f.allow = "accelerometer; autoplay; encrypted-media; fullscreen; picture-in-picture";
-              f.src = "https://www.tiktok.com/player/v1/" + v.dataset.rpVideo + "?autoplay=1&muted=1&music_info=1&description=1";
+              f.src = "https://www.tiktok.com/player/v1/" + v.dataset.rpVideo + "?autoplay=1&muted=0&music_info=1&description=1";
               en.target.appendChild(f); v.remove(); continue;
             }
           }
           v.muted = !soundOn;
-          v.play().catch(()=>{ v.muted = true; v.play().catch(()=>{}); });
+          v.play().catch(()=>{ soundOn=false; v.muted=true; feedEl.querySelectorAll('.rp-feed-sound').forEach(b=>b.textContent='🔇 সাউন্ডের জন্য ট্যাপ করুন'); v.play().catch(()=>{}); });
         } else if (!v.paused) v.pause();
       }
     }, { root: feedEl, threshold: [0, 0.6] });
@@ -371,6 +372,43 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
     }), { threshold: 0.2 });
     ioPage.observe(feedEl);
   }
+  // AUTO LATEST: official TikTok profile embed (free). It always shows
+  // @sumon879371's newest public uploads, so a new TikTok upload appears
+  // here automatically with no app update / no pasting links. Reloaded
+  // fresh each time the feed becomes visible again (throttled).
+  const latestBox = sec.querySelector("#rpLatestAuto");
+  let latestFrame = null, latestLoadedAt = 0;
+  function loadLatest(force) {
+    if (!latestBox) return;
+    if (!force && latestFrame && Date.now() - latestLoadedAt < 60000) return;
+    latestLoadedAt = Date.now();
+    if (!latestFrame) {
+      latestFrame = document.createElement("iframe");
+      latestFrame.title = "Sumon The Legend — TikTok সর্বশেষ ভিডিও";
+      latestFrame.style.cssText = "width:100%;height:560px;border:0;border-radius:16px;background:#000";
+      latestFrame.allow = "accelerometer; autoplay; encrypted-media; fullscreen; picture-in-picture";
+      latestFrame.allowFullscreen = true;
+      latestFrame.referrerPolicy = "strict-origin-when-cross-origin";
+      latestBox.appendChild(latestFrame);
+    }
+    latestFrame.src = "https://www.tiktok.com/embed/@sumon879371";
+  }
+  // STOP SOUND when leaving Gallery / other page / app hidden.
+  function stopAllFeed() {
+    feedEl.querySelectorAll("video").forEach(v => { try { v.pause(); } catch(e){} });
+    feedEl.querySelectorAll("iframe").forEach(f => { f.src = "about:blank"; f.remove(); });
+    if (latestFrame) { latestFrame.src = "about:blank"; latestLoadedAt = 0; }
+  }
+  window.__rpStopFeed = stopAllFeed;
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopAllFeed(); });
+  addEventListener("pagehide", stopAllFeed);
+  document.addEventListener("click", e => {
+    const t = e.target.closest && e.target.closest(".bottom-nav button, #backHomeBtn, .sidebar a, .sidebar button, [data-tab]");
+    if (t && !(t.dataset && t.dataset.tab === "gallery")) stopAllFeed();
+  }, true);
+  new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) loadLatest(false); else stopAllFeed();
+  }), { threshold: 0.05 }).observe(sec);
   render(seed);
   onSnapshot(doc(db, "settings", "tiktokFeed"), snap => {
     const ids = snap.exists() && Array.isArray(snap.data().ids) ? snap.data().ids.filter(x => /^\d{10,}$/.test(String(x))) : [];
