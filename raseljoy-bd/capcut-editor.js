@@ -43,44 +43,44 @@ function build(){
  var sec=document.createElement("section");
  sec.className="cc-card cc-editor"; sec.id="capcutEditor";
  sec.innerHTML=
- '<h3>🎬 CapCut-এর মতো ফ্রি এডিটর</h3>'+
+ '<div id="ccIntro"><h3>🎬 CapCut-এর মতো ফ্রি এডিটর</h3>'+
  '<p>ভিডিও <b>কাটুন, জোড়া দিন, স্লো/স্পিড করুন, রঙ বদলান, লেখা ও গান বসান, ছবি থেকে ভিডিও বানান</b> — তারপর ডাউনলোড করুন। সব ফ্রি, ফোনেই হবে, কোথাও আপলোড হবে না।</p>'+
- '<p class="cc-note">সত্যি কথা: এটা পুরো CapCut অ্যাপ নয় — AI ইফেক্ট/ট্রানজিশনের বড় লাইব্রেরি এখানে নেই। ডাউনলোডের সময় ভিডিওটা আসল সময় ধরে তৈরি হয়, তাই ওই সময় এই পেজটা খোলা রাখুন। ফাইল MP4 হবে নাকি WebM, তা ফোনের ব্রাউজারের উপর নির্ভর করে।</p>'+
+ '<p class="cc-note">সত্যি কথা: এটা পুরো CapCut অ্যাপ নয় — AI ইফেক্ট/ট্রানজিশনের বড় লাইব্রেরি এখানে নেই। ডাউনলোডের সময় ভিডিওটা আসল সময় ধরে তৈরি হয়, তাই ওই সময় এই পেজটা খোলা রাখুন। ফাইল MP4 হবে নাকি WebM, তা ফোনের ব্রাউজারের উপর নির্ভর করে।</p></div>'+
 
- '<h4>✂️ ১. ভিডিও কাটা ও জোড়া দেওয়া</h4>'+
+ '<div id="ccPanelTrim"><h4>✂️ ভিডিও কাটা ও জোড়া দেওয়া</h4>'+
  '<label>🎥 ভিডিও যোগ করুন (একসাথে অনেকগুলো নেওয়া যাবে, পরপর জোড়া লাগবে)</label>'+
  '<input type="file" accept="video/*" multiple class="cc-in" id="ccVideos">'+
  '<label>🖼️ ছবি যোগ করুন (ছবি থেকে ভিডিও হবে, হালকা জুম ইফেক্টসহ)</label>'+
  '<input type="file" accept="image/*" multiple class="cc-in" id="ccPhotos">'+
- '<div id="ccClipList"><p>এখনো কোনো ভিডিও/ছবি যোগ হয়নি।</p></div>'+
+ '<div id="ccClipList"><p>এখনো কোনো ভিডিও/ছবি যোগ হয়নি।</p></div></div>'+
 
- '<h4>🎨 ২. রঙ বদলানো</h4>'+
+ '<div id="ccPanelColor"><h4>🎨 রঙ বদলানো</h4>'+
  '<label>রঙের স্টাইল</label><select class="cc-sel" id="ccFilter">'+
  '<option value="none">স্বাভাবিক</option><option value="vivid">ঝকঝকে রঙিন</option>'+
  '<option value="warm">সোনালি গরম</option><option value="cool">নীল ঠান্ডা</option>'+
  '<option value="bw">সাদা-কালো</option><option value="sepia">পুরনো দিনের</option></select>'+
  '<label>☀️ উজ্জ্বলতা</label><input type="range" id="ccBright" min="60" max="140" value="100">'+
- '<label>🌈 রঙের গাঢ়ত্ব</label><input type="range" id="ccSat" min="0" max="200" value="100">'+
+ '<label>🌈 রঙের গাঢ়ত্ব</label><input type="range" id="ccSat" min="0" max="200" value="100"></div>'+
 
- '<h4>✍️ ৩. লেখা বসানো</h4>'+
+ '<div id="ccPanelText"><h4>✍️ লেখা বসানো</h4>'+
  '<label>ভিডিওর উপর লেখা</label><input type="text" class="cc-in" id="ccText" placeholder="যেমন: সবার ভালোবাসা ও সাপোর্ট চাই 🥰">'+
  '<div class="cc-grid"><div><label>জায়গা</label><select class="cc-sel" id="ccTextPos"><option value="bottom">নিচে</option><option value="top">উপরে</option><option value="middle">মাঝখানে</option></select></div>'+
  '<div><label>রঙ</label><select class="cc-sel" id="ccTextColor"><option value="#ffd75e">সোনালি</option><option value="#ffffff">সাদা</option><option value="#ff4d6d">গোলাপি</option><option value="#4dd0ff">আকাশি</option></select></div>'+
  '<div><label>সাইজ</label><select class="cc-sel" id="ccTextSize"><option value="30">ছোট</option><option value="40" selected>মাঝারি</option><option value="54">বড়</option></select></div></div>'+
 
- '<h4>🎵 ৪. গান বসানো</h4>'+
+ '<div id="ccPanelMusic"><h4>🎵 গান বসানো</h4>'+
  '<label>গান/অডিও ফাইল (ফোনের গ্যালারি থেকে)</label>'+
  '<input type="file" accept="audio/*" class="cc-in" id="ccMusic">'+
  '<label>🔊 গানের শব্দ</label><input type="range" id="ccMusicVol" min="0" max="100" value="80">'+
- '<label style="font-weight:400"><input type="checkbox" id="ccMuteOrig"> ভিডিওর নিজের সাউন্ড বন্ধ রাখুন (শুধু গান বাজবে)</label>'+
+ '<label style="font-weight:400"><input type="checkbox" id="ccMuteOrig"> ভিডিওর নিজের সাউন্ড বন্ধ রাখুন (শুধু গান বাজবে)</label></div>'+
 
- '<canvas class="cc-canvas" id="ccCanvas" width="540" height="960"></canvas>'+
+ '<div id="ccStage"><canvas class="cc-canvas" id="ccCanvas" width="540" height="960"></canvas>'+
  '<div class="cc-prog" id="ccProg"><i></i></div>'+
  '<p class="cc-status" id="ccStatus"></p>'+
  '<div class="cc-row"><button class="cc-btn ghost" id="ccPreview" type="button">▶ প্রিভিউ দেখুন</button>'+
  '<button class="cc-btn ghost" id="ccStop" type="button">⏹ থামান</button></div>'+
  '<div class="cc-row"><button class="cc-btn" id="ccExport" type="button">⬇️ এডিট করে ডাউনলোড করুন</button></div>'+
- '<div class="cc-row" id="ccDlRow" style="display:none"><a class="cc-btn" id="ccDl" download="raseljoy-edit.mp4">⬇️ তৈরি ভিডিও ডাউনলোড করুন</a></div>';
+ '<div class="cc-row" id="ccDlRow" style="display:none"><a class="cc-btn" id="ccDl" download="raseljoy-edit.mp4">⬇️ তৈরি ভিডিও ডাউনলোড করুন</a></div></div>';
  var free=document.getElementById("freeEditor");
  if(free&&free.parentNode===host)host.insertBefore(sec,free);else host.appendChild(sec);
  wire(sec);

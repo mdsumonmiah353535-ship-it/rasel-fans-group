@@ -12,23 +12,7 @@
     {id:'chat',ico:'💬',title:'Chat Room',sub:'সবার চ্যাট',page:'new',sel:'#chatRoom'},
     {id:'features',ico:'✨',title:'New Page',sub:'সব ফিচার একসাথে',page:'new',sel:'#newPagePlus'},
     {label:'ফোল্ডার · চাপ দিলে ভিতরের অপশন খুলবে'},
-    {group:'🎬 CapCut এডিটর',ico:'🎬',sub:'কাটা · জোড়া · স্লো · রঙ · গান — সবার উপরে',open:true,children:[
-      {id:'editorsubscription',ico:'💳',title:'এডিটর সাবস্ক্রিপশন',sub:'১ মাস ২০০৳ · ২ মাস ৩০০৳ বিকাশ/নগদ',page:'new',sel:'#editorSubscription'},
-      {id:'capcuteditor',ico:'🎬',title:'CapCut-এর মতো ফ্রি এডিটর',sub:'এডিট করে ডাউনলোড করুন',page:'new',sel:'.cc-editor'},
-      {id:'cctrimjoin',ico:'✂️',title:'ভিডিও কাটা ও জোড়া',sub:'অনেক ভিডিও পরপর জোড়া দিন',page:'new',sel:'.cc-editor'},
-      {id:'ccspeed',ico:'🐢',title:'স্লো মোশন ও স্পিড',sub:'0.5x স্লো থেকে 2x স্পিড',page:'new',sel:'.cc-editor'},
-      {id:'cccolor',ico:'🎨',title:'রঙ বদলানো',sub:'ঝকঝকে, সোনালি, সাদা-কালো',page:'new',sel:'.cc-editor'},
-      {id:'cctextmusic',ico:'🎵',title:'লেখা ও গান বসানো',sub:'ভিডিওতে লেখা + নিজের গান',page:'new',sel:'.cc-editor'},
-      {id:'ccphoto',ico:'🖼️',title:'ছবি থেকে ভিডিও',sub:'ছবিতে জুম ইফেক্টসহ ভিডিও',page:'new',sel:'.cc-editor'}
-    ]},
-    {group:'✂️ এডিট ও ডিজাইন',ico:'✂️',sub:'এডিটের সবকিছু সবার উপরে',open:true,children:[
-      {id:'freeeditor',ico:'🎬',title:'ফটো ও ভিডিও এডিট করুন ফ্রীতে',sub:'ডুয়েট টেমপ্লেট ও DP বানান',page:'new',sel:'.fe-editor'},
-      {id:'captionmaker',ico:'✍️',title:'ভিডিও ক্যাপশন তৈরি',sub:'ক্যাপশন বানিয়ে কপি',page:'new',sel:'.cb-caption'},
-      {id:'hashtagmaker',ico:'#️⃣',title:'হ্যাশট্যাগ তৈরি',sub:'ভিউ বাড়ানোর হ্যাশট্যাগ',page:'new',sel:'.cb-hashtag'},
-      {id:'bgchange',ico:'🌄',title:'ছবির ব্যাকগ্রাউন্ড বদল',sub:'নতুন ব্যাকগ্রাউন্ড বসান',page:'new',sel:'.cb-background'},
-      {id:'profileframe',ico:'🖼️',title:'প্রোফাইল ছবি সাজানো',sub:'সোনালি ফ্রেমে DP',page:'new',sel:'.cb-profileframe'},
-      {id:'namesticker',ico:'🏷️',title:'নিজের নামে স্টিকার',sub:'ছবি ও নামে স্টিকার',page:'new',sel:'.mt-sticker'}
-    ]},
+    {id:'editpage',ico:'✂️',title:'এডিট',sub:'ডুয়েট · ব্যাকগ্রাউন্ড রিমুভ · CapCut-এর মতো এক পেজে'},
     {group:'🖼️ পোস্টার ও কার্ড',ico:'🖼️',sub:'পোস্টার, কার্ড ও ফ্রেম',children:[
       {id:'groupposter',ico:'👑',title:'গ্রুপের পোস্টার',sub:'Rasel Fan\'s Group পোস্টার বানান',page:'new',sel:'.cb-groupposter'},
       {id:'membercard',ico:'🪪',title:'সদস্য কার্ড',sub:'নিজের নামে সোনালি কার্ড',page:'new',sel:'.mt-membercard'},
@@ -144,6 +128,7 @@
         side.querySelectorAll('[data-side]').forEach(function(x){x.classList.remove('active');});
         item.classList.add('active');open(false);
         var id=item.getAttribute('data-side');var it=byId[id]||{};
+        if(id==='editpage'){document.dispatchEvent(new Event('openEditorPage'));return;}
         if(id==='home'){goHome();window.scrollTo({top:0,behavior:'smooth'});return;}
         if(id==='members'||id==='gallery'||id==='posts'||id==='more'){goHome();setTimeout(function(){tab(id);},60);return;}
         if(it.page==='new'){openNewPage();setTimeout(function(){scrollToEl(it.sel);},150);return;}
