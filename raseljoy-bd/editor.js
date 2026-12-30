@@ -145,45 +145,114 @@ function init(){
   stopAll();playBoth();startT=performance.now();
   (function loop(){draw(performance.now()-startT);raf=requestAnimationFrame(loop)})();
   msg("▶ প্রিভিউ চলছে — চলমান লেখা ডান থেকে বামে যাচ্ছে");
-  setTimeout(function(){if(!recording)stopAll()},16000);
+  previewTimer=setTimeout(function(){if(!recording)stopAll()},16000);
  };
- var recording=false;
+ var recording=false,audioCtx=null,girlSource=null,previewTimer=null;
+ function stopPreviewTimer(){if(previewTimer){clearTimeout(previewTimer);previewTimer=null}}
+ /* Sound: route the girl video through WebAudio into the recording.
+    Plain girl.captureStream() gave a silent track on many Android phones
+    (captured while muted / not yet playing), so it is only a fallback. */
+ function addGirlAudio(stream){
+  girl.muted=false;girl.volume=1;
+  try{
+   var AC=window.AudioContext||window.webkitAudioContext;
+   if(AC){
+    if(!audioCtx)audioCtx=new AC();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    if(!girlSource){
+     girlSource=audioCtx.createMediaElementSource(girl);
+     var silent=audioCtx.createGain();silent.gain.value=0;
+     girlSource.connect(silent);silent.connect(audioCtx.destination);
+    }
+    var dest=audioCtx.createMediaStreamDestination();
+    girlSource.connect(dest);
+    var tracks=dest.stream.getAudioTracks();
+    if(tracks.length){tracks.forEach(function(tr){stream.addTrack(tr)});return true}
+   }
+  }catch(e){}
+  try{
+   var gs=girl.captureStream?girl.captureStream():(girl.mozCaptureStream?girl.mozCaptureStream():null);
+   if(gs&&gs.getAudioTracks().length){gs.getAudioTracks().forEach(function(tr){stream.addTrack(tr)});return true}
+  }catch(e){}
+  return false;
+ }
+ function waitPlaying(v){
+  return new Promise(function(resolve){
+   var done=false;
+   function fin(){if(!done){done=true;resolve()}}
+   if(!v.paused&&v.readyState>=2){fin();return}
+   v.addEventListener("playing",fin,{once:true});
+   setTimeout(fin,3000);
+  });
+ }
  $("#feMake").onclick=function(){
   if(recording)return;
   if(!haveOwn||!haveGirl){msg("আগে দুইটা ভিডিওই দিন ভাই 🙏");return}
   if(!window.MediaRecorder||!cv.captureStream){msg("এই ফোনের ব্রাউজারে ভিডিও বানানো যাচ্ছে না — Chrome দিয়ে চেষ্টা করুন।");return}
-  var dur=Math.min(parseInt($("#feDur").value,10)||15,30);
-  var stream=cv.captureStream(30);
-  try{ /* girl video sound, if the browser allows */
-   girl.muted=false;
-   var gs=girl.captureStream?girl.captureStream():(girl.mozCaptureStream?girl.mozCaptureStream():null);
-   if(gs)gs.getAudioTracks().forEach(function(tr){stream.addTrack(tr)});
-  }catch(e){}
-  var mime=["video/mp4","video/webm;codecs=vp9,opus","video/webm"].filter(function(m){try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}})[0]||"";
-  var rec;try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6000000}:undefined)}catch(e){msg("ভিডিও বানানো শুরু করা যায়নি: "+e.message);return}
-  var chunks=[];rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
-  rec.onstop=function(){
-   recording=false;stopAll();girl.muted=true;
-   $("#feProg").style.display="none";$("#feMake").disabled=false;
-   var type=rec.mimeType||mime||"video/webm";
-   var blob=new Blob(chunks,{type:type});
-   var a=document.createElement("a");
-   a.href=URL.createObjectURL(blob);
-   a.download="raseljoy-duet."+(type.indexOf("mp4")>=0?"mp4":"webm");
-   document.body.appendChild(a);a.click();a.remove();
-   msg("✅ ভিডিও তৈরি! ডাউনলোড হয়েছে ("+(blob.size/1048576).toFixed(1)+" MB) — TikTok/Facebook-এ আপলোড করুন।");
-  };
-  recording=true;$("#feMake").disabled=true;
+  var dur=Math.min(Math.max(parseInt($("#feDur").value,10)||15,1),30);
+  recording=true;$("#feMake").disabled=true;stopPreviewTimer();stopAll();
   $("#feProg").style.display="block";
-  stopAll();playBoth();startT=performance.now();rec.start(250);
   msg("🎬 ভিডিও বানানো হচ্ছে… "+dur+" সেকেন্ড অপেক্ষা করুন, পেজ বন্ধ করবেন না।");
-  (function loop(){
+  var wakeLock=null;
+  if(navigator.wakeLock&&navigator.wakeLock.request)navigator.wakeLock.request("screen").then(function(w){wakeLock=w}).catch(function(){});
+  /* Start both videos first (girl unmuted, inside the tap so sound is
+     allowed), and only start recording once they are really playing.
+     Recording used to start before playback, losing the sound. */
+  own.muted=true;girl.muted=false;girl.volume=1;
+  try{own.currentTime=0}catch(e){}
+  try{girl.currentTime=0}catch(e){}
+  var p1,p2;
+  try{p1=own.play()}catch(e){}
+  try{p2=girl.play()}catch(e){}
+  if(p1&&p1.catch)p1.catch(function(){});
+  if(p2&&p2.catch)p2.catch(function(){try{girl.muted=true;girl.play()}catch(e){}});
+  Promise.all([waitPlaying(own),waitPlaying(girl)]).then(function(){
+   if(!recording)return;
+   var stream=cv.captureStream(0);
+   var vtrack=stream.getVideoTracks()[0];
+   var manualFrames=!!(vtrack&&vtrack.requestFrame);
+   if(!manualFrames)stream=cv.captureStream(30);
+   var hasSound=addGirlAudio(stream);
+   var mime=["video/mp4;codecs=avc1.640028,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].filter(function(m){try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}})[0]||"";
+   var rec;
+   try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:3500000,audioBitsPerSecond:128000}:undefined)}
+   catch(e){recording=false;$("#feMake").disabled=false;$("#feProg").style.display="none";msg("ভিডিও বানানো শুরু করা যায়নি: "+e.message);return}
+   var chunks=[];rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+   var stopTimer=null,finished=false;
+   function finish(){
+    if(finished)return;finished=true;
+    if(stopTimer)clearInterval(stopTimer);
+    try{if(rec.state!=="inactive")rec.stop()}catch(e){}
+   }
+   rec.onstop=function(){
+    recording=false;stopAll();girl.muted=true;
+    if(wakeLock&&wakeLock.release)wakeLock.release().catch(function(){});
+    $("#feProg").style.display="none";$("#feMake").disabled=false;
+    var type=rec.mimeType||mime||"video/webm";
+    var blob=new Blob(chunks,{type:type});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="raseljoy-duet."+(type.indexOf("mp4")>=0?"mp4":"webm");
+    document.body.appendChild(a);a.click();a.remove();
+    msg("✅ ভিডিও তৈরি! "+dur+" সেকেন্ডের ভিডিও ডাউনলোড হয়েছে ("+(blob.size/1048576).toFixed(1)+" MB)"+(hasSound?" সাউন্ডসহ 🔊":" — এই ফোনে সাউন্ড ধরা যায়নি 🙏")+" — TikTok/Facebook-এ আপলোড করুন।");
+   };
+   draw(0);if(manualFrames)vtrack.requestFrame();
+   startT=performance.now();
+   rec.start(500);
+   /* Stop on a wall-clock timer, not only requestAnimationFrame:
+      rAF pauses when the page scrolls/hides, which cut recordings short. */
+   stopTimer=setInterval(function(){
     var el=(performance.now()-startT)/1000;
-    draw(performance.now()-startT);
     $("#feProg").firstElementChild.style.width=Math.min(100,el/dur*100)+"%";
-    if(el<dur&&recording)raf=requestAnimationFrame(loop);
-    else if(recording){try{rec.stop()}catch(e){}}
-  })();
+    if(el>=dur)finish();
+   },100);
+   (function loop(){
+    if(!recording||finished)return;
+    draw(performance.now()-startT);
+    if(manualFrames)vtrack.requestFrame();
+    raf=requestAnimationFrame(loop);
+   })();
+  });
  };
  /* ---------- DP template ---------- */
  var dpc=$("#feDpCanvas"),dctx=dpc.getContext("2d"),dpImg=null;
