@@ -94,17 +94,18 @@ async function renderEntries(cat,listId){
       return `<div class="cb-entry"><div class="cb-rank">${i===0&&a.n?"👑":"#"+bn(i+1)}</div><img src="${esc(e.imageUrl)}" alt="" loading="lazy"><b>${esc(e.title||"")}</b><small>✂️ ${esc(e.name||"")}</small><div class="cb-avg">${a.n?"⭐ "+avg.toFixed(1)+" / ৫ · "+bn(a.n)+" জনের ভোট":"এখনো ভোট পড়েনি"}</div><div class="cb-stars">${stars}</div><small>${mine[e.id]?"আপনার ভোট: "+bn(mine[e.id])+" স্টার (বদলাতে আবার চাপ দিন)":"ভালো লাগলে স্টারে চাপ দিয়ে ভোট দিন"}</small>${(isSuper()||(user&&e.uid===user.uid))?`<button class="cb-mini" data-entry-del="${e.id}" type="button">🗑️ মুছুন</button>`:""}</div>`;
     }).join(""):'<p class="cb-note">এখনো কিছু জমা পড়েনি। লগইন করে প্রথমটা জমা দিন ⭐</p>';
     box.querySelectorAll("[data-vote]").forEach(b=>b.onclick=async()=>{
-      if(!user)return needLogin($(cat==="editor"?"#cbEditorMsg":"#cbDpMsg"));
+      if(!user)return needLogin($(msgFor(cat)));
       try{
         await setDoc(doc(db,"starVotes",user.uid+"_"+b.dataset.vote),
           {entryId:b.dataset.vote,category:cat,uid:user.uid,stars:Number(b.dataset.stars),createdAt:serverTimestamp()});
         renderEntries(cat,listId);
-      }catch(e){rulesHint($(cat==="editor"?"#cbEditorMsg":"#cbDpMsg"));}
+      }catch(e){rulesHint($(msgFor(cat)));}
     });
-    box.querySelectorAll("[data-entry-del]").forEach(b=>b.onclick=async()=>{if(!confirm("এটা মুছে ফেলবেন?"))return;try{await deleteDoc(doc(db,"editorEntries",b.dataset.entryDel));renderEntries(cat,listId);}catch(e){rulesHint($(cat==="editor"?"#cbEditorMsg":"#cbDpMsg"));}});
+    box.querySelectorAll("[data-entry-del]").forEach(b=>b.onclick=async()=>{if(!confirm("এটা মুছে ফেলবেন?"))return;try{await deleteDoc(doc(db,"editorEntries",b.dataset.entryDel));renderEntries(cat,listId);}catch(e){rulesHint($(msgFor(cat)));}});
   }catch(e){ box.innerHTML='<p class="cb-note">ভোটের তালিকা এখন লোড হচ্ছে না। Super Admin Firebase Rules Publish করলেই চালু হবে।</p>'; }
 }
-function refreshShared(){ renderSongs(); renderPhotos(); renderEntries("editor","#cbEditorList"); renderEntries("dp","#cbDpList"); updateSongForm(); }
+function msgFor(cat){return cat==="editor"?"#cbEditorMsg":cat==="bestedit"?"#cbBestEditMsg":"#cbDpMsg";}
+function refreshShared(){ renderSongs(); renderPhotos(); renderEntries("editor","#cbEditorList"); renderEntries("dp","#cbDpList"); renderEntries("bestedit","#cbBestEditList"); updateSongForm(); }
 function updateSongForm(){
   const f=$("#cbSongForm"); if(!f)return;
   f.style.display=isAdmin()?"":"none";
@@ -249,7 +250,25 @@ function build(){
     <label>🖼️ DP/পোস্টারের শিরোনাম</label><input class="cb-in" id="cbDpTitle" placeholder="যেমন: সোনালি DP">
     <label>📷 DP/পোস্টার ছবি</label><input type="file" accept="image/*" class="cb-in" id="cbDpPhoto">
     <div class="cb-row"><button class="cb-btn" id="cbDpSubmit" type="button">⭐ জমা দিন</button></div>
-    <p class="cb-msg" id="cbDpMsg"></p><div id="cbDpList" class="cb-entries"></div></section>`;
+    <p class="cb-msg" id="cbDpMsg"></p><div id="cbDpList" class="cb-entries"></div></section>
+
+  <section class="cb-card cb-groupposter"><h3>👑 গ্রুপের পোস্টার</h3>
+    <p>Rasel Fan's Group-এর সোনালি পোস্টার বানান — শিরোনাম, লেখা আর ছবি দিয়ে ডাউনলোড করে শেয়ার করুন।</p>
+    <label>👑 পোস্টারের শিরোনাম</label><input class="cb-in" id="cbGpTitle" value="RASEL FAN'S GROUP">
+    <label>✍️ নিচের লেখা</label><input class="cb-in" id="cbGpLine" value="সবার ভালোবাসা ও সাপোর্ট চাই ❤️">
+    <label>👤 Editor-এর নাম (চাইলে)</label><input class="cb-in" id="cbGpEditor" placeholder="যেমন: Editor Sumon The Legend">
+    <label>📷 ছবি (চাইলে)</label><input type="file" accept="image/*" class="cb-in" id="cbGpPhoto">
+    <canvas class="cb-canvas" id="cbGpCanvas" width="1080" height="1350"></canvas>
+    <div class="cb-row"><button class="cb-btn ghost" id="cbGpMake" type="button">👑 পোস্টার বানান</button>
+    <button class="cb-btn" id="cbGpDl" type="button">⬇️ ডাউনলোড</button></div><p class="cb-msg" id="cbGpMsg"></p></section>
+
+  <section class="cb-card cb-besteditvote"><h3>🎬 সেরা এডিট ভোট</h3>
+    <p>নিজের সেরা এডিটের ছবি (ভিডিওর স্ক্রিনশট/কভার) জমা দিন, সবাই <b>৫ স্টার</b> দিয়ে ভোট দেবেন — সেরা এডিটটা উপরে উঠবে 👑</p>
+    <label>✂️ আপনার নাম</label><input class="cb-in" id="cbBeName" placeholder="আপনার নাম">
+    <label>🎬 এডিটের শিরোনাম</label><input class="cb-in" id="cbBeTitle" placeholder="যেমন: PK ম্যাচ এডিট">
+    <label>📷 এডিটের ছবি / স্ক্রিনশট</label><input type="file" accept="image/*" class="cb-in" id="cbBePhoto">
+    <div class="cb-row"><button class="cb-btn" id="cbBeSubmit" type="button">⭐ জমা দিন</button></div>
+    <p class="cb-msg" id="cbBestEditMsg"></p><div id="cbBestEditList" class="cb-entries"></div></section>`;
   host.appendChild(wrap);
 
   /* caption */
@@ -341,13 +360,42 @@ function build(){
   $("#cbThDl").onclick=async()=>{await drawTh();dl($("#cbThCanvas").toDataURL("image/png"),"raseljoy-thanks.png");};
   $("#cbThCopy").onclick=()=>copyText("🙏 "+($("#cbThName").value.trim()||"")+" — "+($("#cbThLine").value.trim()||"ধন্যবাদ ❤️")+" 👑 Rasel Fan's Group",$("#cbThMsg"));
 
+  /* group poster */
+  async function drawGp(){
+    const c=$("#cbGpCanvas"),x=c.getContext("2d"),W=c.width,H=c.height;
+    const title=$("#cbGpTitle").value.trim()||"RASEL FAN'S GROUP";
+    const line=$("#cbGpLine").value.trim()||"সবার ভালোবাসা ও সাপোর্ট চাই ❤️";
+    const editor=$("#cbGpEditor").value.trim();
+    const img=await loadImgFile($("#cbGpPhoto").files[0]);
+    const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#1a1205");g.addColorStop(.5,"#4a350a");g.addColorStop(1,"#120c02");
+    x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.fillStyle="rgba(255,215,106,.85)";
+    for(let i=0;i<90;i++){x.beginPath();x.arc(Math.random()*W,Math.random()*H,2+Math.random()*3.5,0,7);x.fill();}
+    x.strokeStyle="#f5c542";x.lineWidth=12;roundRect(x,28,28,W-56,H-56,46);x.stroke();
+    x.textAlign="center";x.fillStyle="#ffd76a";x.font="800 92px sans-serif";x.fillText("👑",W/2,150);
+    x.fillStyle="#ffd76a";fitFont(x,title,W-150,84);x.fillText(title,W/2,258);
+    x.fillStyle="#fff3cf";x.font="700 42px 'Noto Sans Bengali',sans-serif";x.fillText("♛ Raseljoy BD",W/2,330);
+    const cx=W/2,cy=700,r=300;
+    x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();
+    if(img){const sc=Math.max(2*r/img.width,2*r/img.height);x.drawImage(img,cx-img.width*sc/2,cy-img.height*sc/2,img.width*sc,img.height*sc);}
+    else{x.fillStyle="#5a430e";x.fillRect(cx-r,cy-r,2*r,2*r);x.fillStyle="#ffd76a";x.font="800 220px sans-serif";x.fillText("👑",cx,cy+80);}
+    x.restore();x.strokeStyle="#f5c542";x.lineWidth=12;x.beginPath();x.arc(cx,cy,r+8,0,7);x.stroke();
+    x.fillStyle="#ffffff";fitFont(x,line,W-150,52,700);x.fillText(line,cx,cy+r+104);
+    if(editor){x.fillStyle="#ffd76a";fitFont(x,editor,W-150,40,700);x.fillText(editor,cx,cy+r+168);}
+    $("#cbGpMsg").textContent="পোস্টার তৈরি ✅ ডাউনলোড বাটনে চাপ দিন।";
+  }
+  $("#cbGpMake").onclick=drawGp; drawGp();
+  $("#cbGpDl").onclick=async()=>{await drawGp();dl($("#cbGpCanvas").toDataURL("image/png"),"rasel-fans-group-poster.png");};
+
   /* submissions */
   async function submitEntry(cat){
-    const isEd=cat==="editor";
-    const name=$(isEd?"#cbEdName":"#cbDpName").value.trim()||(user&&user.displayName)||"সদস্য";
-    const title=$(isEd?"#cbEdTitle":"#cbDpTitle").value.trim()||(isEd?"এডিটরের পোস্টার":"আমার DP");
-    const file=$(isEd?"#cbEdPhoto":"#cbDpPhoto").files[0];
-    const msg=$(isEd?"#cbEditorMsg":"#cbDpMsg");
+    const F={editor:["#cbEdName","#cbEdTitle","#cbEdPhoto","#cbEditorMsg","#cbEditorList","এডিটরের পোস্টার"],
+      dp:["#cbDpName","#cbDpTitle","#cbDpPhoto","#cbDpMsg","#cbDpList","আমার DP"],
+      bestedit:["#cbBeName","#cbBeTitle","#cbBePhoto","#cbBestEditMsg","#cbBestEditList","আমার সেরা এডিট"]}[cat];
+    const name=$(F[0]).value.trim()||(user&&user.displayName)||"সদস্য";
+    const title=$(F[1]).value.trim()||F[5];
+    const file=$(F[2]).files[0];
+    const msg=$(F[3]);
     if(!user)return needLogin(msg);
     if(!file){msg.textContent="আগে ছবি বেছে নিন 📷";return;}
     msg.textContent="জমা হচ্ছে…";
@@ -355,11 +403,12 @@ function build(){
       const imageUrl=await smallDataUrl(file);
       await addDoc(collection(db,"editorEntries"),{category:cat,name,title,imageUrl,uid:user.uid,createdAt:serverTimestamp()});
       msg.textContent="জমা হয়েছে ✅ এখন সবাই স্টার দিয়ে ভোট দিতে পারবেন ⭐";
-      renderEntries(cat,isEd?"#cbEditorList":"#cbDpList");
+      renderEntries(cat,F[4]);
     }catch(e){rulesHint(msg);}
   }
   $("#cbEdSubmit").onclick=()=>submitEntry("editor");
   $("#cbDpSubmit").onclick=()=>submitEntry("dp");
+  $("#cbBeSubmit").onclick=()=>submitEntry("bestedit");
 
   $("#cbPhotoAdd").onclick=async()=>{
     const msg=$("#cbPhotoMsg");const file=$("#cbPhotoFile").files[0];
