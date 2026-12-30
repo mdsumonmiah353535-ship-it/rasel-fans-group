@@ -205,7 +205,7 @@ function drawPoster(ctx,st){
 
  /* DP circles */
  drawDpCircle(ctx,st.dp,st.tol,272,302,192,"#ff4fa3","#ffd75e","★");
- drawDpCircle(ctx,st.dp2,st.tol,808,302,192,"#19e3d2","#19b8ff","Lv "+st.level);
+ drawDpCircle(ctx,st.dp2,st.tol,800,302,245,"#19e3d2","#19b8ff","Lv "+st.level); /* level-up person DP bigger (owner) */
 
  /* Congratulations, multicolour letters */
  var word="Congratulations";
