@@ -77,7 +77,7 @@ async function submitRequest(){
     const screenshot=await smallDataUrl(shotFile);
     await addDoc(collection(db,"subscriptionRequests"),{
       uid:user.uid,name:user.displayName||"সদস্য",email:user.email||"",
-      product:isMuse?"muse":"editor",months,amount:isMuse?5000:(PLANS[months]||200),method,senderNumber:sender,trxId:trx,
+      product:isMuse?"muse":"editor",months,amount:isMuse?2500:(PLANS[months]||200),method,senderNumber:sender,trxId:trx,
       screenshot,status:"pending",createdAt:serverTimestamp()
     });
     msg(isMuse?"✅ পেমেন্টের তথ্য পাঠানো হয়েছে। Super Admin যাচাই করে অনুমোদন করলেই Muse AI + এডিটর ডাউনলোড দুটোই আনলক হবে। ১২ ঘণ্টার মধ্যে একটিভ না হলে নিচের WhatsApp বাটনে যোগাযোগ করুন।":"✅ পেমেন্টের তথ্য পাঠানো হয়েছে। Super Admin যাচাই করে অনুমোদন করলেই সাবস্ক্রিপশন চালু হবে, এখানেই দেখতে পাবেন। ১২ ঘণ্টার মধ্যে একটিভ না হলে নিচের WhatsApp বাটনে যোগাযোগ করুন।");
@@ -89,7 +89,7 @@ async function submitRequest(){
 
 
 /* Muse AI subscription gate (owner 2026-12-31): tapping the Muse
-   button shows the subscription screen (unlimited, 5000 taka).
+   button shows the subscription screen (unlimited, special offer 2500 taka).
    Account-opening / referral instructions are shown ONLY after the
    subscription is active (or for Super Admin). Payment is manual
    bKash/Nagad Send Money, Super Admin approves. */
@@ -142,7 +142,7 @@ async function submitMuseRequest(){
     const screenshot=await smallDataUrl(shotFile);
     await addDoc(collection(db,"subscriptionRequests"),{
       uid:user.uid,name:user.displayName||"সদস্য",email:user.email||"",
-      product:"muse",months:0,amount:5000,method,senderNumber:sender,trxId:trx,
+      product:"muse",months:0,amount:2500,method,senderNumber:sender,trxId:trx,
       screenshot,status:"pending",createdAt:serverTimestamp()
     });
     museMsg("✅ পেমেন্টের তথ্য পাঠানো হয়েছে। Super Admin যাচাই করে অনুমোদন করলেই Muse সাবস্ক্রিপশন একটিভ হবে এবং এখানে অ্যাকাউন্ট খোলার নিয়ম দেখাবে। ১২ ঘণ্টার মধ্যে একটিভ না হলে নিচের WhatsApp বাটনে যোগাযোগ করুন।");
@@ -181,7 +181,7 @@ async function approve(id,snap){
   try{
     if(r.product==="muse"){
       await setDoc(doc(db,"museSubscriptions",r.uid),{
-        uid:r.uid,name:r.name||"",email:r.email||"",amount:5000,active:true,
+        uid:r.uid,name:r.name||"",email:r.email||"",amount:2500,active:true,
         updatedAt:serverTimestamp()
       });
       await updateDoc(doc(db,"subscriptionRequests",id),{status:"approved",decidedAt:serverTimestamp()});
@@ -234,7 +234,7 @@ function showSubPopup(){
     ".sub-pop-close{margin-top:10px;background:transparent;border:1px solid rgba(245,197,66,.6);color:#ffd76a;border-radius:12px;padding:9px 18px;font-weight:700;cursor:pointer}</style>"+
     "<div class='sub-pop-box'><div class='sub-pop-ico'>🔒</div>"+
     "<h3>ডাউনলোড করতে সাবস্ক্রিপশন নিন</h3>"+
-    "<p>সব এডিটের কাজ ফ্রি, শুধু ডাউনলোডের জন্য সাবস্ক্রিপশন লাগবে।<br>📌 এডিটর ১ মাস — ২০০ টাকা · ২ মাস — ৩০০ টাকা<br>👑 Muse AI সাবস্ক্রিপশন (আনলিমিটেড) — ৫,০০০ টাকা কিনলে Muse AI + এডিটর ডাউনলোড দুটোই আনলক হবে।</p>"+
+    "<p>সব এডিটের কাজ ফ্রি, শুধু ডাউনলোডের জন্য সাবস্ক্রিপশন লাগবে।<br>📌 এডিটর ১ মাস — ২০০ টাকা · ২ মাস — ৩০০ টাকা<br>👑 Muse AI সাবস্ক্রিপশন (আনলিমিটেড) — বিশেষ অফার ২,৫০০ টাকা কিনলে Muse AI + এডিটর ডাউনলোড দুটোই আনলক হবে।</p>"+
     "<button class='sub-pop-go' id='subPopupGo' type='button'>💳 সাবস্ক্রিপশন নিতে এখানে ক্লিক করুন</button>"+
     "<button class='sub-pop-close' id='subPopupClose' type='button'>পরে নেব</button></div>";
     document.body.appendChild(pop);
@@ -277,12 +277,12 @@ function build(){
   "<p>সব এডিটের কাজ <b>ফ্রি</b> — শুধু এডিট করে <b>ডাউনলোড</b> করতে সাবস্ক্রিপশন লাগবে।</p>"+
   "<p class='sub-note'>👑 <b>Muse AI সাবস্ক্রিপশন থাকলে আলাদা এডিটর সাবস্ক্রিপশন লাগবে না</b> — এডিটর ডাউনলোডও খোলা থাকবে। এডিটর সাবস্ক্রিপশন (২০০/৩০০ টাকা) শুধু এডিটর ডাউনলোড খোলে, Muse AI খোলে না।</p>"+
   "<p>📌 <b>১ মাস — ২০০ টাকা</b> &nbsp;·&nbsp; <b>২ মাস — ৩০০ টাকা</b></p>"+
-  "<p style='border:2px dashed #ffd76a;border-radius:12px;padding:10px'>👑 <b>Muse AI সাবস্ক্রিপশন (আনলিমিটেড) — ৫,০০০ টাকা</b><br>এখান থেকে ৫,০০০ টাকার সাবস্ক্রিপশন কিনলেই <b>Muse AI + এডিটর ডাউনলোড দুটোই আনলক</b> হবে, আলাদা এডিটর সাবস্ক্রিপশন লাগবে না। নিচে প্যাকেজ থেকে Muse AI অপশনটা বাছুন।</p>"+
+  "<p style='border:2px dashed #ffd76a;border-radius:12px;padding:10px'>👑 <b>Muse AI সাবস্ক্রিপশন (আনলিমিটেড) — বিশেষ অফার ২,৫০০ টাকা</b><br>এখান থেকে বিশেষ অফার ২,৫০০ টাকার সাবস্ক্রিপশন কিনলেই <b>Muse AI + এডিটর ডাউনলোড দুটোই আনলক</b> হবে, আলাদা এডিটর সাবস্ক্রিপশন লাগবে না। নিচে প্যাকেজ থেকে Muse AI অপশনটা বাছুন।</p>"+
   "<p>বিকাশ / নগদ (পার্সোনাল) — শুধু <b>Send Money</b> করুন এই নম্বরে:</p>"+
   "<div class='sub-num'>"+PAY_NUMBER+"</div>"+
   "<div class='sub-row'><button class='sub-btn' id='subCopy' type='button'>📋 নম্বর কপি করুন</button></div>"+
   "<div id='subStatus' class='sub-note'></div>"+
-  "<label>প্যাকেজ বাছুন<select id='subPlan'><option value='1'>✂️ এডিটর ১ মাস — ২০০ টাকা</option><option value='2'>✂️ এডিটর ২ মাস — ৩০০ টাকা</option><option value='muse'>👑 Muse AI সাবস্ক্রিপশন (আনলিমিটেড) — ৫,০০০ টাকা (Muse AI + এডিটর আনলক)</option></select></label>"+
+  "<label>প্যাকেজ বাছুন<select id='subPlan'><option value='1'>✂️ এডিটর ১ মাস — ২০০ টাকা</option><option value='2'>✂️ এডিটর ২ মাস — ৩০০ টাকা</option><option value='muse'>👑 Muse AI সাবস্ক্রিপশন (আনলিমিটেড) — বিশেষ অফার ২,৫০০ টাকা (Muse AI + এডিটর আনলক)</option></select></label>"+
   "<label>কোথায় পাঠিয়েছেন<select id='subMethod'><option value='bkash'>বিকাশ</option><option value='nagad'>নগদ</option></select></label>"+
   "<label>যে নম্বর থেকে পাঠিয়েছেন<input id='subSender' inputmode='tel' placeholder='01XXXXXXXXX'></label>"+
   "<label>TrxID<input id='subTrx' placeholder='পেমেন্টের TrxID লিখুন'></label>"+

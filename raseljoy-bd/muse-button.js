@@ -28,7 +28,7 @@
   +'<li>🎵 গ্রুপের গান ডাউনলোড</li>'
   +'<li>⭕ DP, স্টিকার ও গ্রুপ পোস্টার ডাউনলোড</li>'
   +'</ol></div>'
-  +'<div id="museRefCode">আনলিমিটেড<br>৫,০০০ টাকা</div>'
+  +'<div id="museRefCode">বিশেষ অফার<br>আনলিমিটেড ২,৫০০ টাকা</div>'
   +'<p>বিকাশ / নগদ (পার্সোনাল) — শুধু <b>Send Money</b> করুন:</p>'
   +'<div id="musePayNum" style="font-size:24px;font-weight:900;color:#ffd700">01768590323</div>'
   +'<button type="button" id="musePayCopy">📋 নম্বর কপি করুন</button>'
@@ -40,7 +40,7 @@
   +'<button type="button" id="museSubSubmit">✅ পেমেন্টের তথ্য পাঠান</button>'
   +'<p id="museSubMsg" class="museRefNote"></p>'
   +'<p class="museRefWarn">⏰ পেমেন্টের তথ্য পাঠানোর <b>১২ ঘণ্টার মধ্যে একটিভ না হলে</b> WhatsApp-এ যোগাযোগ করুন।</p>'
-  +'<a id="museWa" href="https://wa.me/96877042461?text='+encodeURIComponent('আসসালামু আলাইকুম, আমি Raseljoy BD অ্যাপে Muse AI সাবস্ক্রিপশনের (৫,০০০ টাকা) পেমেন্ট করেছি, ১২ ঘণ্টা হয়ে গেছে কিন্তু একটিভ হয়নি। দয়া করে একটিভ করে দিন।')+'" target="_blank" rel="noopener">💬 WhatsApp-এ যোগাযোগ করুন</a>'
+  +'<a id="museWa" href="https://wa.me/96877042461?text='+encodeURIComponent('আসসালামু আলাইকুম, আমি Raseljoy BD অ্যাপে Muse AI সাবস্ক্রিপশনের (বিশেষ অফার ২,৫০০ টাকা) পেমেন্ট করেছি, ১২ ঘণ্টা হয়ে গেছে কিন্তু একটিভ হয়নি। দয়া করে একটিভ করে দিন।')+'" target="_blank" rel="noopener">💬 WhatsApp-এ যোগাযোগ করুন</a>'
   +'<p class="museRefNote">⚠️ শর্ত: Muse AI ভবিষ্যতে তাদের লিমিট বা রুলস পরিবর্তন করলে অ্যাপ কর্তৃপক্ষ দায়ী থাকবে না। পেমেন্ট যাচাই করে অনুমোদন করলেই সাবস্ক্রিপশন একটিভ হবে।</p>'
   +'</div>'
   +'<div id="museUnlocked" hidden></div>';

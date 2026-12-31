@@ -230,7 +230,7 @@ service cloud.firestore {
               && ((request.resource.data.months == 1 && request.resource.data.amount == 200)
                 || (request.resource.data.months == 2 && request.resource.data.amount == 300)))
           || (request.resource.data.product == 'muse'
-              && request.resource.data.months == 0 && request.resource.data.amount == 5000))
+              && request.resource.data.months == 0 && request.resource.data.amount == 2500))
         && request.resource.data.name is string && request.resource.data.name.size() <= 80
         && request.resource.data.email is string && request.resource.data.email.size() <= 120
         && request.resource.data.senderNumber is string && request.resource.data.senderNumber.size() <= 20
@@ -254,13 +254,13 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid','name','email','months','amount','expiresAt','updatedAt']);
       allow delete: if isSuper();
     }
-    // Muse AI subscription (unlimited, 5000tk): Super Admin approves
+    // Muse AI subscription (unlimited, special offer 2500tk): Super Admin approves
     // and activates; member reads only own status; nobody self-activates.
     match /museSubscriptions/{uid} {
       allow read: if isSuper() || (signedIn() && request.auth.uid == uid);
       allow create, update: if isSuper()
         && request.resource.data.uid == uid
-        && request.resource.data.amount == 5000
+        && request.resource.data.amount == 2500
         && request.resource.data.active is bool
         && request.resource.data.keys().hasOnly(['uid','name','email','amount','active','updatedAt']);
       allow delete: if isSuper();
