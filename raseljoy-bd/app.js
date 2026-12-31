@@ -532,6 +532,8 @@ $("loginBtn").onclick=async()=>{
   }
 };
 $("logoutBtn").onclick=()=>signOut(auth);
+const gateBtn=$("gateLoginBtn");
+if(gateBtn)gateBtn.onclick=()=>{const s=$("gateStatus");if(s)s.textContent="Google খুলছে...";$("loginBtn").click();};
 $("giftersButton").onclick=openGifters;
 $("closePanel").onclick=()=>$("contentPanel").classList.add("hidden");
 $("saveNotice").onclick=async()=>{if(!isSuper())return;await setDoc(doc(db,"settings","home"),{notice:$("noticeInput").value},{merge:true});await auditAction("নোটিশ পরিবর্তন","হোম নোটিশ","",{notice:$("noticeInput").value});alert("নোটিশ সংরক্ষণ হয়েছে।")};
@@ -553,6 +555,7 @@ document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>{docume
 $("bellBtn").onclick=()=>showPanel("নোটিশ",clean($("noticeText").textContent));
 groupTiles();subscribePublic();
 onAuthStateChanged(auth,async user=>{
+  const gate=$("loginGate");if(gate)gate.style.display=user?"none":"flex";
   stopListeners();subscribePublic();currentUser=user;currentRole="member";window.myFolderId=null;
   try{
     if(user){
