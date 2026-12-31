@@ -248,14 +248,14 @@ function build(){
  '<style>'+CSS+'</style>'+
  '<p>যার জন্য পোস্টার বানাবেন, তার প্রোফাইল দেখে সব তথ্য <b>টাইপ করে বসান</b> — পোস্টারে ঠিক TikTok প্রোফাইলের মতো দেখাবে। পোস্টার হবে <b>1080×1920 (TikTok সাইজ)</b>। লাইক হলে <b>Likes</b>, ফলোয়ার হলে <b>Followers</b> বেছে নিন।</p>'+
  '<label>🎨 টেমপ্লেট বেছে নিন (১০টা রিচ ব্যাকগ্রাউন্ড ডিজাইন)</label><div class="cg-grid" id="cgGrid"></div>'+
- '<div class="cg-row"><div><label>✍️ নাম (বাংলা)</label><input type="text" id="cgNameBn" value="জাবেদ হোসাইন" maxlength="40"></div>'+
- '<div><label>✍️ নাম (ইংরেজি)</label><input type="text" id="cgNameEn" value="JABED HOSSAIN" maxlength="40"></div></div>'+
- '<label>🆔 TikTok আইডি</label><input type="text" id="cgId" value="@raju46961" maxlength="40">'+
+ '<div class="cg-row"><div><label>✍️ নাম (বাংলা)</label><input type="text" id="cgNameBn" value="আপনার নাম" maxlength="40"></div>'+
+ '<div><label>✍️ নাম (ইংরেজি)</label><input type="text" id="cgNameEn" value="YOUR NAME" maxlength="40"></div></div>'+
+ '<label>🆔 TikTok আইডি</label><input type="text" id="cgId" value="@yourid" maxlength="40">'+
  '<div class="cg-row"><div><label>🏆 কিসের পোস্টার</label><select id="cgType"><option value="Likes">❤️ লাইক (Likes)</option><option value="Followers">👥 ফলোয়ার (Followers)</option></select></div>'+
  '<div><label>🔢 সংখ্যা (যেমন 400K)</label><input type="text" id="cgMilestone" value="400K" maxlength="12"></div></div>'+
  '<p class="cg-msg">👇 প্রোফাইল দেখে টাইপ করুন — পোস্টারে প্রোফাইলের মতোই দেখাবে:</p>'+
- '<div class="cg-row"><div><label>Following</label><input type="text" id="cgFollowing" value="3,753" maxlength="16"></div>'+
- '<div><label>Followers</label><input type="text" id="cgFollowers" value="16.4K" maxlength="16"></div></div>'+
+ '<div class="cg-row"><div><label>Following</label><input type="text" id="cgFollowing" value="1,000" maxlength="16"></div>'+
+ '<div><label>Followers</label><input type="text" id="cgFollowers" value="10K" maxlength="16"></div></div>'+
  '<label>Likes</label><input type="text" id="cgLikes" value="400K" maxlength="16">'+
  '<label>📷 বামের DP ছবি</label><input type="file" accept="image/*" id="cgDpLeft">'+
  '<label>📷 মাঝের বড় DP ছবি (না দিলে গ্রুপের লোগো বসবে)</label><input type="file" accept="image/*" id="cgDpCenter">'+
@@ -263,7 +263,7 @@ function build(){
  '<label>💬 ধন্যবাদের লেখা (Enter দিলে নতুন লাইন)</label><input type="text" id="cgThanks" value="400K ভালোবাসার জন্য ধন্যবাদ! এভাবেই এগিয়ে যাও!" maxlength="90">'+
  '<label>👥 গ্রুপের নাম (অন্য গ্রুপ নিজেদের নাম বসাতে পারবে)</label><input type="text" id="cgGroup" value="Rasel Fan\'s Group" maxlength="40">'+
  '<label>🖼️ গ্রুপের লোগো (অপশনাল — না দিলে আগের লোগো থাকবে)</label><input type="file" accept="image/*" id="cgLogo">'+
- '<label>✍️ এডিটরের নাম</label><input type="text" id="cgEditor" value="JAF SUMON" maxlength="30">'+
+ '<label>✍️ এডিটরের নাম</label><input type="text" id="cgEditor" value="EDITOR NAME" maxlength="30">'+
  '<canvas class="cg-canvas" id="cgCanvas" width="'+W+'" height="'+H+'"></canvas>'+
  '<p class="cg-msg" id="cgMsg"></p>'+
  '<button class="ep-btn" id="cgDl" type="button">⬇️ পোস্টার ডাউনলোড করুন (1080×1920)</button>';
@@ -296,11 +296,11 @@ function build(){
   b.className="cg-tpl"+(i===0?" sel":"");
   var tc=document.createElement("canvas");tc.width=216;tc.height=384;
   var tx=tc.getContext("2d");tx.scale(216/W,384/H);
-  var thumbSt={tpl:i,bgImg:null,nameBn:"জাবেদ হোসাইন",nameEn:"JABED HOSSAIN",
-   tiktokId:"@raju46961",milestone:i%2?"100K":"400K",
-   milestoneType:i%2?"Followers":"Likes",following:"3,753",
-   followers:"16.4K",likes:"400K",thanks:"ভালোবাসার জন্য ধন্যবাদ!",
-   group:"Rasel Fan's Group",editor:"JAF SUMON"};
+  var thumbSt={tpl:i,bgImg:null,nameBn:"আপনার নাম",nameEn:"YOUR NAME",
+   tiktokId:"@yourid",milestone:i%2?"100K":"400K",
+   milestoneType:i%2?"Followers":"Likes",following:"1,000",
+   followers:"10K",likes:"400K",thanks:"ভালোবাসার জন্য ধন্যবাদ!",
+   group:"Rasel Fan's Group",editor:"EDITOR NAME"};
   drawPoster(tx,thumbSt);
   if(t.bg)loadBg(t.bg,function(img){
    if(img){thumbSt.bgImg=img;tx.setTransform(216/W,0,0,384/H,0,0);drawPoster(tx,thumbSt);}
