@@ -22,13 +22,13 @@ function build(){
  '<label>⬆️ উপরের ব্যানারের প্রম্পট</label><textarea class="fe-ta" id="feTop">'+esc(DEF_TOP)+'</textarea>'+
  '<label>⬇️ নিচের ব্যানারের প্রম্পট</label><textarea class="fe-ta" id="feBot">'+esc(DEF_BOT)+'</textarea>'+
  '<div class="fe-banner-box"><h4>🖼️ ব্যানার বসান — দুইটা অপশন</h4>'+
- '<p class="fe-note">1️⃣ <b>এখানে আপনার ব্যানার দিন</b> — তৈরি ব্যানার ছবি থাকলে উপরে/নিচে বসান।<br>2️⃣ <b>AI লিংকে চাপ দিন</b> — প্রম্পট কপি করে Muse / ChatGPT / Gemini-তে দুই ভিডিওর স্ক্রিনশট দিয়ে ব্যানার বানিয়ে ডাউনলোড করুন, তারপর এখানে বসান। সত্যি কথা: AI অটোমেটিক আপনার ভিডিও থেকে স্ক্রিনশট নিতে পারে না — স্ক্রিনশট আপনাকেই দিতে হবে (নিচের বাটনে ভিডিও থেকে স্ক্রিনশট ডাউনলোড করা যাবে)।</p>'+
+ '<p class="fe-note">1️⃣ <b>এখানে আপনার ব্যানার দিন</b> — তৈরি ব্যানার ছবি থাকলে উপরে/নিচে বসান।<br>2️⃣ <b>AI বাটনে চাপ দিন</b> — বাটনে চাপ দিলেই ব্যানারের প্রম্পট অটোমেটিক কপি হয়ে যাবে আর AI খুলবে। আপনাকে প্রম্পট নিজে লিখতে হবে না — শুধু ওখানে <b>পেস্ট</b> করে দুই ভিডিওর স্ক্রিনশট দুইটা দিয়ে সাবমিট করুন। AI দুইটা ব্যানার আলাদা আলাদা বানিয়ে দেবে, ডাউনলোড করে এখানে বসান। সত্যি কথা: AI অটোমেটিক আপনার ভিডিও থেকে স্ক্রিনশট নিতে পারে না — স্ক্রিনশট আপনাকেই দিতে হবে (নিচের বাটনে ভিডিও থেকে স্ক্রিনশট ডাউনলোড করা যাবে)।</p>'+
  '<label>⬆️ এখানে আপনার ব্যানার দিন (উপরের)</label><input type="file" accept="image/*" class="fe-in" id="feTopImg">'+
  '<label>⬇️ এখানে আপনার ব্যানার দিন (নিচের)</label><input type="file" accept="image/*" class="fe-in" id="feBotImg">'+
  '<div class="fe-row"><button class="fe-btn ghost" id="fePromptCopy" type="button">📋 ব্যানার প্রম্পট কপি করুন</button></div>'+
- '<div class="fe-row"><a class="fe-btn" target="_blank" rel="noopener" href="https://muse.ai/join">🤖 Muse-এ ব্যানার বানান</a>'+
- '<a class="fe-btn" target="_blank" rel="noopener" href="https://chatgpt.com/">🤖 ChatGPT-তে ব্যানার বানান</a>'+
- '<a class="fe-btn" target="_blank" rel="noopener" href="https://gemini.google.com/">🤖 Gemini-তে ব্যানার বানান</a></div>'+
+ '<div class="fe-row"><a class="fe-btn fe-ai" target="_blank" rel="noopener" href="https://muse.ai/join">🤖 Muse-এ ব্যানার বানান</a>'+
+ '<a class="fe-btn fe-ai" target="_blank" rel="noopener" href="https://chatgpt.com/">🤖 ChatGPT-তে ব্যানার বানান</a>'+
+ '<a class="fe-btn fe-ai" target="_blank" rel="noopener" href="https://gemini.google.com/">🤖 Gemini-তে ব্যানার বানান</a></div>'+
  '<div class="fe-row"><button class="fe-btn ghost" id="feShotOwn" type="button">📸 আমার ভিডিওর স্ক্রিনশট</button>'+
  '<button class="fe-btn ghost" id="feShotGirl" type="button">📸 মেয়ের ভিডিওর স্ক্রিনশট</button></div></div>'+
  '<label>📜 চলমান লেখা (নোটিশ) — নিজের মতো বদলে লিখুন</label><textarea class="fe-ta" id="feTick">'+esc(DEF_TICK)+'</textarea>'+
@@ -123,11 +123,13 @@ function init(){
  function loadImg(id,cb){var el=$(id);if(!el)return;el.addEventListener("change",function(){var f=el.files&&el.files[0];if(!f)return;var im=new Image();im.onload=function(){cb(im);draw(0);msg("ব্যানার বসানো হয়েছে ✅")};im.src=URL.createObjectURL(f)})}
  loadImg("#feTopImg",function(im){topImg=im});
  loadImg("#feBotImg",function(im){botImg=im});
- var BANNER_PROMPT="এই দুইটা স্ক্রিনশট দিয়ে সিনেমাটিক স্টাইলে একটি Facebook কভার ব্যানার বানিয়ে দিন। সাইজ 1640x690। দুজনের চেহারা একদম অরিজিনাল থাকবে, কোনো পরিবর্তন হবে না। ছবি দুইটা আলাদা যেন বোঝা না যায়, হাই কোয়ালিটি হবে। মাঝে সোনালি মুকুটসহ বড় সোনালি ডিজাইন, TikTok / Facebook / YouTube পিল থাকবে কিন্তু কারো নাম থাকবে না। নিচে লেখা থাকবে: সবার ভালোবাসা ও সাপোর্ট চাই। উপরের ব্যানার আর নিচের ব্যানার — দুইটা আলাদা স্টাইলে বানিয়ে দিন।";
- var pc=$("#fePromptCopy");if(pc)pc.onclick=function(){
-   function done(){msg("✅ প্রম্পট কপি হয়েছে — এখন Muse / ChatGPT / Gemini বাটনে চাপ দিয়ে স্ক্রিনশট দুইটা দিয়ে প্রম্পট পেস্ট করুন, ব্যানার ডাউনলোড করে এখানে বসান।")}
-   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(BANNER_PROMPT).then(done,function(){window.prompt("প্রম্পট কপি করুন:",BANNER_PROMPT)});
-   else window.prompt("প্রম্পট কপি করুন:",BANNER_PROMPT);};
+ var BANNER_PROMPT="প্রথম ব্যানার: এটা দিয়ে আমাকে সিনেমাটিক স্টাইলে একটি পেইজবুক কভার ফটো বানিয়ে দেন মধ্যে লেখা থাকবে \"Raseljoy\" এবং সবার ভালোবাসা ও সাপোর্ট চাই চেহারার কোন পরিবর্তন হবেনা একদম অরিজিনাল চেহারা থাকবে ছবি দুইটা আলাদা যেন বুঝা না যায় হাই কোয়ালিটি হবে, সাইজ 1640*650\nদ্বিতীয় ব্যানার: আরেকটা অন্য স্টাইলে দেন একজন আরেকজনকে জরিয়ে ধরে রাকবে একপাশে অন্য পাশে ছেলেটা মেয়েটা কোলে তুলে রাকবে চেহারার কোন পরিবর্তন হবেনা একদম অরিজিনাল চেহারা থাকবে পেইজবুক কভার ফটো সাইজ 1640*650\nদুইটা ব্যানার আলাদা আলাদা দুইটা ছবি হিসেবে দিবেন, এক ছবিতে একত্রে দিবেন না।";
+ function copyPrompt(done){
+   function fallback(){var ta=document.createElement("textarea");ta.value=BANNER_PROMPT;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand("copy");done()}catch(e){window.prompt("প্রম্পট কপি করুন:",BANNER_PROMPT)}ta.remove()}
+   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(BANNER_PROMPT).then(done,fallback);
+   else fallback()}
+ var pc=$("#fePromptCopy");if(pc)pc.onclick=function(){copyPrompt(function(){msg("✅ প্রম্পট কপি হয়েছে — এখন Muse / ChatGPT / Gemini বাটনে চাপ দিয়ে স্ক্রিনশট দুইটা দিয়ে প্রম্পট পেস্ট করুন, ব্যানার ডাউনলোড করে এখানে বসান।")})};
+ document.querySelectorAll(".fe-ai").forEach(function(a){a.addEventListener("click",function(){copyPrompt(function(){msg("✅ প্রম্পট কপি হয়ে গেছে — AI-তে শুধু পেস্ট করে স্ক্রিনশট দুইটা দিয়ে সাবমিট করুন, নিজে লিখতে হবে না।")})})});
  function shot(video,name){if(!video.videoWidth){msg("আগে ভিডিও দিন, তারপর স্ক্রিনশট নিন 🙏");return}
    var c=document.createElement("canvas");c.width=video.videoWidth;c.height=video.videoHeight;
    c.getContext("2d").drawImage(video,0,0);
