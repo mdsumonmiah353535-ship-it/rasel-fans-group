@@ -16,10 +16,11 @@ const PLANS={1:200,2:300};
 const WA_LINK="https://wa.me/96877042461?text="+encodeURIComponent("আসসালামু আলাইকুম, আমি Raseljoy BD অ্যাপে এডিটর সাবস্ক্রিপশনের পেমেন্ট করেছি, ১২ ঘণ্টা হয়ে গেছে কিন্তু একটিভ হয়নি। দয়া করে একটিভ করে দিন।");
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let user=null, role="member", subExpiry=0, db=null;
+let user=null, role="member", subExpiry=0, museActive=false, db=null;
 try{ db=getFirestore(getApp()); }catch(e){}
 const isSuper=()=>role==="superAdmin";
 const hasSub=()=>isSuper()||subExpiry>Date.now();
+const hasMuse=()=>isSuper()||museActive;
 
 function fmtDate(ms){ try{return new Date(ms).toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"});}catch(e){return "";} }
 function msg(t){ const m=$("#subMsg"); if(m)m.textContent=t; }
@@ -31,7 +32,13 @@ async function loadOwnSub(){
       if(s.exists()){ const e=s.data().expiresAt; subExpiry=e&&e.toMillis?e.toMillis():(Number(e)||0); }
     }catch(e){}
   }
-  renderStatus();
+  museActive=false;
+  if(user&&db&&!isSuper()){
+    try{ const m=await getDoc(doc(db,"museSubscriptions",user.uid));
+      if(m.exists()&&m.data().active===true)museActive=true;
+    }catch(e){}
+  }
+  renderStatus(); renderMuseGate();
 }
 function renderStatus(){
   const box=$("#subStatus"); if(!box)return;
@@ -67,13 +74,78 @@ async function submitRequest(){
     const screenshot=await smallDataUrl(shotFile);
     await addDoc(collection(db,"subscriptionRequests"),{
       uid:user.uid,name:user.displayName||"সদস্য",email:user.email||"",
-      months,amount:PLANS[months]||200,method,senderNumber:sender,trxId:trx,
+      product:"editor",months,amount:PLANS[months]||200,method,senderNumber:sender,trxId:trx,
       screenshot,status:"pending",createdAt:serverTimestamp()
     });
     msg("✅ পেমেন্টের তথ্য পাঠানো হয়েছে। Super Admin যাচাই করে অনুমোদন করলেই সাবস্ক্রিপশন চালু হবে, এখানেই দেখতে পাবেন। ১২ ঘণ্টার মধ্যে একটিভ না হলে নিচের WhatsApp বাটনে যোগাযোগ করুন।");
     $("#subTrx").value=""; $("#subShot").value="";
   }catch(e){
     msg("পাঠানো যায়নি — Super Admin-কে Firebase Rules একবার Publish করতে হবে, তারপর এটা কাজ করবে।");
+  }
+}
+
+
+/* Muse AI subscription gate (owner 2026-12-31): tapping the Muse
+   button shows the subscription screen (unlimited, 5000 taka).
+   Account-opening / referral instructions are shown ONLY after the
+   subscription is active (or for Super Admin). Payment is manual
+   bKash/Nagad Send Money, Super Admin approves. */
+const MUSE_CODE="MP27R2", MUSE_JOIN="https://muse.ai/join";
+function museMsg(t){ const m=$("#museSubMsg"); if(m)m.textContent=t; }
+function renderMuseGate(){
+  const gate=$("#museGate"), un=$("#museUnlocked"), st=$("#museSubStatus");
+  if(!gate||!un)return;
+  if(hasMuse()){
+    gate.hidden=true; un.hidden=false;
+    if(!un.dataset.done){
+      un.dataset.done="1";
+      un.innerHTML=
+      "<h3>👑 Muse-এ যোগ দিন</h3>"+
+      "<p class='museRefWarn'>⚠️ <b>অ্যাকাউন্ট খোলার আগেই পড়ুন:</b> নিচের কোডটি Muse-এর Settings-এ না বসালে <b>বোনাস টোকেন পাবেন না</b>। শুধু লিংকে ক্লিক করে অ্যাকাউন্ট খুললেই রেফার সম্পূর্ণ হবে না।</p>"+
+      "<ol class='museRefSteps'>"+
+      "<li>প্রথমে <b>📋 কোড কপি করুন</b> বাটনে চাপ দিয়ে কোডটি কপি করুন।</li>"+
+      "<li>তারপর <b>🚀 Muse-এ যোগ দিন</b> বাটনে ক্লিক করে অ্যাকাউন্ট খুলুন।</li>"+
+      "<li>অ্যাকাউন্ট খোলার <b>৪৮ ঘণ্টার মধ্যে</b> Muse অ্যাপে যান: <b>Settings → Redeem referral code</b></li>"+
+      "<li>সেখানে কপি করা কোড <b>"+MUSE_CODE+"</b> বসিয়ে <b>Redeem / Confirm</b> করুন। তাহলেই ১ বিলিয়ন বোনাস টোকেন পাবেন ইনশাআল্লাহ।</li>"+
+      "</ol>"+
+      "<p>Sumon The Legend-এর রেফারেল কোড:</p>"+
+      "<div id='museRefCode'>"+MUSE_CODE+"</div>"+
+      "<button type='button' id='museRefCopy'>📋 কোড কপি করুন</button>"+
+      "<a id='museRefJoin' href='"+MUSE_JOIN+"' target='_blank' rel='noopener'>🚀 Muse-এ যোগ দিন</a>"+
+      "<p class='museRefNote'>✅ আপনার Muse সাবস্ক্রিপশন একটিভ। যেকোনো সাপোর্টের জন্য WhatsApp-এ যোগাযোগ করুন।</p>";
+      const cp=$("#museRefCopy");
+      if(cp)cp.onclick=async()=>{ try{await navigator.clipboard.writeText(MUSE_CODE);cp.textContent="✅ কোড কপি হয়েছে";setTimeout(()=>cp.textContent="📋 কোড কপি করুন",2000);}catch(e){cp.textContent="কোড: "+MUSE_CODE;} };
+    }
+    return;
+  }
+  gate.hidden=false; un.hidden=true;
+  if(st){
+    if(!user)st.innerHTML="🔐 সাবস্ক্রিপশন নিতে আগে <b>Google দিয়ে লগইন</b> করুন।";
+    else st.innerHTML="🔒 এখনো Muse সাবস্ক্রিপশন একটিভ হয়নি — পেমেন্ট করে নিচে তথ্য পাঠান, অনুমোদন হলেই এখানে অ্যাকাউন্ট খোলার নিয়ম দেখাবে।";
+  }
+  const btn=$("#museSubSubmit");
+  if(btn&&!btn.dataset.bound){ btn.dataset.bound="1"; btn.onclick=submitMuseRequest; }
+}
+async function submitMuseRequest(){
+  if(!user){ museMsg("আগে Google দিয়ে লগইন করুন, তারপর পেমেন্টের তথ্য পাঠান।"); return; }
+  if(!db){ museMsg("এখন পাঠানো যাচ্ছে না, একটু পরে আবার চেষ্টা করুন।"); return; }
+  const method=$("#museMethod").value;
+  const sender=$("#museSender").value.trim();
+  const trx=$("#museTrx").value.trim();
+  const shotFile=$("#museShot").files[0];
+  if(!trx&&!shotFile){ museMsg("TrxID দিন অথবা পেমেন্টের স্ক্রিনশট দিন — যেকোনো একটা লাগবে।"); return; }
+  museMsg("পাঠানো হচ্ছে…");
+  try{
+    const screenshot=await smallDataUrl(shotFile);
+    await addDoc(collection(db,"subscriptionRequests"),{
+      uid:user.uid,name:user.displayName||"সদস্য",email:user.email||"",
+      product:"muse",months:0,amount:5000,method,senderNumber:sender,trxId:trx,
+      screenshot,status:"pending",createdAt:serverTimestamp()
+    });
+    museMsg("✅ পেমেন্টের তথ্য পাঠানো হয়েছে। Super Admin যাচাই করে অনুমোদন করলেই Muse সাবস্ক্রিপশন একটিভ হবে এবং এখানে অ্যাকাউন্ট খোলার নিয়ম দেখাবে। ১২ ঘণ্টার মধ্যে একটিভ না হলে নিচের WhatsApp বাটনে যোগাযোগ করুন।");
+    $("#museTrx").value=""; $("#museShot").value="";
+  }catch(e){
+    museMsg("পাঠানো যায়নি — Super Admin-কে নতুন Firebase Rules একবার Publish করতে হবে, তারপর এটা কাজ করবে।");
   }
 }
 
@@ -87,7 +159,8 @@ async function loadPending(){
     box.innerHTML="<h4>💳 পেন্ডিং পেমেন্ট অনুরোধ ("+snap.size+"টি)</h4>"+snap.docs.map(d=>{
       const r=d.data();
       return "<div class='sub-req'><b>"+esc(r.name||"সদস্য")+"</b> <small>"+esc(r.email||"")+"</small>"+
-        "<div>"+(r.method==="nagad"?"নগদ":"বিকাশ")+" · "+esc(r.amount)+" টাকা · "+esc(r.months)+" মাস</div>"+
+        "<div>"+(r.product==="muse"?"👑 <b>Muse AI সাবস্ক্রিপশন (আনলিমিটেড)</b>":"✂️ এডিটর সাবস্ক্রিপশন")+"</div>"+
+        "<div>"+(r.method==="nagad"?"নগদ":"বিকাশ")+" · "+esc(r.amount)+" টাকা"+(r.product==="muse"?"":" · "+esc(r.months)+" মাস")+"</div>"+
         "<div>পাঠানো নম্বর: <b>"+esc(r.senderNumber||"-")+"</b> · TrxID: <b>"+esc(r.trxId||"-")+"</b></div>"+
         (r.screenshot?"<img src='"+esc(r.screenshot)+"' alt='পেমেন্ট স্ক্রিনশট' style='max-width:220px;border-radius:10px;margin:6px 0'>":"")+
         "<div class='sub-row'><button class='sub-btn' data-sub-approve='"+d.id+"' type='button'>✅ অনুমোদন করুন</button>"+
@@ -103,6 +176,15 @@ async function approve(id,snap){
   const d=snap.docs.find(x=>x.id===id); if(!d)return;
   const r=d.data(); const months=Number(r.months)||1;
   try{
+    if(r.product==="muse"){
+      await setDoc(doc(db,"museSubscriptions",r.uid),{
+        uid:r.uid,name:r.name||"",email:r.email||"",amount:5000,active:true,
+        updatedAt:serverTimestamp()
+      });
+      await updateDoc(doc(db,"subscriptionRequests",id),{status:"approved",decidedAt:serverTimestamp()});
+      msg("✅ অনুমোদন হয়েছে — "+(r.name||"সদস্য")+"-এর Muse AI সাবস্ক্রিপশন (আনলিমিটেড) একটিভ।");
+      loadPending(); return;
+    }
     let base=Date.now();
     const cur=await getDoc(doc(db,"editorSubscriptions",r.uid));
     if(cur.exists()){ const e=cur.data().expiresAt; const ms=e&&e.toMillis?e.toMillis():0; if(ms>base)base=ms; }
@@ -223,4 +305,4 @@ function build(){
   }catch(e){}
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
-let tries=0;const iv=setInterval(()=>{tries++;if(document.getElementById("editorSubscription")||tries>24){clearInterval(iv);return;}build();},500);
+let tries=0;const iv=setInterval(()=>{tries++;build();renderMuseGate();if((document.getElementById("editorSubscription")&&document.getElementById("museGate"))||tries>24){clearInterval(iv);renderMuseGate();}},500);
