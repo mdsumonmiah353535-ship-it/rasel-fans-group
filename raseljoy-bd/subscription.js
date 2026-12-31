@@ -22,6 +22,22 @@ const isSuper=()=>role==="superAdmin";
 const hasSub=()=>isSuper()||subExpiry>Date.now()||museActive; /* Muse sub also unlocks editor download */
 const hasMuse=()=>isSuper()||museActive;
 
+/* Owner 2026-12-31: the payment button reads "সাবমিট করুন"; clicking it
+   first submits the payment info in the app, then opens the owner's
+   WhatsApp with the payment details pre-written. The member still taps
+   Send in WhatsApp (WhatsApp rules) — nothing sends by itself. */
+const WA_NUMBER="96877042461";
+function paymentWhatsAppUrl(d){
+  const text="আসসালামু আলাইকুম, আমি Raseljoy BD অ্যাপে সাবস্ক্রিপশনের পেমেন্ট করেছি।\n"+
+  "নাম: "+d.name+"\n"+
+  "প্যাকেজ: "+d.packageLabel+"\n"+
+  "টাকা: "+d.amount+" টাকা\n"+
+  "মাধ্যম: "+(d.method==="nagad"?"নগদ":"বিকাশ")+"\n"+
+  "যে নম্বর থেকে পাঠিয়েছি: "+(d.sender||"-")+"\n"+
+  "TrxID: "+(d.trx||"(স্ক্রিনশট অ্যাপে দিয়েছি)")+"\n"+
+  "দয়া করে যাচাই করে একটিভ করে দিন।";
+  return "https://wa.me/"+WA_NUMBER+"?text="+encodeURIComponent(text);
+}
 function fmtDate(ms){ try{return new Date(ms).toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"});}catch(e){return "";} }
 function msg(t){ const m=$("#subMsg"); if(m)m.textContent=t; }
 
@@ -73,16 +89,21 @@ async function submitRequest(){
   const shotFile=$("#subShot").files[0];
   if(!trx&&!shotFile){ msg("TrxID দিন অথবা পেমেন্টের স্ক্রিনশট দিন — যেকোনো একটা লাগবে।"); return; }
   msg("পাঠানো হচ্ছে…");
+  const waWin=window.open("about:blank","_blank");
   try{
     const screenshot=await smallDataUrl(shotFile);
+    const amount=isMuse?2500:(PLANS[months]||200);
     await addDoc(collection(db,"subscriptionRequests"),{
       uid:user.uid,name:user.displayName||"সদস্য",email:user.email||"",
-      product:isMuse?"muse":"editor",months,amount:isMuse?2500:(PLANS[months]||200),method,senderNumber:sender,trxId:trx,
+      product:isMuse?"muse":"editor",months,amount,method,senderNumber:sender,trxId:trx,
       screenshot,status:"pending",createdAt:serverTimestamp()
     });
     msg(isMuse?"✅ পেমেন্টের তথ্য পাঠানো হয়েছে। Super Admin যাচাই করে অনুমোদন করলেই Muse AI + এডিটর ডাউনলোড দুটোই আনলক হবে। ১২ ঘণ্টার মধ্যে একটিভ না হলে নিচের WhatsApp বাটনে যোগাযোগ করুন।":"✅ পেমেন্টের তথ্য পাঠানো হয়েছে। Super Admin যাচাই করে অনুমোদন করলেই সাবস্ক্রিপশন চালু হবে, এখানেই দেখতে পাবেন। ১২ ঘণ্টার মধ্যে একটিভ না হলে নিচের WhatsApp বাটনে যোগাযোগ করুন।");
     $("#subTrx").value=""; $("#subShot").value="";
+    const waUrl=paymentWhatsAppUrl({name:user.displayName||"সদস্য",packageLabel:isMuse?"👑 Muse AI সাবস্ক্রিপশন (আনলিমিটেড)":"✂️ এডিটর সাবস্ক্রিপশন "+months+" মাস",amount,method,sender,trx});
+    if(waWin)waWin.location.href=waUrl; else window.open(waUrl,"_blank");
   }catch(e){
+    if(waWin)waWin.close();
     msg("পাঠানো যায়নি — Super Admin-কে Firebase Rules একবার Publish করতে হবে, তারপর এটা কাজ করবে।");
   }
 }
@@ -138,6 +159,7 @@ async function submitMuseRequest(){
   const shotFile=$("#museShot").files[0];
   if(!trx&&!shotFile){ museMsg("TrxID দিন অথবা পেমেন্টের স্ক্রিনশট দিন — যেকোনো একটা লাগবে।"); return; }
   museMsg("পাঠানো হচ্ছে…");
+  const waWin=window.open("about:blank","_blank");
   try{
     const screenshot=await smallDataUrl(shotFile);
     await addDoc(collection(db,"subscriptionRequests"),{
@@ -147,7 +169,10 @@ async function submitMuseRequest(){
     });
     museMsg("✅ পেমেন্টের তথ্য পাঠানো হয়েছে। Super Admin যাচাই করে অনুমোদন করলেই Muse সাবস্ক্রিপশন একটিভ হবে এবং এখানে অ্যাকাউন্ট খোলার নিয়ম দেখাবে। ১২ ঘণ্টার মধ্যে একটিভ না হলে নিচের WhatsApp বাটনে যোগাযোগ করুন।");
     $("#museTrx").value=""; $("#museShot").value="";
+    const waUrl=paymentWhatsAppUrl({name:user.displayName||"সদস্য",packageLabel:"👑 Muse AI সাবস্ক্রিপশন (আনলিমিটেড)",amount:2500,method,sender,trx});
+    if(waWin)waWin.location.href=waUrl; else window.open(waUrl,"_blank");
   }catch(e){
+    if(waWin)waWin.close();
     museMsg("পাঠানো যায়নি — Super Admin-কে নতুন Firebase Rules একবার Publish করতে হবে, তারপর এটা কাজ করবে।");
   }
 }
@@ -287,7 +312,7 @@ function build(){
   "<label>যে নম্বর থেকে পাঠিয়েছেন<input id='subSender' inputmode='tel' placeholder='01XXXXXXXXX'></label>"+
   "<label>TrxID<input id='subTrx' placeholder='পেমেন্টের TrxID লিখুন'></label>"+
   "<label>অথবা পেমেন্টের স্ক্রিনশট<input id='subShot' type='file' accept='image/*'></label>"+
-  "<div class='sub-row'><button class='sub-btn' id='subSubmit' type='button'>✅ পেমেন্টের তথ্য পাঠান</button></div>"+
+  "<div class='sub-row'><button class='sub-btn' id='subSubmit' type='button'>✅ সাবমিট করুন</button></div>"+
   "<p id='subMsg' class='sub-note'></p>"+
   "<p class='sub-note'>সত্যি কথা: পেমেন্ট যাচাই করে Super Admin অনুমোদন করলেই সাবস্ক্রিপশন চালু হবে, অটোমেটিক চালু হয় না। ভুল নম্বরে টাকা পাঠালে অ্যাপ থেকে ফেরত দেওয়া যাবে না।</p>"+
   "<p class='sub-note'>⏰ পেমেন্টের তথ্য পাঠানোর <b>১২ ঘণ্টার মধ্যে একটিভ না হলে</b> WhatsApp-এ যোগাযোগ করুন:</p>"+

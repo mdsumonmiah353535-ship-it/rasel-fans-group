@@ -37,7 +37,7 @@
   +'<label class="museLbl">যে নম্বর থেকে পাঠিয়েছেন<input id="museSender" inputmode="tel" placeholder="01XXXXXXXXX"></label>'
   +'<label class="museLbl">TrxID<input id="museTrx" placeholder="পেমেন্টের TrxID লিখুন"></label>'
   +'<label class="museLbl">অথবা পেমেন্টের স্ক্রিনশট<input id="museShot" type="file" accept="image/*"></label>'
-  +'<button type="button" id="museSubSubmit">✅ পেমেন্টের তথ্য পাঠান</button>'
+  +'<button type="button" id="museSubSubmit">✅ সাবমিট করুন</button>'
   +'<p id="museSubMsg" class="museRefNote"></p>'
   +'<p class="museRefWarn">⏰ পেমেন্টের তথ্য পাঠানোর <b>১২ ঘণ্টার মধ্যে একটিভ না হলে</b> WhatsApp-এ যোগাযোগ করুন।</p>'
   +'<a id="museWa" href="https://wa.me/96877042461?text='+encodeURIComponent('আসসালামু আলাইকুম, আমি Raseljoy BD অ্যাপে Muse AI সাবস্ক্রিপশনের (বিশেষ অফার ২,৫০০ টাকা) পেমেন্ট করেছি, ১২ ঘণ্টা হয়ে গেছে কিন্তু একটিভ হয়নি। দয়া করে একটিভ করে দিন।')+'" target="_blank" rel="noopener">💬 WhatsApp-এ যোগাযোগ করুন</a>'
