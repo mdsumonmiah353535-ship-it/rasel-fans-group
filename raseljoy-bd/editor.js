@@ -142,42 +142,59 @@ function init(){
  ["feTop","feBot","feTick"].forEach(function(id){$("#"+id).addEventListener("input",function(){draw(performance.now()-startT)})});
  function playBoth(){[own,girl].forEach(function(v){try{v.currentTime=0;v.play()}catch(e){}})}
  function stopAll(){if(raf)cancelAnimationFrame(raf);raf=null;[own,girl].forEach(function(v){v.pause()})}
- $("#fePreview").onclick=function(){
-  if(!haveOwn||!haveGirl){msg("আগে দুইটা ভিডিওই দিন ভাই 🙏");return}
-  stopAll();playBoth();startT=performance.now();
-  (function loop(){draw(performance.now()-startT);raf=requestAnimationFrame(loop)})();
-  msg("▶ প্রিভিউ চলছে — চলমান লেখা ডান থেকে বামে যাচ্ছে");
-  previewTimer=setTimeout(function(){if(!recording)stopAll()},16000);
- };
- var recording=false,audioCtx=null,girlSource=null,previewTimer=null;
+ var recording=false,audioCtx=null,girlSource=null,audioDest=null,monitorGain=null,previewTimer=null;
  function stopPreviewTimer(){if(previewTimer){clearTimeout(previewTimer);previewTimer=null}}
- /* Sound: route the girl video through WebAudio into the recording.
-    Plain girl.captureStream() gave a silent track on many Android phones
-    (captured while muted / not yet playing), so it is only a fallback. */
- function addGirlAudio(stream){
+ /* Sound: route the girl video through WebAudio BOTH to the phone speaker
+    (monitor gain = 1, so the song is heard while previewing/recording) and
+    to a MediaStreamDestination for the downloaded file. The old code used
+    gain 0 for the speaker path, so recording was silent to listen to, and
+    preview never unmuted the girl video at all.
+    Must be called synchronously inside the tap so the browser allows sound. */
+ function ensureGirlAudio(){
   girl.muted=false;girl.volume=1;
   try{
    var AC=window.AudioContext||window.webkitAudioContext;
-   if(AC){
-    if(!audioCtx)audioCtx=new AC();
-    if(audioCtx.state==="suspended")audioCtx.resume();
-    if(!girlSource){
-     girlSource=audioCtx.createMediaElementSource(girl);
-     var silent=audioCtx.createGain();silent.gain.value=0;
-     girlSource.connect(silent);silent.connect(audioCtx.destination);
-    }
-    var dest=audioCtx.createMediaStreamDestination();
-    girlSource.connect(dest);
-    var tracks=dest.stream.getAudioTracks();
-    if(tracks.length){tracks.forEach(function(tr){stream.addTrack(tr)});return true}
-   }
-  }catch(e){}
+   if(!AC)return false;
+   if(!audioCtx)audioCtx=new AC();
+   if(audioCtx.state==="suspended"){var rp=audioCtx.resume();if(rp&&rp.catch)rp.catch(function(){})}
+   if(!girlSource){
+    girlSource=audioCtx.createMediaElementSource(girl);
+    monitorGain=audioCtx.createGain();monitorGain.gain.value=1;
+    girlSource.connect(monitorGain);monitorGain.connect(audioCtx.destination);
+    audioDest=audioCtx.createMediaStreamDestination();
+    girlSource.connect(audioDest);
+   }else if(monitorGain)monitorGain.gain.value=1;
+   return true;
+  }catch(e){return false}
+ }
+ function addGirlAudio(stream){
+  girl.muted=false;girl.volume=1;
+  if(ensureGirlAudio()&&audioDest){
+   var tracks=audioDest.stream.getAudioTracks();
+   if(tracks.length){tracks.forEach(function(tr){stream.addTrack(tr)});return true}
+  }
   try{
    var gs=girl.captureStream?girl.captureStream():(girl.mozCaptureStream?girl.mozCaptureStream():null);
    if(gs&&gs.getAudioTracks().length){gs.getAudioTracks().forEach(function(tr){stream.addTrack(tr)});return true}
   }catch(e){}
   return false;
  }
+ $("#fePreview").onclick=function(){
+  if(!haveOwn||!haveGirl){msg("আগে দুইটা ভিডিওই দিন ভাই 🙏");return}
+  stopPreviewTimer();stopAll();
+  own.muted=true;ensureGirlAudio();
+  try{own.currentTime=0}catch(e){}
+  try{girl.currentTime=0}catch(e){}
+  var p1,p2;
+  try{p1=own.play()}catch(e){}
+  try{p2=girl.play()}catch(e){}
+  if(p1&&p1.catch)p1.catch(function(){});
+  if(p2&&p2.catch)p2.catch(function(){msg("🔇 গান চালু হয়নি — আবার ▶ প্রিভিউ বাটনে চাপ দিন, গানসহ চলবে।")});
+  startT=performance.now();
+  (function loop(){draw(performance.now()-startT);raf=requestAnimationFrame(loop)})();
+  msg("▶ প্রিভিউ চলছে গানসহ 🔊 — চলমান লেখা ডান থেকে বামে যাচ্ছে");
+  previewTimer=setTimeout(function(){if(!recording)stopAll()},16000);
+ };
  function waitPlaying(v){
   return new Promise(function(resolve){
    var done=false;
@@ -194,21 +211,22 @@ function init(){
   var dur=Math.min(Math.max(parseInt($("#feDur").value,10)||15,1),30);
   recording=true;$("#feMake").disabled=true;stopPreviewTimer();stopAll();
   $("#feProg").style.display="block";
-  msg("🎬 ভিডিও বানানো হচ্ছে… "+dur+" সেকেন্ড অপেক্ষা করুন, পেজ বন্ধ করবেন না।");
+  msg("🎬 ভিডিও বানানো হচ্ছে গানসহ 🔊 "+dur+" সেকেন্ড অপেক্ষা করুন, পেজ বন্ধ করবেন না।");
   var wakeLock=null;
   if(navigator.wakeLock&&navigator.wakeLock.request)navigator.wakeLock.request("screen").then(function(w){wakeLock=w}).catch(function(){});
   /* Start both videos first (girl unmuted, inside the tap so sound is
      allowed), and only start recording once they are really playing.
      Recording used to start before playback, losing the sound. */
-  own.muted=true;girl.muted=false;girl.volume=1;
+  own.muted=true;ensureGirlAudio();
   try{own.currentTime=0}catch(e){}
   try{girl.currentTime=0}catch(e){}
   var p1,p2;
   try{p1=own.play()}catch(e){}
   try{p2=girl.play()}catch(e){}
   if(p1&&p1.catch)p1.catch(function(){});
-  if(p2&&p2.catch)p2.catch(function(){try{girl.muted=true;girl.play()}catch(e){}});
-  Promise.all([waitPlaying(own),waitPlaying(girl)]).then(function(){
+  if(p2&&p2.catch)p2.catch(function(){msg("🔇 গান চালু হয়নি — আবার বাটনে চাপ দিন।")});
+  var audioReady=(audioCtx&&audioCtx.resume)?audioCtx.resume().catch(function(){}):Promise.resolve();
+  Promise.all([waitPlaying(own),waitPlaying(girl),audioReady]).then(function(){
    if(!recording)return;
    var stream=cv.captureStream(0);
    var vtrack=stream.getVideoTracks()[0];
@@ -227,7 +245,7 @@ function init(){
     try{if(rec.state!=="inactive")rec.stop()}catch(e){}
    }
    rec.onstop=function(){
-    recording=false;stopAll();girl.muted=true;
+    recording=false;stopAll();
     if(wakeLock&&wakeLock.release)wakeLock.release().catch(function(){});
     $("#feProg").style.display="none";$("#feMake").disabled=false;
     var type=rec.mimeType||mime||"video/webm";
