@@ -19,7 +19,7 @@ const esc=s=>String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"
 let user=null, role="member", subExpiry=0, museActive=false, db=null;
 try{ db=getFirestore(getApp()); }catch(e){}
 const isSuper=()=>role==="superAdmin";
-const hasSub=()=>isSuper()||subExpiry>Date.now();
+const hasSub=()=>isSuper()||subExpiry>Date.now()||museActive; /* Muse sub also unlocks editor download */
 const hasMuse=()=>isSuper()||museActive;
 
 function fmtDate(ms){ try{return new Date(ms).toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"});}catch(e){return "";} }
@@ -44,6 +44,7 @@ function renderStatus(){
   const box=$("#subStatus"); if(!box)return;
   if(!user){ box.innerHTML="🔐 সাবস্ক্রিপশন নিতে আগে <b>Google দিয়ে লগইন</b> করুন।"; return; }
   if(isSuper()){ box.innerHTML="👑 <b>Super Admin</b> — আপনার জন্য এডিটর সবসময় খোলা। নিচে পেমেন্ট অনুরোধ অনুমোদন করুন।"; return; }
+  if(museActive){ box.innerHTML="✅ <b>Muse AI সাবস্ক্রিপশন চালু আছে</b> — আলাদা এডিটর সাবস্ক্রিপশন লাগবে না, এডিট করে ডাউনলোড করতে পারবেন।"; return; }
   if(hasSub()){ box.innerHTML="✅ <b>সাবস্ক্রিপশন চালু আছে</b> — মেয়াদ শেষ: <b>"+esc(fmtDate(subExpiry))+"</b>। এডিট করে ডাউনলোড করতে পারবেন।"; return; }
   box.innerHTML="🔒 এখনো সাবস্ক্রিপশন নেই — প্রিভিউ ফ্রি দেখতে পারবেন, <b>ডাউনলোডের জন্য সাবস্ক্রিপশন লাগবে</b>।";
 }
@@ -231,7 +232,7 @@ function showSubPopup(){
     ".sub-pop-close{margin-top:10px;background:transparent;border:1px solid rgba(245,197,66,.6);color:#ffd76a;border-radius:12px;padding:9px 18px;font-weight:700;cursor:pointer}</style>"+
     "<div class='sub-pop-box'><div class='sub-pop-ico'>🔒</div>"+
     "<h3>ডাউনলোড করতে সাবস্ক্রিপশন নিন</h3>"+
-    "<p>সব এডিটের কাজ ফ্রি, শুধু ডাউনলোডের জন্য সাবস্ক্রিপশন লাগবে।<br>📌 ১ মাস — ২০০ টাকা · ২ মাস — ৩০০ টাকা</p>"+
+    "<p>সব এডিটের কাজ ফ্রি, শুধু ডাউনলোডের জন্য সাবস্ক্রিপশন লাগবে।<br>📌 ১ মাস — ২০০ টাকা · ২ মাস — ৩০০ টাকা<br>👑 Muse AI সাবস্ক্রিপশন থাকলেও ডাউনলোড খোলা থাকবে, আলাদা এডিটর সাবস্ক্রিপশন লাগবে না।</p>"+
     "<button class='sub-pop-go' id='subPopupGo' type='button'>💳 সাবস্ক্রিপশন নিতে এখানে ক্লিক করুন</button>"+
     "<button class='sub-pop-close' id='subPopupClose' type='button'>পরে নেব</button></div>";
     document.body.appendChild(pop);
@@ -272,6 +273,7 @@ function build(){
   ".sub-num{font-size:26px;font-weight:900;letter-spacing:1px;color:#ffd76a}.sub-req{border:1px solid rgba(245,197,66,.5);border-radius:12px;padding:10px;margin:8px 0}</style>"+
   "<h3>💳 এডিটর সাবস্ক্রিপশন</h3>"+
   "<p>সব এডিটের কাজ <b>ফ্রি</b> — শুধু এডিট করে <b>ডাউনলোড</b> করতে সাবস্ক্রিপশন লাগবে।</p>"+
+  "<p class='sub-note'>👑 <b>Muse AI সাবস্ক্রিপশন থাকলে আলাদা এডিটর সাবস্ক্রিপশন লাগবে না</b> — এডিটর ডাউনলোডও খোলা থাকবে। এডিটর সাবস্ক্রিপশন (২০০/৩০০ টাকা) শুধু এডিটর ডাউনলোড খোলে, Muse AI খোলে না।</p>"+
   "<p>📌 <b>১ মাস — ২০০ টাকা</b> &nbsp;·&nbsp; <b>২ মাস — ৩০০ টাকা</b></p>"+
   "<p>বিকাশ / নগদ (পার্সোনাল) — শুধু <b>Send Money</b> করুন এই নম্বরে:</p>"+
   "<div class='sub-num'>"+PAY_NUMBER+"</div>"+
