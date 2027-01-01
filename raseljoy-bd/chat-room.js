@@ -28,7 +28,7 @@ async function send(e) {
   sending = true;
   try {
     await addDoc(collection(getFirestore(getApp()), "chatMessages"), {
-      uid: user.uid, name: ((role==="superAdmin"?"👑 Super Admin":role==="folderAdmin"?"🛡️ Admin":"❤️ সদস্য")+" — "+(user.displayName || "সদস্য")).slice(0, 80),
+      uid: user.uid, name: (((window.RaselSub&&window.RaselSub.has&&window.RaselSub.has())?"👑 VIP ":"")+(role==="superAdmin"?"👑 Super Admin":role==="folderAdmin"?"🛡️ Admin":"❤️ সদস্য")+" — "+(user.displayName || "সদস্য")).slice(0, 80),
       photo: user.photoURL || "", text: text.slice(0, 500), createdAt: serverTimestamp()
     });
     input.value = "";

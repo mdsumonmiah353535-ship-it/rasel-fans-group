@@ -8,7 +8,7 @@
    Nothing previous is removed. */
 import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, query, where, limit, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, query, where, limit, serverTimestamp, Timestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const SUPER_EMAILS=["abkrim343434@gmail.com","abkarim343434@gmail.com","mdsumonmiah353535@gmail.com"];
 const PAY_NUMBER="01768590323";
@@ -21,6 +21,7 @@ try{ db=getFirestore(getApp()); }catch(e){}
 const isSuper=()=>role==="superAdmin";
 const hasSub=()=>isSuper()||subExpiry>Date.now()||museActive; /* Muse sub also unlocks editor download */
 const hasMuse=()=>isSuper()||museActive;
+window.RaselSub={has:()=>hasSub(),hasMuse:()=>hasMuse(),name:()=>(user&&user.displayName)||""};
 
 /* Owner 2026-12-31: the payment button reads "সাবমিট করুন"; clicking it
    first submits the payment info in the app, then opens the owner's
@@ -54,7 +55,24 @@ async function loadOwnSub(){
       if(m.exists()&&m.data().active===true)museActive=true;
     }catch(e){}
   }
-  renderStatus(); renderMuseGate();
+  renderStatus(); renderMuseGate(); syncBadge();
+}
+/* Subscriber badge registry: public name+expiry only, so the golden
+   VIP badge can show before the name everywhere (badge.js). */
+async function syncBadge(){
+  if(!user||!db)return;
+  try{
+    if(hasSub()){
+      await setDoc(doc(db,"subscriberBadges",user.uid),{
+        name:(user.displayName||"সদস্য").slice(0,80),
+        until:museActive||isSuper()?4102444800000:subExpiry,
+        muse:!!museActive, updatedAt:Date.now()
+      });
+    }else{
+      await deleteDoc(doc(db,"subscriberBadges",user.uid));
+    }
+  }catch(e){/* badge is cosmetic; never block subscription flow */}
+  try{ if(window.RaselBadge)window.RaselBadge.scan(); }catch(e){}
 }
 function renderStatus(){
   const box=$("#subStatus"); if(!box)return;
@@ -269,6 +287,7 @@ function showSubPopup(){
   }
   pop.classList.add("open");
 }
+window.RaselSub.popup=showSubPopup;
 document.addEventListener("click",e=>{
   if(!e.target.closest)return;
   if(e.target.closest("#subPopup"))return;
