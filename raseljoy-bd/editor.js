@@ -33,6 +33,8 @@ function build(){
  '<button class="fe-btn ghost" id="feShotGirl" type="button">📸 মেয়ের ভিডিওর স্ক্রিনশট</button></div></div>'+
  '<label>📜 চলমান লেখা (নোটিশ) — নিজের মতো বদলে লিখুন</label><textarea class="fe-ta" id="feTick">'+esc(DEF_TICK)+'</textarea>'+
  '<label>👤 আপনার ভিডিও</label><input type="file" accept="video/*" class="fe-in" id="feOwn">'+
+ '<div class="fe-row"><button class="fe-btn" id="feSavedBtn" type="button">🎬 সেভ ভিডিও চয়েজ করুন</button></div>'+
+ '<div id="feSavedGrid" style="display:none"></div>'+
  '<label>💃 মেয়ের ভিডিও</label><input type="file" accept="video/*" class="fe-in" id="feGirl">'+
  '<label>⏱️ ভিডিওর দৈর্ঘ্য</label><select class="fe-sel" id="feDur"><option value="7">৭ সেকেন্ড</option><option value="10">১০ সেকেন্ড</option><option value="15" selected>১৫ সেকেন্ড</option><option value="30">৩০ সেকেন্ড</option></select>'+
  '<canvas class="fe-canvas" id="feCanvas" width="540" height="960"></canvas>'+
@@ -94,6 +96,35 @@ function init(){
    video.src=URL.createObjectURL(f);video.load();
    video.onloadeddata=function(){cb();draw(0)};});}
  load($("#feOwn"),own,function(){haveOwn=true;msg("আপনার ভিডিও নেওয়া হয়েছে ✅")});
+ /* Saved dances: grid + thumbnails load ONLY on first tap (page stays fast);
+    the chosen video file loads only when tapped. */
+ var SAVED=[["01","সাদা হুডি"],["02","কালো শার্ট সানগ্লাস"],["03","নীল শার্ট সানগ্লাস"],["04","কালো-সাদা শার্ট"],["05","কালো শার্ট সাদা সানগ্লাস"],["06","পুলিশ ক্যাপ"],["07","প্যাটার্ন শার্ট"],["08","নীল জ্যাকেট ক্রাউন ক্যাপ"],["09","চেক শার্ট"],["10","ডান্স ১০"],["11","কালো-বাদামি শার্ট"],["12","সাদা হুডি চেইন"],["13","স্ট্রাইপ শার্ট"],["14","ডান্স ১৪"],["15","ডার্ক চেক শার্ট"],["16","ডার্ক চেক শার্ট ২"],["17","ডার্ক চেক শার্ট ৩"]];
+ var savedBuilt=false;
+ $("#feSavedBtn").onclick=function(){
+  var g=$("#feSavedGrid");
+  if(g.style.display!=="none"){g.style.display="none";return}
+  g.style.display="block";
+  if(savedBuilt)return; savedBuilt=true;
+  g.innerHTML='<p class="fe-note">⏳ লোড হচ্ছে...</p>';
+  var ts=document.createElement("script");ts.src="saved-dances/thumbs.js";
+  ts.onload=function(){renderSaved(g)};ts.onerror=function(){renderSaved(g)};
+  document.head.appendChild(ts);return;
+ }
+ function renderSaved(g){
+  g.innerHTML='<p class="fe-note">👇 পছন্দের ভিডিওতে ক্লিক করুন, সেটাই আপনার ভিডিও হিসেবে বসে যাবে</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+
+   SAVED.map(function(d){return '<button type="button" class="fe-saved" data-n="'+d[0]+'" style="background:#1a1206;border:2px solid #8a6a1a;border-radius:12px;padding:4px;cursor:pointer;color:#ffe9a8;font-weight:700;font-size:.8rem"><img loading="lazy" decoding="async" src="'+((window.__savedThumbs||{})[d[0]]||"")+'" alt="" style="width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;display:block">'+d[1]+'</button>'}).join("")+'</div>';
+  g.querySelectorAll(".fe-saved").forEach(function(b){b.onclick=function(){
+   g.querySelectorAll(".fe-saved").forEach(function(x){x.style.borderColor="#8a6a1a"});
+   b.style.borderColor="#ffd76a";
+   msg("⏳ সেভ ভিডিও লোড হচ্ছে...");
+   var sc=document.createElement("script");sc.src="saved-dances/dance-"+b.dataset.n+".js";
+   sc.onload=function(){own.src=window.__savedDance;own.load()};
+   sc.onerror=function(){msg("ভিডিও লোড হয়নি, আবার ক্লিক করুন 🙏")};
+   document.head.appendChild(sc);
+   own.onloadeddata=function(){haveOwn=true;draw(0);msg("✅ সেভ ভিডিও বসানো হয়েছে — এখন মেয়ের ভিডিও দিন")};
+   own.onerror=function(){msg("ভিডিও লোড হয়নি, আবার ক্লিক করুন 🙏")};
+  }});
+ };
  load($("#feGirl"),girl,function(){haveGirl=true;msg("মেয়ের ভিডিও নেওয়া হয়েছে ✅")});
  function msg(t){$("#feMsg").textContent=t}
  function draw(t){
