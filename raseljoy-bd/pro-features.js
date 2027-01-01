@@ -2,7 +2,7 @@
 (function(){
   // 1) Golden splash screen
   var splash=document.getElementById('splashScreen');
-  if(splash){setTimeout(function(){splash.classList.add('hide');setTimeout(function(){splash.remove();},700);},1600);}
+  if(splash){setTimeout(function(){splash.classList.add('hide');setTimeout(function(){splash.remove();},350);},550);}
 
   // 2) Live notification banner (dismiss for session)
   var banner=document.getElementById('liveBanner');

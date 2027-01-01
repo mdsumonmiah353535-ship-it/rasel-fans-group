@@ -311,17 +311,24 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
     if (ph) ph.style.display = "";
     activeItem = null;
   }
-  let feedDataPromise = null;
-  function loadFeedData() {
-    if (window.RP_FEED_VIDEOS) return Promise.resolve(window.RP_FEED_VIDEOS);
-    if (!feedDataPromise) feedDataPromise = new Promise(res => {
+  // SUPER FAST (2027-01-01): load ONLY the one feed video file needed
+  // (~1MB) instead of all 10 files (~10MB) at startup. Each seed video
+  // lives in its own feed-vN.js; unknown/admin ids use the embed fallback.
+  const FEED_FILE = {};
+  seed.forEach((id, n) => { FEED_FILE[id] = "feed-v" + n + ".js?v=1"; });
+  const feedPromises = {};
+  function loadFeedVideo(id) {
+    if (window.RP_FEED_VIDEOS && window.RP_FEED_VIDEOS[id]) return Promise.resolve(window.RP_FEED_VIDEOS[id]);
+    const file = FEED_FILE[id];
+    if (!file) return Promise.resolve(null);
+    if (!feedPromises[id]) feedPromises[id] = new Promise(res => {
       const sc = document.createElement("script");
-      sc.src = "feed-v0.js?v=1"; for(let n=1;n<10;n++){const s2=document.createElement("script");s2.src="feed-v"+n+".js?v=1";document.head.appendChild(s2);}
-      sc.onload = () => res(window.RP_FEED_VIDEOS || {});
-      sc.onerror = () => res({});
+      sc.src = file;
+      sc.onload = () => res((window.RP_FEED_VIDEOS || {})[id] || null);
+      sc.onerror = () => { delete feedPromises[id]; res(null); };
       document.head.appendChild(sc);
     });
-    return feedDataPromise;
+    return feedPromises[id];
   }
   let soundOn = true; // try sound autoplay first; browser may block -> muted fallback + tap
   function render(ids) {
@@ -358,8 +365,8 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
         if (!v) continue;
         if (en.intersectionRatio >= 0.6) {
           if (!v.src) {
-            const data = await loadFeedData();
-            if (data[v.dataset.rpVideo]) v.src = data[v.dataset.rpVideo];
+            const data = await loadFeedVideo(v.dataset.rpVideo);
+            if (data) v.src = data;
             else { // admin-added link without hosted file: official embed fallback
               const f = document.createElement("iframe");
               f.className = "rp-feed-frame"; f.title = "TikTok video";
@@ -370,13 +377,15 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
           }
           v.muted = !soundOn;
           v.play().catch(()=>{ soundOn=false; v.muted=true; feedEl.querySelectorAll('.rp-feed-sound').forEach(b=>b.textContent='🔇 সাউন্ডের জন্য ট্যাপ করুন'); v.play().catch(()=>{}); });
+          const nextV = en.target.nextElementSibling?.querySelector(".rp-feed-video");
+          if (nextV && !nextV.src) (window.requestIdleCallback || (f => setTimeout(f, 800)))(() => loadFeedVideo(nextV.dataset.rpVideo), { timeout: 3000 });
         } else if (!v.paused) v.pause();
       }
     }, { root: feedEl, threshold: [0, 0.6] });
     feedEl.querySelectorAll(".rp-feed-item").forEach(el => io.observe(el));
     // Also trigger when feed first becomes visible on page (Gallery tab)
     const ioPage = new IntersectionObserver(entries => entries.forEach(en => {
-      if (en.isIntersecting) { const v = feedEl.querySelector(".rp-feed-video"); if (v && v.paused && !v.src) loadFeedData().then(d => { if (d[v.dataset.rpVideo] && !v.src) { v.src = d[v.dataset.rpVideo]; v.muted = !soundOn; v.play().catch(()=>{}); } }); }
+      if (en.isIntersecting) { const v = feedEl.querySelector(".rp-feed-video"); if (v && v.paused && !v.src) loadFeedVideo(v.dataset.rpVideo).then(d => { if (d && !v.src) { v.src = d; v.muted = !soundOn; v.play().catch(()=>{}); } }); }
     }), { threshold: 0.2 });
     ioPage.observe(feedEl);
   }
@@ -457,7 +466,7 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
     const v = feedEl.querySelector(".rp-feed-video");
     if (v) {
       const tryPlay = () => { v.muted = false; v.play().catch(() => { soundOn = false; v.muted = true; feedEl.querySelectorAll(".rp-feed-sound").forEach(b => b.textContent = "🔇 সাউন্ডের জন্য ট্যাপ করুন"); v.play().catch(()=>{}); }); };
-      if (v.src) tryPlay(); else loadFeedData().then(d => { if (d[v.dataset.rpVideo] && !v.src) v.src = d[v.dataset.rpVideo]; tryPlay(); });
+      if (v.src) tryPlay(); else loadFeedVideo(v.dataset.rpVideo).then(d => { if (d && !v.src) v.src = d; tryPlay(); });
     }
     try { const fp = fsOverlay.requestFullscreen && fsOverlay.requestFullscreen(); if (fp && fp.catch) fp.catch(()=>{}); } catch(e) {}
   }
@@ -477,7 +486,9 @@ addEventListener("online", () => toast("✅ ইন্টারনেট ফি�
   window.__rpOpenFsFeed = openFs; window.__rpCloseFsFeed = closeFs;
   // Preload first video data while idle so Gallery click plays instantly.
   const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
-  loadFeedData().then(d => { [...feedEl.querySelectorAll(".rp-feed-video")].slice(0,3).forEach(v => { if (!v.src && d[v.dataset.rpVideo]) { v.src = d[v.dataset.rpVideo]; v.preload = "auto"; } }); });
+  const preloadFirstFeed = () => { const v = feedEl.querySelector(".rp-feed-video"); if (v && !v.src) loadFeedVideo(v.dataset.rpVideo).then(d => { if (d && !v.src) { v.src = d; v.preload = "auto"; } }); };
+  idle(preloadFirstFeed, { timeout: 4000 });
+  document.addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest('[data-tab="gallery"]')) preloadFirstFeed(); }, { passive: true });
   render(seed);
   onSnapshot(doc(db, "settings", "tiktokFeed"), snap => {
     const ids = snap.exists() && Array.isArray(snap.data().ids) ? snap.data().ids.filter(x => /^\d{10,}$/.test(String(x))) : [];
